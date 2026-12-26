@@ -140,8 +140,10 @@ a{color:inherit}
   -webkit-text-fill-color:transparent;color:transparent;
 }
 .hero-copy h1 .grad{
-  background-image:linear-gradient(100deg,#FFF3B0 0%,#FFD055 42%,#FF9A5C 96%);
-  filter:drop-shadow(0 0 24px rgba(255,178,58,.42)) drop-shadow(0 2px 10px rgba(0,0,0,.28));
+  background-image:linear-gradient(110deg,#ffd27a 0%,#ff9d5c 35%,#fff6d6 50%,#ffb36b 65%,#ffd27a 100%);
+  background-size:240% auto;
+  animation:chaeumShimmer 3.2s linear infinite;
+  filter:drop-shadow(0 0 26px rgba(255,196,100,.52)) drop-shadow(0 0 12px rgba(255,220,140,.34)) drop-shadow(0 2px 10px rgba(0,0,0,.28));
 }
 .grad-warm{background:linear-gradient(100deg,#F0564F,#FF8A4C 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .grad-cool{background:linear-gradient(100deg,#1E8FD6,#18A88F 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
@@ -514,7 +516,7 @@ a{color:inherit}
 .rcard-body b{font-family:'Outfit','Pretendard',sans-serif;font-size:14px;font-weight:800;color:#1B2138;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rcard-body span{font-size:11.5px;font-weight:600;color:#7A849E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ---------- NIGHT WRAP (할인 복권 + 학원 정보) ---------- */
+/* ---------- NIGHT WRAP (등록 선물 복권 + 학원 정보) ---------- */
 .night-wrap{
   position:relative;z-index:4;margin-top:-34px;overflow:hidden;
   border-radius:44px 44px 0 0;
@@ -525,7 +527,7 @@ a{color:inherit}
   box-shadow:0 -24px 60px rgba(0,0,0,.35);
 }
 .lotto{position:relative;padding:52px 0 30px}
-.lotto .sec-sub b{color:#FFE08E;font-weight:700}
+.lotto .sec-sub b{color:#FFE08E;font-weight:700;white-space:nowrap}
 .lotto-ticket{
   position:relative;max-width:460px;margin:0 auto;padding:13px 13px 14px;border-radius:28px;
   background:linear-gradient(180deg,rgba(255,208,85,.14),rgba(255,255,255,.045) 34%,rgba(255,255,255,.03));
@@ -540,7 +542,9 @@ a{color:inherit}
 }
 .lotto .prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
 .lotto .prize-kicker{font-size:13px;font-weight:800;color:#7C5800;background:rgba(246,196,69,.28);padding:4px 12px;border-radius:999px;margin-bottom:6px}
-.lotto .prize-big{font-family:'Jua','Pretendard',sans-serif;font-size:clamp(46px,15vw,60px);color:#E8552F;line-height:1.05;letter-spacing:-1px}
+.lotto .prize-big{font-family:'Jua','Pretendard',sans-serif;font-size:clamp(30px,9.2vw,44px);color:#C81E32;line-height:1.14;letter-spacing:-.5px;word-break:keep-all;display:flex;flex-direction:column;align-items:center;gap:1px;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.lotto .prize-big .prize-pre{font-family:'Pretendard',sans-serif;font-size:.52em;font-weight:800;letter-spacing:.01em;color:#C81E32;opacity:.88;line-height:1.1}
+.lotto .prize-big .prize-name{display:block}
 .lotto .prize-desc{font-size:16px;font-weight:800;color:#1F2447;margin-top:4px}
 .lotto .prize-meta{font-size:11.5px;color:#5B6475;margin-top:8px;font-weight:600}
 .lotto #scratch{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity .45s ease}
@@ -618,14 +622,15 @@ a{color:inherit}
 }
 .btn span{font-size:15px}
 .btn:active{transform:scale(.97)}
-.btn-call{flex-direction:column;gap:2px;min-height:64px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff}
-.btn-call small{font-size:10.5px;font-weight:700;letter-spacing:.02em;color:rgba(255,255,255,.58)}
-.btn-call b{font-family:'Outfit','Pretendard',sans-serif;font-size:16px;font-weight:800;letter-spacing:.01em;color:#fff}
-.ac-actions .btn-blog{grid-column:1 / -1}
-.btn-blog{
+.btn-call{flex-direction:column;gap:2px;min-height:64px;background:linear-gradient(135deg,#FFE680 0%,#FFB83F 52%,#FF8A4C 100%);border:1px solid rgba(255,255,255,.5);color:#2A1800;box-shadow:0 14px 30px -12px rgba(255,150,50,.6), inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-call small{font-size:10.5px;font-weight:800;letter-spacing:.02em;color:rgba(42,24,0,.74)}
+.btn-call b{font-family:'Outfit','Pretendard',sans-serif;font-size:16px;font-weight:800;letter-spacing:.01em;color:#2A1800}
+.ac-actions .btn-place{grid-column:1 / -1}
+.btn-place{
   min-height:54px;
-  color:#2A1800;background:linear-gradient(135deg,#FFE680 0%,#FFB83F 52%,#FF8A4C 100%);
-  box-shadow:0 14px 30px -12px rgba(255,150,50,.6), inset 0 1px 0 rgba(255,255,255,.6);
+  color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+  font-weight:700;letter-spacing:-.005em;
+  box-shadow:none;
 }
 .ac-foot{margin:18px 0 0;text-align:center;font-size:10.5px;letter-spacing:.03em;color:rgba(255,255,255,.36);font-weight:500}
 
@@ -786,7 +791,7 @@ body.modal-open{overflow:hidden}
   .btn{min-height:60px;font-size:15.5px}
   .btn-call{min-height:68px}
   .btn-call b{font-size:17px}
-  .btn-blog{min-height:58px}
+  .btn-place{min-height:58px}
   .modal{padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .modal-video-wrap.vertical{height:min(64dvh,640px)}
 }

@@ -3,7 +3,7 @@
    · 예고편: 히어로 스크린에서 무음 자동 재생 → 🔊 소리 켜고 보기 / 카드·도트 클릭
    · 챈트·롤러코스터·노래 맛보기: 모달 플레이어로 재생
    · 워크시트·링카드: 모달에서 크게 보기 / 눌러서 확대
-   · 신학기 할인 복권: Canvas 긁기 · 결과는 브라우저 localStorage에 저장
+   · 신학기 등록 선물 복권: Canvas 긁기 · 결과는 브라우저 localStorage에 저장
    ========================================================================== */
 (function () {
   'use strict';
@@ -420,19 +420,23 @@
   });
 
   /* ======================================================================
-     4) 신학기 파닉스 할인 복권
-     - 10% 35 / 20% 30 / 30% 20 / 40% 10 / 50% 5
+     4) 신학기 파닉스 등록 선물 복권 — 등록 시 기프티콘 8종
+     - 1만원 4종 각 17.5% (합 70%) / 3만원 4종 각 7.5% (합 30%) = 100%
      - 60% 이상 긁으면 자동 오픈 · 폭죽가루 · 당첨증 PNG 저장
      - 결과는 localStorage에 저장돼 새로 열어도 같은 복권
      ====================================================================== */
-  var LOTTO_KEY = 'chaeum_phonics_lotto_v1';
+  var LOTTO_KEY = 'chaeum_phonics_lotto_v2';
   var LOTTO_POOL = [
-    { pct: 10, w: 35 },
-    { pct: 20, w: 30 },
-    { pct: 30, w: 20 },
-    { pct: 40, w: 10 },
-    { pct: 50, w: 5 }
+    { brand: '스타벅스', amount: '3만원', w: 7.5 },
+    { brand: '스타벅스', amount: '1만원', w: 17.5 },
+    { brand: '올리브영', amount: '3만원', w: 7.5 },
+    { brand: '올리브영', amount: '1만원', w: 17.5 },
+    { brand: '다이소', amount: '3만원', w: 7.5 },
+    { brand: '다이소', amount: '1만원', w: 17.5 },
+    { brand: '메가커피', amount: '3만원', w: 7.5 },
+    { brand: '메가커피', amount: '1만원', w: 17.5 }
   ];
+  var PRIZE_RED = '#C81E32';
   var lBox = $('lottoBox');
   var lCanvas = $('scratch');
   var lCtx = lCanvas ? lCanvas.getContext('2d') : null;
@@ -454,9 +458,13 @@
     var r = Math.random() * total;
     for (i = 0; i < LOTTO_POOL.length; i++) {
       r -= LOTTO_POOL[i].w;
-      if (r <= 0) return LOTTO_POOL[i].pct;
+      if (r <= 0) return LOTTO_POOL[i];
     }
-    return 10;
+    return LOTTO_POOL[0];
+  }
+
+  function lPrizeText(p) {
+    return '등록 시 ' + p.brand + ' ' + p.amount;
   }
 
   function lMakeCode() {
@@ -476,9 +484,10 @@
       var raw = window.localStorage.getItem(LOTTO_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && typeof s === 'object' && Number(s.pct) && s.code) {
+        if (s && typeof s === 'object' && s.brand && s.amount && s.code) {
           return {
-            pct: Number(s.pct),
+            brand: String(s.brand),
+            amount: String(s.amount),
             code: String(s.code),
             dateText: String(s.dateText || lNowText()),
             revealed: !!s.revealed
@@ -538,7 +547,7 @@
     lCtx.font = '700 ' + Math.max(13, Math.min(18, Math.floor(w / 18))) + 'px Pretendard, sans-serif';
     lCtx.textAlign = 'center';
     lCtx.textBaseline = 'middle';
-    lCtx.fillText('손가락으로 긁어서 할인 확인', w / 2, h / 2);
+    lCtx.fillText('손가락으로 긁어서 경품 확인', w / 2, h / 2);
 
     lCanvas.classList.remove('done');
   }
@@ -580,15 +589,21 @@
     g.font = '700 28px Pretendard, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('신학기 파닉스반 할인 당첨증', 540, 244);
+    g.fillText('신학기 파닉스반 등록 선물 당첨증', 540, 244);
 
-    g.fillStyle = '#e85d4a';
-    g.font = '800 190px Pretendard, sans-serif';
-    g.fillText(lotto.pct + '%', 540, 465);
+    g.fillStyle = PRIZE_RED;
+    var ptext = lPrizeText(lotto);
+    var psize = 106;
+    g.font = '800 ' + psize + 'px Pretendard, sans-serif';
+    while (g.measureText(ptext).width > 840 && psize > 44) {
+      psize -= 4;
+      g.font = '800 ' + psize + 'px Pretendard, sans-serif';
+    }
+    g.fillText(ptext, 540, 470);
 
     g.fillStyle = '#1f2447';
-    g.font = '700 44px Pretendard, sans-serif';
-    g.fillText('파닉스 수강료 할인 당첨!', 540, 595);
+    g.font = '700 40px Pretendard, sans-serif';
+    g.fillText('파닉스반 등록 시 받으시는 기프티콘!', 540, 600);
 
     g.strokeStyle = 'rgba(31,36,71,0.12)';
     g.lineWidth = 3;
@@ -609,7 +624,7 @@
 
     if (lSave) {
       lSave.href = c.toDataURL('image/png');
-      lSave.download = '파닉스_' + lotto.pct + '%할인_당첨증_' + lotto.code + '.png';
+      lSave.download = '파닉스_등록선물_' + lotto.brand + '_' + lotto.amount + '_당첨증_' + lotto.code + '.png';
     }
   }
 
@@ -659,7 +674,7 @@
       lotto.revealed = true;
       lSaveState();
       lCanvas.classList.add('done');
-      lHint.textContent = '🎉 축하합니다! ' + lotto.pct + '% 할인 당첨! 아래 버튼으로 저장하세요';
+      lHint.textContent = '🎉 축하합니다! ' + lPrizeText(lotto) + ' 당첨! 아래 버튼으로 저장하세요';
       lHint.classList.add('won');
       lSave.classList.remove('disabled');
       lBuildCoupon();
@@ -729,7 +744,17 @@
   }
 
   function lApplyState() {
-    lPrizePct.textContent = lotto.pct + '%';
+    if (lPrizePct) {
+      lPrizePct.textContent = '';
+      var ppre = document.createElement('span');
+      ppre.className = 'prize-pre';
+      ppre.textContent = '등록 시';
+      var pname = document.createElement('span');
+      pname.className = 'prize-name';
+      pname.textContent = lotto.brand + ' ' + lotto.amount;
+      lPrizePct.appendChild(ppre);
+      lPrizePct.appendChild(pname);
+    }
     lPrizeMeta.textContent = lotto.code + ' · ' + lotto.dateText;
   }
 
@@ -737,7 +762,8 @@
     if (!lCanvas || !lCtx || !lBox || !lSave) return;
     lotto = lLoad();
     if (!lotto) {
-      lotto = { pct: lPickPrize(), code: lMakeCode(), dateText: lNowText(), revealed: false };
+      var lp = lPickPrize();
+      lotto = { brand: lp.brand, amount: lp.amount, code: lMakeCode(), dateText: lNowText(), revealed: false };
       lSaveState();
     }
     lApplyState();
@@ -747,12 +773,12 @@
     LCELLS.fill(0);
     if (lRevealed) {
       lCanvas.classList.add('done');
-      lHint.textContent = '🎉 축하합니다! ' + lotto.pct + '% 할인 당첨! 아래 버튼으로 저장하세요';
+      lHint.textContent = '🎉 축하합니다! ' + lPrizeText(lotto) + ' 당첨! 아래 버튼으로 저장하세요';
       lHint.classList.add('won');
       lSave.classList.remove('disabled');
       lBuildCoupon();
     } else {
-      lHint.textContent = '손가락으로 긁어서 할인율 확인하기';
+      lHint.textContent = '손가락으로 긁어서 경품 확인하기';
       lHint.classList.remove('won');
       lSave.classList.add('disabled');
       lSave.href = '#';
