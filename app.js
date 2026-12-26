@@ -99,7 +99,7 @@
     idiomsong_1: {
       aspect: 'horizontal',
       kicker: '',
-      title: '초등 숙어송',
+      title: 'Idiom Song',
       sub: '',
       src: 'assets/video/idiomsong_1.mp4',
       poster: 'assets/img/thumb_idiomsong.jpg'
