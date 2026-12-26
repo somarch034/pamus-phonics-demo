@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0F22">
+  <title>파머스 파닉스 체험관 · 리더스채움학원</title>
+  <meta name="description" content="소리로 시작해, 내 이야기로! 선생님과 신나게 노래하다 보면, 어느새 영어가 쑥쑥쑥! — 리더스채움학원">
+  <link rel="icon" type="image/png" href="assets/img/favicon_logo_leaders.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================ TOP BAR ============================ -->
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="리더스채움학원 · 파머스 파닉스 체험관 맨 위로">
+      <span class="brand-logos">
+        <img src="assets/img/logo_leaders.png" alt="리더스채움학원 로고">
+        <img src="assets/img/logo_pamus.png" alt="파머스영어 금동캠퍼스 로고">
+      </span>
+      <span class="brand-txt">
+        <b class="en">CHAEUM STUDIOS</b>
+        <small>파머스 파닉스 체험관</small>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============================ HERO ============================ -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-glow g1" aria-hidden="true"></div>
+    <div class="hero-glow g2" aria-hidden="true"></div>
+
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="kicker"><span class="k-emoji">✨️</span> 파머스 파닉스 · 체험 페이지</p>
+        <h1 id="heroTitle">
+          소리로 시작해,<br>
+          <span class="grad">내 이야기로!</span> <span class="spark" aria-hidden="true">✨</span>
+        </h1>
+        <p class="lead">
+          선생님과 신나게 노래하다 보면,<br>
+          어느새 영어가 쑥쑥쑥! — <strong>리더스채움학원!</strong>
+        </p>
+      </div>
+
+      <!-- 자동 재생 슬롯 (첫 화면 = 예고편 1) -->
+      <div class="cinema" id="cinema">
+        <div class="screen" id="screen">
+          <video id="heroVideo" playsinline muted autoplay preload="auto"
+                 poster="assets/img/thumb_trailer_1.jpg"
+                 aria-label="예고편 1 자동 재생 (소리 켜고 보기 버튼으로 소리를 켤 수 있어요)"></video>
+
+          <div class="screen-top">
+            <span class="now-badge en"><i class="rec" aria-hidden="true"></i> NOW SHOWING</span>
+            <span class="now-title" id="heroNowTitle">예고편 1 · 파닉스 히어로 보러가기</span>
+          </div>
+
+          <button class="sound-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="소리 켜고 보기">
+            <span class="s-ico" id="soundIcon" aria-hidden="true">🔊</span>
+            <span id="soundLabel">소리 켜고 보기</span>
+          </button>
+        </div>
+
+        <div class="cinema-bar">
+          <div class="dots" id="heroDots" role="tablist" aria-label="예고편 선택">
+            <button type="button" class="dot-btn" data-idx="0" role="tab" aria-label="예고편 1 파닉스 히어로 보러가기 재생"></button>
+            <button type="button" class="dot-btn" data-idx="1" role="tab" aria-label="예고편 2 파닉스 마법사 보러가기 재생"></button>
+            <button type="button" class="dot-btn" data-idx="2" role="tab" aria-label="예고편 3 코니호 대작전 보러가기 재생"></button>
+          </div>
+          <div class="now-meta">
+            <span id="heroSeries">예고편 1</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span id="heroDur">1:17</span>
+          </div>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#trailers">
+        <span>예고편 · 챈트 · 워크시트 · 링카드 · 할인 복권</span>
+        <i aria-hidden="true">↓</i>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============================ 예고편 3편 ============================ -->
+  <section class="trailers" id="trailers" aria-labelledby="trailersTitle">
+    <div class="container">
+      <div class="sec-head dark">
+        <p class="sec-kicker en">NOW SHOWING · MOVIE TRAILERS</p>
+        <h2 id="trailersTitle">영화 같은 <span class="grad">파닉스 예고편</span> 3편</h2>
+        <p class="sec-sub">카드를 누르면 위 스크린에서 <b>바로 재생</b>돼요 🎬</p>
+      </div>
+
+      <div class="trailer-grid">
+        <button type="button" class="trailer-card" data-trailer="0" style="--a:#FFD24A;--b:#E8443D" aria-label="예고편 1 파닉스 히어로 보러가기 재생">
+          <span class="tc-thumb">
+            <img src="assets/img/thumb_trailer_1.jpg" alt="예고편 1 대표 장면 — 황금 실드로 알파벳 메카에 맞서는 히어로 코니" loading="lazy">
+            <span class="tc-ep">예고편 1</span>
+            <span class="tc-now"><i aria-hidden="true"></i> 상영 중</span>
+            <span class="tc-play" aria-hidden="true">▶</span>
+          </span>
+          <span class="tc-body">
+            <span class="tc-series">예고편 1 <i>·</i> 1분 17초</span>
+            <span class="tc-title">파닉스 히어로 보러가기 <i aria-hidden="true">→</i></span>
+            <span class="tc-sub">파머스 파닉스 · 히어로들 모집!</span>
+          </span>
+        </button>
+
+        <button type="button" class="trailer-card" data-trailer="1" style="--a:#C7B1FF;--b:#7A4BD1" aria-label="예고편 2 파닉스 마법사 보러가기 재생">
+          <span class="tc-thumb">
+            <img src="assets/img/thumb_trailer_2.jpg" alt="예고편 2 대표 장면 — 빗자루를 타고 금빛 별가루를 날리며 날아가는 마법사 코니" loading="lazy">
+            <span class="tc-ep">예고편 2</span>
+            <span class="tc-now"><i aria-hidden="true"></i> 상영 중</span>
+            <span class="tc-play" aria-hidden="true">▶</span>
+          </span>
+          <span class="tc-body">
+            <span class="tc-series">예고편 2 <i>·</i> 1분 26초</span>
+            <span class="tc-title">파닉스 마법사 보러가기 <i aria-hidden="true">→</i></span>
+            <span class="tc-sub">파머스 파닉스 · 소리의 마법사 모집!</span>
+          </span>
+        </button>
+
+        <button type="button" class="trailer-card" data-trailer="2" style="--a:#8FE0FF;--b:#3B6BFF" aria-label="예고편 3 코니호 대작전 보러가기 재생">
+          <span class="tc-thumb">
+            <img src="assets/img/thumb_trailer_3.jpg" alt="예고편 3 대표 장면 — 모음 행성 앞에서 황금 알파벳 A·E·I·O·U를 비추는 우주비행사 코니" loading="lazy">
+            <span class="tc-ep">예고편 3</span>
+            <span class="tc-now"><i aria-hidden="true"></i> 상영 중</span>
+            <span class="tc-play" aria-hidden="true">▶</span>
+          </span>
+          <span class="tc-body">
+            <span class="tc-series">예고편 3 <i>·</i> 1분 26초</span>
+            <span class="tc-title">코니호 대작전 보러가기 <i aria-hidden="true">→</i></span>
+            <span class="tc-sub">소리 탐사선 코니호 · 소리 우주비행사 모집!</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 밝은 섹션 (챈트 · 롤러코스터 · 노래 맛보기 · 워크시트 · 링카드) ============================ -->
+  <div class="light-wrap">
+
+    <!-- 사운드닥터 파닉스 챈트 4개 -->
+    <section class="chants" id="chants" aria-labelledby="chantsTitle">
+      <span class="float-note n1" aria-hidden="true">♪</span>
+      <span class="float-note n2" aria-hidden="true">♫</span>
+      <span class="float-note n3" aria-hidden="true">♪</span>
+      <span class="float-note n4" aria-hidden="true">♩</span>
+
+      <div class="container">
+        <div class="sec-head light">
+          <p class="sec-kicker en">SOUND DOCTOR · PHONICS CHANT</p>
+          <h2 id="chantsTitle">따라 부르는 <span class="grad-warm">파닉스 챈트</span> 🎵️</h2>
+          <p class="sec-sub">선생님이 부르면 아이들이 따라 불러요!<br class="m-br"> <b>SD 1 · SD 6</b> 인기 유닛 4개</p>
+        </div>
+
+        <div class="chant-grid">
+          <button type="button" class="chant-card" data-media="chant_sd1_u1" style="--tint1:#FFF1E3;--tint2:#FFD9D0;--accent:#C93E4B;--deep:#5E1B28" aria-label="SD 1 Unit 1 B T 파닉스 챈트 듣기">
+            <span class="poster">
+              <img src="assets/img/poster_sd1_u1.jpg" alt="SD 1 Unit 1 (B / T) 챈트 대표 화면 — 토마토 밭에서 빨간 토마토를 안고 웃는 코니와 Tomato" loading="lazy">
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">1:27</span>
+            </span>
+            <span class="cc-body">
+              <span class="cc-top"><span class="cc-book en">SD 1</span><span class="cc-unit">Unit 1</span></span>
+              <span class="cc-sounds">B <i>·</i> T</span>
+              <span class="cc-words">Tiger, ten, top, tomato!</span>
+            </span>
+          </button>
+
+          <button type="button" class="chant-card" data-media="chant_sd1_u2" style="--tint1:#FFF1E3;--tint2:#FFD9D0;--accent:#C93E4B;--deep:#5E1B28" aria-label="SD 1 Unit 2 P G N 파닉스 챈트 듣기">
+            <span class="poster">
+              <img src="assets/img/poster_sd1_u2.jpg" alt="SD 1 Unit 2 (P / G / N) 챈트 대표 화면 — 아치 창가 방에서 빨간 피아노를 치는 코니와 Piano" loading="lazy">
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">1:24</span>
+            </span>
+            <span class="cc-body">
+              <span class="cc-top"><span class="cc-book en">SD 1</span><span class="cc-unit">Unit 2</span></span>
+              <span class="cc-sounds">P <i>·</i> G <i>·</i> N</span>
+              <span class="cc-words">Nine, nose, nest!</span>
+            </span>
+          </button>
+
+          <button type="button" class="chant-card" data-media="chant_sd6_u1" style="--tint1:#F5EEFF;--tint2:#E1D2FA;--accent:#6D3EA0;--deep:#2F1A55" aria-label="SD 6 Unit 1 ay igh oa ue 파닉스 챈트 듣기">
+            <span class="poster">
+              <img src="assets/img/poster_sd6_u1.jpg" alt="SD 6 Unit 1 (ay / igh / oa / ue) 챈트 대표 화면 — 호숫가 돛단배를 탄 코니와 Boat" loading="lazy">
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">1:25</span>
+            </span>
+            <span class="cc-body">
+              <span class="cc-top"><span class="cc-book en">SD 6</span><span class="cc-unit">Unit 1</span></span>
+              <span class="cc-sounds">ay <i>·</i> igh <i>·</i> oa <i>·</i> ue</span>
+              <span class="cc-words">Soap, coat, blue, glue!</span>
+            </span>
+          </button>
+
+          <button type="button" class="chant-card" data-media="chant_sd6_u6" style="--tint1:#F5EEFF;--tint2:#E1D2FA;--accent:#6D3EA0;--deep:#2F1A55" aria-label="SD 6 Unit 6 ir ur er or ar 파닉스 챈트 듣기">
+            <span class="poster">
+              <img src="assets/img/poster_sd6_u6.jpg" alt="SD 6 Unit 6 (ir / ur / er / or / ar) 챈트 대표 화면 — 나뭇가지 위 노란 병아리와 코니, Bird" loading="lazy">
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">1:28</span>
+            </span>
+            <span class="cc-body">
+              <span class="cc-top"><span class="cc-book en">SD 6</span><span class="cc-unit">Unit 6</span></span>
+              <span class="cc-sounds">ir <i>·</i> ur <i>·</i> er <i>·</i> or <i>·</i> ar</span>
+              <span class="cc-words">Bird, girl, purple, nurse, turtle!</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 롤러코스터 억양 훈련 2개 -->
+    <section class="coasters" id="coasters" aria-labelledby="coastersTitle">
+      <svg class="track-deco" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-20,150 C160,40 280,40 430,120 S700,200 880,90 S1180,10 1460,130" fill="none" stroke="rgba(46,159,214,.16)" stroke-width="26" stroke-linecap="round"/>
+        <path d="M-20,150 C160,40 280,40 430,120 S700,200 880,90 S1180,10 1460,130" fill="none" stroke="rgba(46,159,214,.38)" stroke-width="4" stroke-dasharray="2 18" stroke-linecap="round"/>
+      </svg>
+
+      <div class="container">
+        <div class="sec-head light">
+          <p class="sec-kicker en">ROLLER COASTER · INTONATION</p>
+          <h2 id="coastersTitle">롤러코스터 타고 <span class="grad-cool">억양 연습</span> 🎢</h2>
+          <p class="sec-sub">높은 곳은 크게! 낮은 곳은 작게!<br class="m-br"> <b>선생님 → 코니 → 내 차례</b> 3박자로 따라해요</p>
+        </div>
+
+        <div class="coaster-grid">
+          <button type="button" class="coaster-card" data-media="coaster_sd3" style="--a:#1F9BC0" aria-label="SD 3 롤러코스터 억양 연습 A bee is in the sea 재생">
+            <span class="rc-thumb">
+              <img src="assets/img/thumb_coaster_sd3.jpg" alt="SD 3 롤러코스터 억양 연습 화면 — 코니가 파란 트랙을 타고 A bee is in the sea 문장을 연습" loading="lazy">
+              <span class="rc-badge en">SD 3</span>
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">1:01</span>
+            </span>
+            <span class="rc-body">
+              <span class="rc-kicker">SD 3 · Roller Coaster · p.55 Track 24</span>
+              <span class="rc-title">“A bee is in the sea.”</span>
+              <span class="rc-tags">
+                <span class="hi">▲ HIGH bee · sea</span>
+                <span class="lo">▽ LOW A · is in the</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="coaster-card" data-media="coaster_sd4" style="--a:#17998A" aria-label="SD 4 롤러코스터 억양 연습 I like the peach 재생">
+            <span class="rc-thumb">
+              <img src="assets/img/thumb_coaster_sd4.jpg" alt="SD 4 롤러코스터 억양 연습 화면 — 코니가 노란 트랙을 타고 I like the peach 문장을 연습" loading="lazy">
+              <span class="rc-badge en">SD 4</span>
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">0:59</span>
+            </span>
+            <span class="rc-body">
+              <span class="rc-kicker">SD 4 · Roller Coaster · p.16 Track 06</span>
+              <span class="rc-title">“I like the peach.”</span>
+              <span class="rc-tags">
+                <span class="hi">▲ HIGH like · peach</span>
+                <span class="lo">▽ LOW I · the</span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 동사 3단 변화 · 초등 숙어송 맛보기 -->
+    <section class="songs" id="songs" aria-labelledby="songsTitle">
+      <div class="container">
+        <div class="sec-head light">
+          <p class="sec-kicker en">VERB SONG · IDIOM SONG</p>
+          <h2 id="songsTitle">노래로 콕! <span class="grad-cool">영단어 맛보기</span> 🎤</h2>
+          <p class="sec-sub">동사 3단 변화 · 초등 숙어송</p>
+        </div>
+
+        <div class="song-grid">
+          <button type="button" class="song-card" data-media="verbsong_1" style="--sa:#D97706" aria-label="동사 3단 변화 재생">
+            <span class="song-thumb">
+              <img src="assets/img/thumb_verbsong.jpg" alt="동사 3단 변화 영상 대표 장면" loading="lazy">
+              <span class="song-badge">동사 3단 변화</span>
+              <span class="play-orb" aria-hidden="true">▶</span>
+            </span>
+            <span class="song-body">
+              <span class="song-title">동사 3단 변화</span>
+            </span>
+          </button>
+
+          <button type="button" class="song-card" data-media="idiomsong_1" style="--sa:#0F8A7A" aria-label="초등 숙어송 재생">
+            <span class="song-thumb">
+              <img src="assets/img/thumb_idiomsong.jpg" alt="초등 숙어송 영상 대표 장면" loading="lazy">
+              <span class="song-badge">초등 숙어송</span>
+              <span class="play-orb" aria-hidden="true">▶</span>
+            </span>
+            <span class="song-body">
+              <span class="song-title">초등 숙어송</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 순백 배경 워크시트 샘플 -->
+    <section class="worksheets" id="worksheets" aria-labelledby="worksheetsTitle">
+      <div class="container">
+        <div class="sec-head light">
+          <p class="sec-kicker en">FUN PHONICS WORKSHEET · SD 1 UNIT 1</p>
+          <h2 id="worksheetsTitle">재밌는 <span class="grad-warm">파닉스 워크시트</span> 📝</h2>
+          <p class="sec-sub">앞뒤 1장(A4 2쪽)으로 알차게! <b>SD 1 Unit 1 · Bb / Tt</b><br class="m-br"> 카드를 누르면 크게 확대돼요</p>
+        </div>
+
+        <div class="ws-rail" id="wsRail" role="list" aria-label="SD 1 Unit 1 재밌는 워크시트 샘플 2쪽 — 좌우로 넘겨 보세요">
+          <button type="button" class="ws-card" role="listitem" data-zoom="ws1" aria-label="워크시트 1쪽 Trace &amp; Say, Sound Sorting Circle 크게 보기">
+            <span class="ws-page">
+              <img src="assets/img/worksheet_sd1_u1_p1.jpg" alt="SD 1 Unit 1 재밌는 워크시트 1쪽 — Trace &amp; Say 따라쓰기(bear·bat·baby / tiger·ten·top·tomato)와 Sound Sorting Circle" loading="lazy">
+              <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
+            </span>
+            <span class="ws-cap">
+              <b>1쪽 · Trace &amp; Say</b>
+              <span>Bb / Tt 따라쓰기 + Sound Sorting Circle (7단어)</span>
+            </span>
+          </button>
+
+          <button type="button" class="ws-card" role="listitem" data-zoom="ws2" aria-label="워크시트 2쪽 Match It, Circle the Word, Write the Missing Letter, Unscramble It, Mini Word Search, Cony's Star Mission 크게 보기">
+            <span class="ws-page">
+              <img src="assets/img/worksheet_sd1_u1_p2.jpg" alt="SD 1 Unit 1 재밌는 워크시트 2쪽 — Match It! 선 긋기, Circle the Word! 단어 고르기, Write the Missing Letter 빈칸 채우기, Unscramble It! 순서 맞추기, Mini Word Search 단어 찾기, Cony's Star Mission 칭찬 스탬프" loading="lazy">
+              <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
+            </span>
+            <span class="ws-cap">
+              <b>2쪽 · Review &amp; Play</b>
+              <span>Match It! · Circle · Missing · Unscramble · Word Search</span>
+            </span>
+          </button>
+        </div>
+
+        <p class="ws-hint">← 좌우로 넘겨 보고, 카드를 누르면 크게 확대돼요 →</p>
+      </div>
+    </section>
+
+    <!-- 사운드닥터 전용 링카드 4종 -->
+    <section class="ringcards" id="ringcards" aria-labelledby="ringcardsTitle">
+      <div class="container">
+        <div class="sec-head light">
+          <p class="sec-kicker en">SOUND DOCTOR PHONICS · RING CARD · 105 × 150 mm</p>
+          <h2 id="ringcardsTitle">사운드닥터 <span class="grad-cool">전용 링카드</span> 🃏</h2>
+          <p class="sec-sub">SD 1 Unit 1 · Bb / Tt — <b>앞면 3종 + 음가 정리 뒷면</b><br class="m-br"> 카드를 누르면 크게 확대돼요</p>
+        </div>
+
+        <div class="rcard-grid">
+          <button type="button" class="rcard-card" data-zoom="rc_bear" aria-label="사운드닥터 링카드 bear 앞면 크게 보기">
+            <span class="rcard-pic">
+              <img src="assets/img/ringcard_sd_bear.jpg" alt="사운드닥터 링카드 bear 앞면 — 곰을 안고 있는 코니, B is for bear! 곰" loading="lazy">
+              <span class="rcard-tag">SD 1 · 앞면</span>
+            </span>
+            <span class="rcard-body">
+              <b>bear</b>
+              <span>곰 · B is for bear!</span>
+            </span>
+          </button>
+
+          <button type="button" class="rcard-card" data-zoom="rc_tiger" aria-label="사운드닥터 링카드 tiger 앞면 크게 보기">
+            <span class="rcard-pic">
+              <img src="assets/img/ringcard_sd_tiger.jpg" alt="사운드닥터 링카드 tiger 앞면 — 호랑이와 함께 있는 코니, T is for tiger! 호랑이" loading="lazy">
+              <span class="rcard-tag">SD 1 · 앞면</span>
+            </span>
+            <span class="rcard-body">
+              <b>tiger</b>
+              <span>호랑이 · T is for tiger!</span>
+            </span>
+          </button>
+
+          <button type="button" class="rcard-card" data-zoom="rc_tomato" aria-label="사운드닥터 링카드 tomato 앞면 크게 보기">
+            <span class="rcard-pic">
+              <img src="assets/img/ringcard_sd_tomato.jpg" alt="사운드닥터 링카드 tomato 앞면 — 빨간 토마토를 안고 있는 코니, T is for tomato! 토마토" loading="lazy">
+              <span class="rcard-tag">SD 1 · 앞면</span>
+            </span>
+            <span class="rcard-body">
+              <b>tomato</b>
+              <span>토마토 · T is for tomato!</span>
+            </span>
+          </button>
+
+          <button type="button" class="rcard-card" data-zoom="rc_summary" aria-label="사운드닥터 링카드 SD 1 Unit 1 음가 정리 뒷면 크게 보기">
+            <span class="rcard-pic">
+              <img src="assets/img/ringcard_sd_summary.jpg" alt="사운드닥터 링카드 SD 1 Unit 1 음가 정리 뒷면 — Bb /b/ bear·bat·baby, Tt /t/ tiger·ten·top·tomato" loading="lazy">
+              <span class="rcard-tag">SD 1 · 뒷면</span>
+            </span>
+            <span class="rcard-body">
+              <b>Phonics Sounds</b>
+              <span>Bb /b/ · Tt /t/ 음가 정리</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================ 어두운 섹션 (할인 복권 + 학원 정보) ============================ -->
+  <div class="night-wrap">
+
+    <!-- 신학기 할인 복권 긁기 -->
+    <section class="lotto" id="lotto" aria-labelledby="lottoTitle">
+      <div class="container">
+        <div class="sec-head dark">
+          <p class="sec-kicker en">NEW SEMESTER · SCRATCH &amp; WIN</p>
+          <h2 id="lottoTitle">신학기 <span class="grad">파닉스 할인 복권</span> 🎟️</h2>
+          <p class="sec-sub">손가락으로 슥슥 긁어 보세요! <b>신학기 파닉스반 수강료 할인</b> 행운을 잡아 보세요!</p>
+        </div>
+
+        <div class="lotto-ticket">
+          <div class="scratch-wrap" id="lottoBox">
+            <div class="prize">
+              <span class="prize-kicker">축하합니다!</span>
+              <div class="prize-big" id="prizePct">50%</div>
+              <div class="prize-desc">신학기 파닉스반 수강료 할인</div>
+              <div class="prize-meta" id="prizeMeta">발급번호 확인 중…</div>
+            </div>
+            <canvas id="scratch" aria-label="할인율 복권 긁기 — 손가락으로 60% 이상 긁으면 당첨 확인"></canvas>
+          </div>
+          <p class="lotto-hint" id="lottoHint">손가락으로 긁어서 할인율 확인하기</p>
+          <a class="lotto-save disabled" id="lottoSave" download="파닉스_할인_당첨증.png" href="#">📸 당첨증 사진 저장</a>
+        </div>
+
+        <p class="lotto-foot"><strong>당첨증 사진 저장</strong> 후 상담 시 보여 주세요!<br>한 번 긁은 결과는 저장돼서 다시 열어도 그대로예요.</p>
+      </div>
+    </section>
+
+    <!-- ============================ 학원 정보 (FOOTER) ============================ -->
+    <footer class="footer" id="academy" aria-labelledby="academyTitle">
+      <div class="footer-stars" aria-hidden="true"></div>
+      <div class="container">
+        <div class="academy-card">
+          <div class="ac-logo-row">
+            <img src="assets/img/logo_leaders.png" alt="리더스채움학원 로고">
+            <img src="assets/img/logo_pamus.png" alt="파머스영어 금동캠퍼스 로고">
+            <div class="ac-name">
+              <b>리더스채움학원</b>
+              <span>파머스영어 금동캠퍼스</span>
+            </div>
+          </div>
+
+          <h2 id="academyTitle">리더스채움학원에서<br><span class="grad">만나요!</span></h2>
+          <p class="ac-note">편하게 문의해 주세요. 아이 이름과 학년만 알려 주셔도 바로 안내해 드려요 😊</p>
+
+          <ul class="ac-info">
+            <li>
+              <span class="ico" aria-hidden="true">📍</span>
+              <div>
+                <small>학원 위치</small>
+                <b>관악 우방아파트 상가 4F</b>
+              </div>
+            </li>
+          </ul>
+
+          <div class="ac-actions">
+            <a class="btn btn-call" href="tel:028066660" aria-label="전화걸기 02)806-6660">
+              <small>📞 전화걸기</small>
+              <b>02)806-6660</b>
+            </a>
+            <a class="btn btn-call" href="tel:01039978291" aria-label="전화걸기 010-3997-8291">
+              <small>📱 전화걸기</small>
+              <b>010-3997-8291</b>
+            </a>
+            <a class="btn btn-blog" href="https://m.blog.naver.com/gd_gnb_parallax" target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">📝</span> 블로그 바로가기
+            </a>
+          </div>
+
+          <p class="ac-foot">© 2026 리더스채움학원 · <span class="en">CHAEUM STUDIOS</span></p>
+        </div>
+      </div>
+    </footer>
+  </div>
+</main>
+
+<!-- ============================ 미디어 모달 플레이어 ============================ -->
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-sheet" id="modalSheet">
+    <button type="button" class="modal-close" data-close aria-label="닫기">✕</button>
+    <div class="modal-video-wrap" id="modalWrap">
+      <video id="modalVideo" playsinline controls preload="metadata"></video>
+    </div>
+    <div class="modal-info">
+      <div class="m-kicker en" id="modalKicker"></div>
+      <div class="m-title" id="modalTitle"></div>
+      <div class="m-sub" id="modalSub"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 그림 확대 모달 (워크시트 · 링카드) ============================ -->
+<div class="imgmodal" id="imgModal" hidden role="dialog" aria-modal="true" aria-labelledby="imgModalTitle">
+  <div class="imgmodal-backdrop" data-imgclose></div>
+  <div class="imgmodal-sheet">
+    <button type="button" class="modal-close" data-imgclose aria-label="닫기">✕</button>
+    <div class="imgmodal-stage" id="imgStage">
+      <img id="imgModalPic" alt="">
+      <span class="imgmodal-tip" id="imgZoomTip" aria-hidden="true">🔍 그림을 누르면 크게 확대 · 다시 누르면 원래 크기</span>
+    </div>
+    <div class="modal-info">
+      <div class="m-kicker en" id="imgModalKicker"></div>
+      <div class="m-title" id="imgModalTitle"></div>
+      <div class="m-sub" id="imgModalSub"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 복권 폭죽가루 캔버스 -->
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="app.js"></script>
+</body>
+</html>
