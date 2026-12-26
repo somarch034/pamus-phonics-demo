@@ -52,14 +52,13 @@
     background: rgba(30,41,59,.88); backdrop-filter: blur(10px);
     border: 1px solid var(--line); border-radius: 20px;
     padding: 14px; margin-bottom: 16px;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px; align-items: end;
     box-shadow: 0 12px 32px rgba(0,0,0,.32);
   }
   @media (max-width: 780px) {
     .bar { grid-template-columns: 1fr 1fr; }
     .bar .item-field { grid-column: 1 / -1; }
-    .play-go { grid-column: 1 / -1; }
   }
   .field label {
     display: block; font-size: 11px; font-weight: 700; color: var(--muted);
@@ -156,7 +155,6 @@
       <label for="itemSel">3. 유닛 / 세트</label>
       <select id="itemSel"></select>
     </div>
-    <button class="play-go" id="goBtn" type="button">▶ 재생</button>
   </section>
 
   <section class="stage">
@@ -419,7 +417,6 @@
   bookSel.addEventListener('change', fillTypes);
   typeSel.addEventListener('change', fillItems);
   itemSel.addEventListener('change', () => render(true));
-  document.getElementById('goBtn').addEventListener('click', () => render(true));
   document.getElementById('prevBtn').addEventListener('click', () => {
     const i = Number(itemSel.value) || 0;
     if (i > 0) { itemSel.value = i - 1; render(true); }
