@@ -595,8 +595,8 @@ a{color:inherit}
 .ac-name{display:flex;flex-direction:column;line-height:1.2;margin-left:2px}
 .ac-name b{font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:#fff}
 .ac-name span{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.55);margin-top:2px}
-.academy-card h2{margin:18px 0 0;font-size:clamp(23px,6.3vw,30px);font-weight:900;letter-spacing:-.03em;line-height:1.24;color:#fff}
-.ac-note{margin:9px 0 0;font-size:13px;line-height:1.55;color:rgba(255,255,255,.6);font-weight:500}
+.academy-card h2{margin:18px auto 0;text-align:center;font-size:clamp(23px,6.3vw,30px);font-weight:900;letter-spacing:-.03em;line-height:1.24;color:#fff}
+.ac-note{margin:9px auto 0;text-align:center;font-size:13px;line-height:1.55;color:rgba(255,255,255,.6);font-weight:500}
 .ac-info{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px}
 .ac-info li{
   display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:16px;
