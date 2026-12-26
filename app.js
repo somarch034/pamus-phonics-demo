@@ -763,6 +763,7 @@
   if (lCanvas) {
     lCanvas.addEventListener('pointerdown', function (e) {
       if (lRevealed) return;
+      if (e.cancelable) e.preventDefault();
       lDrawing = true;
       lRect = lCanvas.getBoundingClientRect();
       try { lCanvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -770,6 +771,7 @@
     });
     lCanvas.addEventListener('pointermove', function (e) {
       if (!lDrawing) return;
+      if (e.cancelable) e.preventDefault();
       lScratchAt(e.clientX, e.clientY, false);
     });
     lCanvas.addEventListener('pointerup', function () {
@@ -777,6 +779,13 @@
       lCheckCleared();
     });
     lCanvas.addEventListener('pointercancel', function () { lDrawing = false; });
+    /* 효 님 지시(2026-12-26): 복권 긁을 때 화면이 같이 위아래로 스크롤되지 않게 터치 기본 동작 차단 */
+    lCanvas.addEventListener('touchstart', function (e) {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    lCanvas.addEventListener('touchmove', function (e) {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
   }
 
   window.addEventListener('resize', function () {
