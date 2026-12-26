@@ -136,10 +136,8 @@
       <div class="brand-mark">C</div>
       <div>
         <h1>Chaeum Play</h1>
-        <small>리더스채움학원 · 교실 TV 수업용 플레이어</small>
       </div>
     </div>
-    <span class="live-chip" id="countChip">연결된 영상 1편</span>
   </header>
 
   <section class="bar" aria-label="영상 선택">
@@ -317,7 +315,6 @@
   const loopBtn = document.getElementById('loopBtn');
   const fsBtn = document.getElementById('fsBtn');
   const iosHint = document.getElementById('iosHint');
-  const countChip = document.getElementById('countChip');
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
   let loopOn = false;
   let ytPlayer = null;
@@ -369,7 +366,6 @@
   // Count connected videos
   let connected = 0;
   Object.values(CATALOG).forEach(b => Object.values(b.types).forEach(arr => arr.forEach(it => { if (it.yt) connected++; })));
-  countChip.textContent = `연결된 영상 ${connected}편`;
 
   Object.keys(CATALOG).forEach(b => {
     const o = document.createElement('option'); o.value = b; o.textContent = b; bookSel.appendChild(o);
