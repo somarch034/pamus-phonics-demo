@@ -479,27 +479,50 @@
     return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
-  function lLoad() {
+  function lReadCookie() {
     try {
-      var raw = window.localStorage.getItem(LOTTO_KEY);
-      if (raw) {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + LOTTO_KEY + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (e) { return null; }
+  }
+
+  function lWriteCookie(val) {
+    try {
+      document.cookie = LOTTO_KEY + '=' + encodeURIComponent(val) + '; path=/; max-age=31536000; SameSite=Lax';
+    } catch (e) {}
+  }
+
+  function lLoad() {
+    var sources = [];
+    try { sources.push(window.localStorage.getItem(LOTTO_KEY)); } catch (e) {}
+    sources.push(lReadCookie());
+    for (var i = 0; i < sources.length; i++) {
+      var raw = sources[i];
+      if (!raw) continue;
+      try {
         var s = JSON.parse(raw);
         if (s && typeof s === 'object' && s.brand && s.amount && s.code) {
-          return {
+          var loaded = {
             brand: String(s.brand),
             amount: String(s.amount),
             code: String(s.code),
             dateText: String(s.dateText || lNowText()),
             revealed: !!s.revealed
           };
+          var json = JSON.stringify(loaded);
+          try { window.localStorage.setItem(LOTTO_KEY, json); } catch (e) {}
+          lWriteCookie(json);
+          return loaded;
         }
-      }
-    } catch (e) { /* localStorage 사용 불가 시 메모리 상태로만 동작 */ }
+      } catch (e) {}
+    }
     return null;
   }
 
   function lSaveState() {
-    try { window.localStorage.setItem(LOTTO_KEY, JSON.stringify(lotto)); } catch (e) {}
+    var json = JSON.stringify(lotto);
+    try { window.localStorage.setItem(LOTTO_KEY, json); } catch (e) {}
+    lWriteCookie(json);
   }
 
   function lRoundRect(g, x, y, w, h, r) {
