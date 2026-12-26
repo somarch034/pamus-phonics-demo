@@ -420,7 +420,7 @@
   });
 
   /* ======================================================================
-     4) 신학기 파닉스 등록 선물 복권 — 등록 시 기프티콘 8종
+     4) 신학기 파닉스 등록 선물 복권 — 기프티콘 8종
      - 1만원 4종 각 17.5% (합 70%) / 3만원 4종 각 7.5% (합 30%) = 100%
      - 60% 이상 긁으면 자동 오픈 · 폭죽가루 · 당첨증 PNG 저장
      - 결과는 localStorage에 저장돼 새로 열어도 같은 복권
@@ -464,7 +464,7 @@
   }
 
   function lPrizeText(p) {
-    return '등록 시 ' + p.brand + ' ' + p.amount;
+    return p.brand + ' ' + p.amount;
   }
 
   function lMakeCode() {
@@ -601,26 +601,26 @@
     }
     g.fillText(ptext, 540, 470);
 
-    g.fillStyle = '#1f2447';
-    g.font = '700 40px Pretendard, sans-serif';
-    g.fillText('파닉스반 등록 시 받으시는 기프티콘!', 540, 600);
-
     g.strokeStyle = 'rgba(31,36,71,0.12)';
     g.lineWidth = 3;
     g.setLineDash([12, 10]);
-    g.beginPath(); g.moveTo(160, 675); g.lineTo(920, 675); g.stroke();
+    g.beginPath(); g.moveTo(160, 600); g.lineTo(920, 600); g.stroke();
     g.setLineDash([]);
 
     g.fillStyle = '#5b6475';
     g.font = '600 26px Pretendard, sans-serif';
-    g.fillText('발급번호  ' + lotto.code + '   |   ' + lotto.dateText, 540, 735);
+    g.fillText('발급번호  ' + lotto.code + '   |   ' + lotto.dateText, 540, 660);
+
+    g.fillStyle = 'rgba(20,20,50,0.55)';
+    g.font = '600 26px Pretendard, sans-serif';
+    g.fillText('(수강 등록 시 지급)', 540, 716);
 
     g.fillStyle = '#1f2447';
     g.font = '700 30px Pretendard, sans-serif';
-    g.fillText('리더스채움학원 · 파머스영어 금동캠퍼스', 540, 815);
+    g.fillText('리더스채움학원 · 파머스영어 금동캠퍼스', 540, 806);
     g.fillStyle = '#5b6475';
     g.font = '600 24px Pretendard, sans-serif';
-    g.fillText('상담 02)806-6660 · 010-3997-8291 | 관악 우방아파트 상가 4F', 540, 868);
+    g.fillText('상담 02)806-6660 · 010-3997-8291 | 관악 우방아파트 상가 4F', 540, 862);
 
     if (lSave) {
       lSave.href = c.toDataURL('image/png');
@@ -744,17 +744,7 @@
   }
 
   function lApplyState() {
-    if (lPrizePct) {
-      lPrizePct.textContent = '';
-      var ppre = document.createElement('span');
-      ppre.className = 'prize-pre';
-      ppre.textContent = '등록 시';
-      var pname = document.createElement('span');
-      pname.className = 'prize-name';
-      pname.textContent = lotto.brand + ' ' + lotto.amount;
-      lPrizePct.appendChild(ppre);
-      lPrizePct.appendChild(pname);
-    }
+    if (lPrizePct) lPrizePct.textContent = lotto.brand + ' ' + lotto.amount;
     lPrizeMeta.textContent = lotto.code + ' · ' + lotto.dateText;
   }
 

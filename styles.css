@@ -542,11 +542,9 @@ a{color:inherit}
 }
 .lotto .prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
 .lotto .prize-kicker{font-size:13px;font-weight:800;color:#7C5800;background:rgba(246,196,69,.28);padding:4px 12px;border-radius:999px;margin-bottom:6px}
-.lotto .prize-big{font-family:'Jua','Pretendard',sans-serif;font-size:clamp(30px,9.2vw,44px);color:#C81E32;line-height:1.14;letter-spacing:-.5px;word-break:keep-all;display:flex;flex-direction:column;align-items:center;gap:1px;text-shadow:0 1px 0 rgba(255,255,255,.65)}
-.lotto .prize-big .prize-pre{font-family:'Pretendard',sans-serif;font-size:.52em;font-weight:800;letter-spacing:.01em;color:#C81E32;opacity:.88;line-height:1.1}
-.lotto .prize-big .prize-name{display:block}
-.lotto .prize-desc{font-size:16px;font-weight:800;color:#1F2447;margin-top:4px}
+.lotto .prize-big{font-family:'Pretendard',sans-serif;font-weight:800;font-size:clamp(30px,9.2vw,44px);color:#C81E32;line-height:1.14;letter-spacing:-.5px;word-break:keep-all;text-shadow:0 1px 0 rgba(255,255,255,.65)}
 .lotto .prize-meta{font-size:11.5px;color:#5B6475;margin-top:8px;font-weight:600}
+.lotto .prize-note{font-size:11.5px;font-weight:600;color:rgba(20,20,50,.55);margin-top:5px;letter-spacing:-.01em}
 .lotto #scratch{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity .45s ease}
 .lotto #scratch.done{opacity:0;pointer-events:none}
 .lotto-hint{margin:13px 0 4px;text-align:center;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.72);letter-spacing:-.01em}
