@@ -24,8 +24,8 @@
       title: '파닉스 마법사 보러가기',
       short: '예고편 2 · 파닉스 마법사 보러가기',
       series: '예고편 2',
-      dur: '1:26',
-      src: 'assets/video/trailer_2_magic.mp4',
+      dur: '1:25',
+      src: 'assets/video/trailer_2_magic.mp4?v=24',
       poster: 'assets/img/thumb_trailer_2.jpg'
     },
     {
@@ -34,7 +34,7 @@
       short: '예고편 3 · 코니호 대작전 보러가기',
       series: '예고편 3',
       dur: '1:26',
-      src: 'assets/video/trailer_3_space.mp4',
+      src: 'assets/video/trailer_3_space.mp4?v=25',
       poster: 'assets/img/thumb_trailer_3.jpg'
     }
   ];
