@@ -173,6 +173,7 @@
         <button class="cbtn" id="fsBtn" type="button">⛶ 전체화면</button>
       </div>
     </div>
+    <p id="iosHint" style="display:none;margin:0;padding:8px 14px 12px;background:#0f172a;font-size:11.5px;color:#94a3b8;text-align:right;border-top:1px solid rgba(255,255,255,.06)">아이폰에서는 영상 우하단 [ ] 버튼으로 전체화면 하실 수 있어요.</p>
   </section>
 
   <footer class="foot">
@@ -316,8 +317,56 @@
   const nowTitle = document.getElementById('nowTitle');
   const nowSub = document.getElementById('nowSub');
   const loopBtn = document.getElementById('loopBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const iosHint = document.getElementById('iosHint');
   const countChip = document.getElementById('countChip');
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
   let loopOn = false;
+  let ytPlayer = null;
+  let pendingYt = null;
+
+  if (isIOS) {
+    fsBtn.style.display = 'none';
+    iosHint.style.display = 'block';
+  }
+
+  // Load YouTube IFrame API once for reliable looping
+  window.onYouTubeIframeAPIReady = function(){
+    if (pendingYt) mountYT(pendingYt.id, pendingYt.autoplay);
+  };
+  const apiTag = document.createElement('script');
+  apiTag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(apiTag);
+
+  function mountYT(videoId, autoplay){
+    if (!(window.YT && window.YT.Player)) {
+      pendingYt = { id: videoId, autoplay };
+      const ap = autoplay ? '&autoplay=1' : '';
+      const lp = loopOn ? `&loop=1&playlist=${videoId}` : '';
+      screen.innerHTML = `<iframe id="ytFrame" src="https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1${ap}${lp}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+      return;
+    }
+    pendingYt = null;
+    screen.innerHTML = '<div id="ytPlayerHost" style="position:absolute;inset:0;width:100%;height:100%"></div>';
+    ytPlayer = new YT.Player('ytPlayerHost', {
+      videoId,
+      host: 'https://www.youtube-nocookie.com',
+      playerVars: {
+        rel: 0, modestbranding: 1, playsinline: 1,
+        autoplay: autoplay ? 1 : 0,
+        loop: loopOn ? 1 : 0,
+        playlist: videoId
+      },
+      events: {
+        onStateChange: function(e){
+          if (e.data === YT.PlayerState.ENDED && loopOn) {
+            e.target.seekTo(0);
+            e.target.playVideo();
+          }
+        }
+      }
+    });
+  }
 
   // Count connected videos
   let connected = 0;
@@ -357,12 +406,11 @@
     nowTitle.textContent = `${bName} · ${it.name}`;
     nowSub.textContent = it.yt ? `${tName} · YouTube 바로 재생 중` : `${tName} · YouTube 링크 연결 대기 중`;
     if (it.yt) {
-      const loopParams = loopOn ? `&loop=1&playlist=${it.yt}` : '';
-      const ap = autoplay ? '&autoplay=1' : '';
-      const src = `https://www.youtube-nocookie.com/embed/${it.yt}?rel=0&modestbranding=1&playsinline=1${ap}${loopParams}`;
       screen.style.background = '#000';
-      screen.innerHTML = `<iframe src="${src}" title="${bName} ${it.name}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+      mountYT(it.yt, autoplay);
     } else {
+      ytPlayer = null;
+      pendingYt = null;
       screen.style.background = CATALOG[bName].bg;
       screen.innerHTML = `<div class="placeholder"><span class="ph-badge">${bName} · ${tName}</span><h2 class="ph-title">${it.name}</h2><p class="ph-sub">YouTube 링크를 추가하면 이 화면 안에서 바로 재생됩니다.</p></div>`;
     }
@@ -384,11 +432,12 @@
     loopOn = !loopOn;
     loopBtn.classList.toggle('on', loopOn);
     loopBtn.textContent = loopOn ? '🔁 반복 ON' : '🔁 반복 OFF';
-    render(false);
+    // Toggle cleanly without reloading the active video!
   });
-  document.getElementById('fsBtn').addEventListener('click', () => {
-    if (screen.requestFullscreen) screen.requestFullscreen().catch(()=>{});
-    else if (screen.webkitRequestFullscreen) screen.webkitRequestFullscreen();
+  fsBtn.addEventListener('click', () => {
+    const target = screen.querySelector('iframe') || screen;
+    if (target.requestFullscreen) target.requestFullscreen().catch(()=>{});
+    else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
   });
 
   fillTypes();
