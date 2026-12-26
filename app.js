@@ -44,7 +44,7 @@
       aspect: 'vertical',
       kicker: 'SOUND DOCTOR · SD 1 UNIT 1',
       title: 'B · T — Tiger, ten, top, tomato!',
-      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (1분 27초)',
+      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (30초 맛보기)',
       src: 'assets/video/chant_sd1_u1.mp4',
       poster: 'assets/img/poster_sd1_u1.jpg'
     },
@@ -52,7 +52,7 @@
       aspect: 'vertical',
       kicker: 'SOUND DOCTOR · SD 1 UNIT 2',
       title: 'P · G · N — Nine, nose, nest!',
-      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (1분 24초)',
+      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (30초 맛보기)',
       src: 'assets/video/chant_sd1_u2.mp4',
       poster: 'assets/img/poster_sd1_u2.jpg'
     },
@@ -60,7 +60,7 @@
       aspect: 'vertical',
       kicker: 'SOUND DOCTOR · SD 6 UNIT 1',
       title: 'ay · igh · oa · ue — Soap, coat, blue, glue!',
-      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (1분 25초)',
+      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (30초 맛보기)',
       src: 'assets/video/chant_sd6_u1.mp4',
       poster: 'assets/img/poster_sd6_u1.jpg'
     },
@@ -68,7 +68,7 @@
       aspect: 'vertical',
       kicker: 'SOUND DOCTOR · SD 6 UNIT 6',
       title: 'ir · ur · er · or · ar — Bird, girl, purple, nurse, turtle!',
-      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (1분 28초)',
+      sub: '사운드닥터 파닉스 챈트 · 선생님이 부르면 코니와 함께 따라 불러요 (30초 맛보기)',
       src: 'assets/video/chant_sd6_u6.mp4',
       poster: 'assets/img/poster_sd6_u6.jpg'
     },
