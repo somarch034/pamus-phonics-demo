@@ -185,14 +185,14 @@
       bg: 'linear-gradient(145deg,#6e2230 0%,#26131c 75%)',
       types: {
         'Chant': [
-          { name: 'Unit 1 · B / T', yt: 'OiuoXXRoFlI' },
-          { name: 'Unit 2 · P / G / N', yt: '9bOBy9Yh80U' },
-          { name: 'Unit 3 · A / E', yt: 'H6LH-aSP41s' },
-          { name: 'Unit 4 · Blending', yt: 'Pt2MiNSMho4' },
-          { name: 'Unit 5 · S / J / K', yt: 'ParuM6DpfQ0' },
-          { name: 'Unit 6 · L / V / D', yt: '8y0cjblmQYA' },
-          { name: 'Unit 7 · I', yt: 'Pqi_yLGOQGQ' },
-          { name: 'Unit 8 · Blending', yt: 'yKFlWGmB9J8' }
+          { name: 'Unit 1 · B / T', yt: 'JnFuXahyJQg' },
+          { name: 'Unit 2 · P / G / N', yt: '6jIGZsrrWYE' },
+          { name: 'Unit 3 · A / E', yt: 'UZFovm21mdc' },
+          { name: 'Unit 4 · Blending', yt: 'gZWYTkHyQmU' },
+          { name: 'Unit 5 · S / J / K', yt: 'xPpa_b2lLiU' },
+          { name: 'Unit 6 · L / V / D', yt: 'weajlDUvHNE' },
+          { name: 'Unit 7 · I', yt: 'uOAdN12J_LA' },
+          { name: 'Unit 8 · Blending', yt: 'v_sw46wbNnI' }
         ]
       }
     },
@@ -263,7 +263,7 @@
           { name: 'Unit 3 · dr / tr', yt: '' },
           { name: 'Unit 5 · st / sp / sk', yt: '' },
           { name: 'Unit 6 · sn / sm / sw', yt: '' },
-          { name: 'Unit 7 · -ng / -mb / kn- / -nk', yt: 'cizY2pRowX0' }
+          { name: 'Unit 7 · -ng / -mb / kn- / -nk', yt: '' }
         ],
         'Intonation': [
           { name: 'Set 1 ~ Set 8', yt: '' }
@@ -398,7 +398,7 @@
     const it = CATALOG[bName].types[tName][Number(itemSel.value) || 0];
     if (!it) return;
     nowTitle.textContent = `${bName} · ${it.name}`;
-    nowSub.textContent = it.yt ? `${tName} · YouTube 바로 재생 중` : `${tName} · YouTube 링크 연결 대기 중`;
+    nowSub.textContent = it.yt ? `${tName} · YouTube 바로 재생 중` : `${tName} · 새 영상 업로드 중`;
     if (it.yt) {
       screen.style.background = '#000';
       mountYT(it.yt, autoplay);
@@ -406,7 +406,7 @@
       ytPlayer = null;
       pendingYt = null;
       screen.style.background = CATALOG[bName].bg;
-      screen.innerHTML = `<div class="placeholder"><span class="ph-badge">${bName} · ${tName}</span><h2 class="ph-title">${it.name}</h2><p class="ph-sub">YouTube 링크를 추가하면 이 화면 안에서 바로 재생됩니다.</p></div>`;
+      screen.innerHTML = `<div class="placeholder"><span class="ph-badge">${bName} · ${tName}</span><h2 class="ph-title">${it.name}</h2><p class="ph-sub">새 영상이 곧 올라가요! 업로드가 끝나면 이 화면에서 바로 재생됩니다.</p></div>`;
     }
   }
 
