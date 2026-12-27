@@ -7,7 +7,7 @@
   <title>파머스 파닉스 체험관 · 리더스채움학원</title>
   <meta name="description" content="소리로 시작해, 내 이야기로! 선생님과 신나게 노래하다 보면, 어느새 영어가 쑥쑥쑥! — 리더스채움학원">
   <link rel="icon" type="image/png" href="assets/img/favicon_logo_leaders.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
 
@@ -83,7 +83,7 @@
       </div>
 
       <a class="scroll-cue" href="#trailers">
-        <span>예고편 · Chant · Intonation · 워크시트 · 링카드 · 등록 선물 복권</span>
+        <span>예고편 · 뉴로포닉스 4단계 · 등록 선물 복권</span>
         <i aria-hidden="true">↓</i>
       </a>
     </div>
@@ -144,11 +144,63 @@
     </div>
   </section>
 
-  <!-- ============================ 밝은 섹션 (챈트 · 롤러코스터 · 노래 맛보기 · 워크시트 · 링카드) ============================ -->
+  <!-- ============================ 밝은 섹션 (뉴로포닉스 4단계: 말 → 소리 통제 → 문자 → 문해력) ============================ -->
   <div class="light-wrap">
 
+    <!-- ============================ 파머스의 뉴로포닉스란? (4단계 요약) ============================ -->
+    <section class="neuro" id="neuro" aria-labelledby="neuroTitle">
+      <div class="container">
+        <div class="neuro-card">
+          <p class="neuro-kicker en">PAMUS NEUROPHONICS · 4 STEPS</p>
+          <h2 id="neuroTitle">파머스의 <span class="grad">뉴로포닉스</span>란?</h2>
+          <p class="neuro-tagline">소리로 뇌를 깨우는 문해력의 시작</p>
+          <p class="neuro-lead">말에서 시작해 소리를 다스리고, 글자로 합치고, 마침내 이야기로 읽어요.</p>
+
+          <div class="neuro-steps" role="list" aria-label="파머스 뉴로포닉스 4단계 — 누르면 해당 단계로 이동">
+            <a class="neuro-step" href="#chants" role="listitem" style="--ns:#FFB13B;--nsd:#FF7A4C">
+              <span class="ns-num en">1</span>
+              <span class="ns-body">
+                <span class="ns-title">말</span>
+                <span class="ns-sub">청각 · 발성</span>
+                <span class="ns-en en">Chant</span>
+              </span>
+              <span class="ns-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="neuro-step" href="#coasters" role="listitem" style="--ns:#5EC8FF;--nsd:#2E86FF">
+              <span class="ns-num en">2</span>
+              <span class="ns-body">
+                <span class="ns-title">소리 통제</span>
+                <span class="ns-sub">리듬 · 패턴</span>
+                <span class="ns-en en">Intonation</span>
+              </span>
+              <span class="ns-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="neuro-step" href="#stage3" role="listitem" style="--ns:#68DBC5;--nsd:#12A07A">
+              <span class="ns-num en">3</span>
+              <span class="ns-body">
+                <span class="ns-title">문자</span>
+                <span class="ns-sub">자동 블렌딩</span>
+                <span class="ns-en en">Blending · Worksheet · Ring Card</span>
+              </span>
+              <span class="ns-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="neuro-step" href="#storybook" role="listitem" style="--ns:#D5B8FF;--nsd:#8C5CF6">
+              <span class="ns-num en">4</span>
+              <span class="ns-body">
+                <span class="ns-title">문해력</span>
+                <span class="ns-sub">소리 · 의미 통합</span>
+                <span class="ns-en en">Storybook</span>
+              </span>
+              <span class="ns-arrow" aria-hidden="true">↓</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ STEP 1 · 1. 말 (청각·발성) — Chant ============================ -->
     <!-- 사운드닥터 파닉스 챈트 4개 -->
-    <section class="chants" id="chants" aria-labelledby="chantsTitle">
+    <section class="chants stage-1" id="chants" aria-labelledby="chantsTitle">
       <span class="float-note n1" aria-hidden="true">♪</span>
       <span class="float-note n2" aria-hidden="true">♫</span>
       <span class="float-note n3" aria-hidden="true">♪</span>
@@ -156,7 +208,12 @@
 
       <div class="container">
         <div class="sec-head light">
-          <p class="sec-kicker en">SOUND DOCTOR · PHONICS CHANT</p>
+          <div class="stage-bar">
+            <span class="stage-num en">1</span>
+            <span class="stage-title">말 <em>(청각·발성)</em></span>
+            <span class="stage-dot" aria-hidden="true">·</span>
+            <span class="stage-en en">Chant</span>
+          </div>
           <h2 id="chantsTitle">함께 신나게 부르는 <span class="grad-warm">Chant</span> 🎵️</h2>
           <p class="sec-sub">선생님이 부르면 아이들이 따라 불러요!<br class="m-br"> <b>SD 1 · 2 · 5 · 6</b> 인기 유닛 4개</p>
         </div>
@@ -217,8 +274,9 @@
       </div>
     </section>
 
+    <!-- ============================ STEP 2 · 2. 소리 통제 (리듬·패턴) — Intonation ============================ -->
     <!-- 롤러코스터 억양 훈련 2개 -->
-    <section class="coasters" id="coasters" aria-labelledby="coastersTitle">
+    <section class="coasters stage-2" id="coasters" aria-labelledby="coastersTitle">
       <svg class="track-deco" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
         <path d="M-20,150 C160,40 280,40 430,120 S700,200 880,90 S1180,10 1460,130" fill="none" stroke="rgba(46,159,214,.16)" stroke-width="26" stroke-linecap="round"/>
         <path d="M-20,150 C160,40 280,40 430,120 S700,200 880,90 S1180,10 1460,130" fill="none" stroke="rgba(46,159,214,.38)" stroke-width="4" stroke-dasharray="2 18" stroke-linecap="round"/>
@@ -226,7 +284,12 @@
 
       <div class="container">
         <div class="sec-head light">
-          <p class="sec-kicker en">ROLLER COASTER · INTONATION</p>
+          <div class="stage-bar">
+            <span class="stage-num en">2</span>
+            <span class="stage-title">소리 통제 <em>(리듬·패턴)</em></span>
+            <span class="stage-dot" aria-hidden="true">·</span>
+            <span class="stage-en en">Intonation</span>
+          </div>
           <h2 id="coastersTitle">신나게 따라 읽는 <span class="grad-cool">Intonation</span> 🎢</h2>
           <p class="sec-sub">높은 곳은 크게! 낮은 곳은 작게!<br class="m-br"> <b>선생님 → 코니 → 내 차례</b> 3박자로 따라해요</p>
         </div>
@@ -269,16 +332,17 @@
       </div>
     </section>
 
-    <!-- 동사 3단 변화 · Idiom Song 맛보기 -->
-    <section class="songs" id="songs" aria-labelledby="songsTitle">
+    <!-- 2단계 보조 · 함께 익히는 리듬 송 (동사 3단 변화 · Idiom Song 맛보기) -->
+    <section class="songs sub-songs" id="songs" aria-labelledby="songsTitle">
       <div class="container">
-        <div class="sec-head light">
-          <p class="sec-kicker en">VERB SONG · IDIOM SONG</p>
-          <h2 id="songsTitle">노래로 콕! <span class="grad-cool">영단어 맛보기</span> 🎤</h2>
-          <p class="sec-sub">동사 3단 변화 · Idiom Song</p>
-        </div>
+        <div class="rhythm-card">
+          <div class="rhythm-head">
+            <span class="rhythm-tag">함께 익히는 리듬 송</span>
+            <span class="rhythm-meta">2단계 보조 · Verb Song <i>·</i> Idiom Song</span>
+          </div>
+          <h3 id="songsTitle" class="rhythm-title">노래로 콕! <span class="grad-cool">영단어 맛보기</span> 🎤</h3>
 
-        <div class="song-grid">
+          <div class="song-grid">
           <button type="button" class="song-card" data-media="verbsong_1" style="--sa:#D97706" aria-label="동사 3단 변화 재생">
             <span class="song-thumb">
               <img src="assets/img/thumb_verbsong.jpg" alt="동사 3단 변화 영상 대표 장면" loading="lazy">
@@ -300,99 +364,208 @@
               <span class="song-title">Idiom Song</span>
             </span>
           </button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 순백 배경 워크시트 샘플 -->
-    <section class="worksheets" id="worksheets" aria-labelledby="worksheetsTitle">
+    <!-- ============================ STEP 3 · 3. 문자 (자동 블렌딩) — Blending · Worksheet · Ring Card ============================ -->
+    <section class="stage3 stage-3" id="stage3" aria-labelledby="stage3Title">
       <div class="container">
         <div class="sec-head light">
-          <p class="sec-kicker en">FUN PHONICS WORKSHEET · SD 1 UNIT 1</p>
-          <h2 id="worksheetsTitle">재밌는 <span class="grad-warm">파닉스 워크시트</span> 📝</h2>
-          <p class="sec-sub">앞뒤 1장(A4 2쪽)으로 알차게! <b>SD 1 Unit 1 · Bb / Tt</b><br class="m-br"> 카드를 누르면 크게 확대돼요</p>
+          <div class="stage-bar">
+            <span class="stage-num en">3</span>
+            <span class="stage-title">문자 <em>(자동 블렌딩)</em></span>
+            <span class="stage-dot" aria-hidden="true">·</span>
+            <span class="stage-en en">Blending · Worksheet · Ring Card</span>
+          </div>
+          <h2 id="stage3Title">소리를 글자로 합치는 <span class="grad-cool">자동 블렌딩</span> 🧩</h2>
+          <p class="sec-sub">타일을 합쳐 읽고 · 워크시트로 쓰고 · 링카드로 손가락으로 짚어요!<br class="m-br"> <b>Blending · Worksheet · Ring Card</b></p>
         </div>
 
-        <div class="ws-rail" id="wsRail" role="list" aria-label="SD 1 Unit 1 재밌는 워크시트 샘플 2쪽 — 좌우로 넘겨 보세요">
-          <button type="button" class="ws-card" role="listitem" data-zoom="ws1" aria-label="워크시트 1쪽 Trace &amp; Say, Sound Sorting Circle 크게 보기">
-            <span class="ws-page">
-              <img src="assets/img/worksheet_sd1_u1_p1.jpg" alt="SD 1 Unit 1 재밌는 워크시트 1쪽 — Trace &amp; Say 따라쓰기(bear·bat·baby / tiger·ten·top·tomato)와 Sound Sorting Circle" loading="lazy">
-              <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
-            </span>
-            <span class="ws-cap">
-              <b>1쪽 · Trace &amp; Say</b>
-              <span>Bb / Tt 따라쓰기 + Sound Sorting Circle (7단어)</span>
-            </span>
-          </button>
+        <!-- 3-1. 블렌딩 타일 영상 (30초 맛보기 2편) -->
+        <div class="subblock blending" id="blending">
+          <div class="sub-head">
+            <span class="sub-badge en">Blending</span>
+            <h3 class="sub-title">블렌딩 타일 영상</h3>
+            <span class="sub-note">소리를 하나로 합체! 30초 맛보기</span>
+          </div>
+          <div class="coaster-grid blend-grid">
+            <button type="button" class="coaster-card blend-card" data-media="blend_sd1_u4" style="--a:#C93E4B" aria-label="SD 1 Unit 4 블렌딩 타일 30초 맛보기 재생 — p + a + n pan">
+              <span class="rc-thumb">
+                <img src="assets/img/thumb_blend_sd1_u4.jpg?v=26" alt="SD 1 Unit 4 블렌딩 타일 영상 대표 장면 — p + a + n → pan, 프라이팬을 든 코니" loading="lazy">
+                <span class="rc-badge en">SD 1 · U4</span>
+                <span class="play-orb" aria-hidden="true">▶</span>
+                <span class="dur en">0:30</span>
+              </span>
+              <span class="rc-body">
+                <span class="rc-kicker">SD 1 Unit 4 · short a /æ/ · Blending</span>
+                <span class="rc-title">p + a + n → pan!</span>
+                <span class="rc-tags">
+                  <span class="hi">▲ p · a · n 합체</span>
+                  <span class="lo">pan · nap · tan · bag …</span>
+                </span>
+              </span>
+            </button>
 
-          <button type="button" class="ws-card" role="listitem" data-zoom="ws2" aria-label="워크시트 2쪽 Match It, Circle the Word, Write the Missing Letter, Unscramble It, Mini Word Search, Cony's Star Mission 크게 보기">
-            <span class="ws-page">
-              <img src="assets/img/worksheet_sd1_u1_p2.jpg" alt="SD 1 Unit 1 재밌는 워크시트 2쪽 — Match It! 선 긋기, Circle the Word! 단어 고르기, Write the Missing Letter 빈칸 채우기, Unscramble It! 순서 맞추기, Mini Word Search 단어 찾기, Cony's Star Mission 칭찬 스탬프" loading="lazy">
-              <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
-            </span>
-            <span class="ws-cap">
-              <b>2쪽 · Review &amp; Play</b>
-              <span>Match It! · Circle · Missing · Unscramble · Word Search</span>
-            </span>
-          </button>
+            <button type="button" class="coaster-card blend-card" data-media="blend_sd1_u8" style="--a:#12877A" aria-label="SD 1 Unit 8 블렌딩 타일 30초 맛보기 재생 — k + i + t kit">
+              <span class="rc-thumb">
+                <img src="assets/img/thumb_blend_sd1_u8.jpg?v=26" alt="SD 1 Unit 8 블렌딩 타일 영상 대표 장면 — k + i + t → kit, 공구함을 든 코니" loading="lazy">
+                <span class="rc-badge en">SD 1 · U8</span>
+                <span class="play-orb" aria-hidden="true">▶</span>
+                <span class="dur en">0:30</span>
+              </span>
+              <span class="rc-body">
+                <span class="rc-kicker">SD 1 Unit 8 · short i /ɪ/ · Blending</span>
+                <span class="rc-title">k + i + t → kit!</span>
+                <span class="rc-tags">
+                  <span class="hi">▲ k · i · t 합체</span>
+                  <span class="lo">big · ink · kit · dig …</span>
+                </span>
+              </span>
+            </button>
+          </div>
         </div>
 
-        <p class="ws-hint">← 좌우로 넘겨 보고, 카드를 누르면 크게 확대돼요 →</p>
+        <!-- 3-2. 순백 배경 워크시트 샘플 (최신 SD 1 Unit 1 2쪽 유지) -->
+        <div class="subblock worksheets" id="worksheets" aria-labelledby="worksheetsTitle">
+          <div class="sub-head">
+            <span class="sub-badge en">Worksheet</span>
+            <h3 class="sub-title" id="worksheetsTitle">재밌는 <span class="grad-warm">파닉스 워크시트</span> 📝</h3>
+            <span class="sub-note">SD 1 Unit 1 · Bb / Tt · A4 2쪽</span>
+          </div>
+          <div class="ws-rail" id="wsRail" role="list" aria-label="SD 1 Unit 1 재밌는 워크시트 샘플 2쪽 — 좌우로 넘겨 보세요">
+            <button type="button" class="ws-card" role="listitem" data-zoom="ws1" aria-label="워크시트 1쪽 Trace &amp; Say, Sound Sorting Circle 크게 보기">
+              <span class="ws-page">
+                <img src="assets/img/worksheet_sd1_u1_p1.jpg" alt="SD 1 Unit 1 재밌는 워크시트 1쪽 — Trace &amp; Say 따라쓰기(bear·bat·baby / tiger·ten·top·tomato)와 Sound Sorting Circle" loading="lazy">
+                <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
+              </span>
+              <span class="ws-cap">
+                <b>1쪽 · Trace &amp; Say</b>
+                <span>Bb / Tt 따라쓰기 + Sound Sorting Circle (7단어)</span>
+              </span>
+            </button>
+
+            <button type="button" class="ws-card" role="listitem" data-zoom="ws2" aria-label="워크시트 2쪽 Match It, Circle the Word, Write the Missing Letter, Unscramble It, Mini Word Search, Cony's Star Mission 크게 보기">
+              <span class="ws-page">
+                <img src="assets/img/worksheet_sd1_u1_p2.jpg" alt="SD 1 Unit 1 재밌는 워크시트 2쪽 — Match It! 선 긋기, Circle the Word! 단어 고르기, Write the Missing Letter 빈칸 채우기, Unscramble It! 순서 맞추기, Mini Word Search 단어 찾기, Cony's Star Mission 칭찬 스탬프" loading="lazy">
+                <span class="ws-zoom" aria-hidden="true">🔍 크게 보기</span>
+              </span>
+              <span class="ws-cap">
+                <b>2쪽 · Review &amp; Play</b>
+                <span>Match It! · Circle · Missing · Unscramble · Word Search</span>
+              </span>
+            </button>
+          </div>
+          <p class="ws-hint">← 좌우로 넘겨 보고, 카드를 누르면 크게 확대돼요 →</p>
+        </div>
+
+        <!-- 3-3. 블렌딩 기호 링카드 4종 (기존 단어 링카드 대신 전면 교체) -->
+        <div class="subblock ringcards" id="ringcards" aria-labelledby="ringcardsTitle">
+          <div class="sub-head">
+            <span class="sub-badge en">Ring Card</span>
+            <h3 class="sub-title" id="ringcardsTitle">블렌딩 기호 <span class="grad-cool">링카드</span> 🃏</h3>
+            <span class="sub-note">순백 배경 · 소리 점 · 합체 화살표</span>
+          </div>
+          <p class="rc-sub-note">SD 1 Unit 4·8 / SD 2 Unit 4·8 — <b>p + a + n → pan</b>처럼 손가락으로 짚으며 합쳐 읽어요! 카드를 누르면 크게 확대돼요</p>
+          <div class="rcard-grid">
+            <button type="button" class="rcard-card" data-zoom="rc_pan" aria-label="블렌딩 기호 링카드 pan 크게 보기">
+              <span class="rcard-pic">
+                <img src="assets/img/ringcard_blend_pan.jpg?v=26" alt="블렌딩 기호 링카드 pan — p + a + n → pan, SD 1 Unit 4 short a /æ/, 냄비·프라이팬, 소리 점과 합체 화살표" loading="lazy">
+              </span>
+              <span class="rcard-body">
+                <b>pan</b>
+                <span>p + a + n → pan · SD 1 U4</span>
+              </span>
+            </button>
+
+            <button type="button" class="rcard-card" data-zoom="rc_kit" aria-label="블렌딩 기호 링카드 kit 크게 보기">
+              <span class="rcard-pic">
+                <img src="assets/img/ringcard_blend_kit.jpg?v=26" alt="블렌딩 기호 링카드 kit — k + i + t → kit, SD 1 Unit 8 short i /ɪ/, 공구함, 소리 점과 합체 화살표" loading="lazy">
+              </span>
+              <span class="rcard-body">
+                <b>kit</b>
+                <span>k + i + t → kit · SD 1 U8</span>
+              </span>
+            </button>
+
+            <button type="button" class="rcard-card" data-zoom="rc_not" aria-label="블렌딩 기호 링카드 not 크게 보기">
+              <span class="rcard-pic">
+                <img src="assets/img/ringcard_blend_not.jpg?v=26" alt="블렌딩 기호 링카드 not — n + o + t → not, SD 2 Unit 4 short o /ɑ/, ~않다·아니다, 소리 점과 합체 화살표" loading="lazy">
+              </span>
+              <span class="rcard-body">
+                <b>not</b>
+                <span>n + o + t → not · SD 2 U4</span>
+              </span>
+            </button>
+
+            <button type="button" class="rcard-card" data-zoom="rc_gum" aria-label="블렌딩 기호 링카드 gum 크게 보기">
+              <span class="rcard-pic">
+                <img src="assets/img/ringcard_blend_gum.jpg?v=26" alt="블렌딩 기호 링카드 gum — g + u + m → gum, SD 2 Unit 8 short u /ʌ/, 껌, 소리 점과 합체 화살표" loading="lazy">
+              </span>
+              <span class="rcard-body">
+                <b>gum</b>
+                <span>g + u + m → gum · SD 2 U8</span>
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 사운드닥터 전용 링카드 4종 -->
-    <section class="ringcards" id="ringcards" aria-labelledby="ringcardsTitle">
+    <!-- ============================ STEP 4 · 4. 문해력 (소리·의미 통합) — Storybook ============================ -->
+    <section class="storybook stage-4" id="storybook" aria-labelledby="storybookTitle">
       <div class="container">
         <div class="sec-head light">
-          <h2 id="ringcardsTitle">사운드닥터 <span class="grad-cool">전용 링카드</span> 🃏</h2>
-          <p class="sec-sub">SD 1 Unit 1 · Bb / Tt — <b>앞면 3종 + 음가 정리 뒷면</b><br class="m-br"> 카드를 누르면 크게 확대돼요</p>
+          <div class="stage-bar">
+            <span class="stage-num en">4</span>
+            <span class="stage-title">문해력 <em>(소리·의미 통합)</em></span>
+            <span class="stage-dot" aria-hidden="true">·</span>
+            <span class="stage-en en">Storybook</span>
+          </div>
+          <h2 id="storybookTitle">소리와 의미를 통합해 읽는 <span class="grad-warm">Storybook</span> 📖</h2>
+          <p class="sec-sub">읽어 주는 이야기를 듣고, 그림책으로 한눈에!<br class="m-br"> <b>SD 1 Unit 3 · A–E</b> 〈The Ant and the Elephant〉</p>
         </div>
 
-        <div class="rcard-grid">
-          <button type="button" class="rcard-card" data-zoom="rc_bear" aria-label="사운드닥터 링카드 bear 앞면 크게 보기">
-            <span class="rcard-pic">
-              <img src="assets/img/ringcard_sd_bear.jpg" alt="사운드닥터 링카드 bear 앞면 — 곰을 안고 있는 코니, B is for bear! 곰" loading="lazy">
-              <span class="rcard-tag">SD 1 · 앞면</span>
+        <div class="story-feature">
+          <button type="button" class="coaster-card story-card" data-media="storybook_sd1_u3" style="--a:#B8324F" aria-label="스토리북 The Ant and the Elephant 전체 영상 재생 (34초)">
+            <span class="rc-thumb">
+              <img src="assets/img/thumb_storybook_sd1_u3.jpg?v=26" alt="스토리북 The Ant and the Elephant 대표 장면 — 큰 빨간 사과를 발견한 작은 개미와 코니, A little ant sees a big red apple." loading="lazy">
+              <span class="rc-badge en">SD 1 · U3</span>
+              <span class="play-orb" aria-hidden="true">▶</span>
+              <span class="dur en">0:34</span>
             </span>
-            <span class="rcard-body">
-              <b>bear</b>
-              <span>곰 · B is for bear!</span>
+            <span class="rc-body">
+              <span class="rc-kicker">SD 1 Unit 3 · A–E · Storybook</span>
+              <span class="rc-title">〈The Ant and the Elephant〉</span>
+              <span class="rc-words">An ant, an apple, an axe, an egg, and an elephant!</span>
             </span>
           </button>
+        </div>
 
-          <button type="button" class="rcard-card" data-zoom="rc_tiger" aria-label="사운드닥터 링카드 tiger 앞면 크게 보기">
-            <span class="rcard-pic">
-              <img src="assets/img/ringcard_sd_tiger.jpg" alt="사운드닥터 링카드 tiger 앞면 — 호랑이와 함께 있는 코니, T is for tiger! 호랑이" loading="lazy">
-              <span class="rcard-tag">SD 1 · 앞면</span>
-            </span>
-            <span class="rcard-body">
-              <b>tiger</b>
-              <span>호랑이 · T is for tiger!</span>
-            </span>
-          </button>
+        <div class="story-gallery">
+          <p class="story-gallery-label">📸 그림책 미리보기 <span>누르면 크게 볼 수 있어요</span></p>
+          <div class="story-photo-grid">
+            <button type="button" class="photo-card" data-zoom="sb_still" aria-label="The Ant and the Elephant 대표 장면 크게 보기">
+              <span class="photo-pic still">
+                <img src="assets/img/storybook_sd1_u3_still.jpg?v=26" alt="The Ant and the Elephant 대표 장면 — 팝업북 위의 개미·사과·도끼·알·코끼리와 코니, An ant, an apple, an axe, an egg, and an elephant!" loading="lazy">
+              </span>
+              <span class="photo-cap">
+                <b>대표 장면 <em class="zoom-cap">🔍 크게 보기</em></b>
+                <span>An ant, an apple, an axe, an egg, and an elephant!</span>
+              </span>
+            </button>
 
-          <button type="button" class="rcard-card" data-zoom="rc_tomato" aria-label="사운드닥터 링카드 tomato 앞면 크게 보기">
-            <span class="rcard-pic">
-              <img src="assets/img/ringcard_sd_tomato.jpg" alt="사운드닥터 링카드 tomato 앞면 — 빨간 토마토를 안고 있는 코니, T is for tomato! 토마토" loading="lazy">
-              <span class="rcard-tag">SD 1 · 앞면</span>
-            </span>
-            <span class="rcard-body">
-              <b>tomato</b>
-              <span>토마토 · T is for tomato!</span>
-            </span>
-          </button>
-
-          <button type="button" class="rcard-card" data-zoom="rc_summary" aria-label="사운드닥터 링카드 SD 1 Unit 1 음가 정리 뒷면 크게 보기">
-            <span class="rcard-pic">
-              <img src="assets/img/ringcard_sd_summary.jpg" alt="사운드닥터 링카드 SD 1 Unit 1 음가 정리 뒷면 — Bb /b/ bear·bat·baby, Tt /t/ tiger·ten·top·tomato" loading="lazy">
-              <span class="rcard-tag">SD 1 · 뒷면</span>
-            </span>
-            <span class="rcard-body">
-              <b>Phonics Sounds</b>
-              <span>Bb /b/ · Tt /t/ 음가 정리</span>
-            </span>
-          </button>
+            <button type="button" class="photo-card wide" data-zoom="sb_sheet" aria-label="The Ant and the Elephant 5쪽 한눈에 보기 크게 보기">
+              <span class="photo-pic sheet">
+                <img src="assets/img/storybook_sd1_u3_sheet.jpg?v=26" alt="The Ant and the Elephant 5쪽 한눈에 보기 — 표지와 1/4~4/4쪽, A little ant sees a big red apple. / Look! A toy axe is by the apple! / A big elephant finds a little white egg! / An ant, an apple, an axe, an egg, and an elephant!" loading="lazy">
+              </span>
+              <span class="photo-cap">
+                <b>5쪽 한눈에 보기 <em class="zoom-cap">🔍 크게 보기</em></b>
+                <span>표지 + 1/4 ~ 4/4쪽 · Listen · Point · Read it out loud!</span>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -511,6 +684,6 @@
 <!-- 복권 폭죽가루 캔버스 -->
 <canvas id="confetti" aria-hidden="true"></canvas>
 
-<script src="app.js"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

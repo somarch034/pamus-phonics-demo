@@ -871,3 +871,223 @@ body.modal-open{overflow:hidden}
   pointer-events:none;
   z-index:1;
 }
+
+/* ==========================================================================
+   뉴로포닉스 4단계 개편 (2026-12-27 · v26)
+   [파머스의 뉴로포닉스란?] → 1. 말 Chant → 2. 소리 통제 Intonation (+함께 익히는 리듬 송)
+   → 3. 문자 Blending · Worksheet · Ring Card → 4. 문해력 Storybook
+   ========================================================================== */
+#neuro,#stage3,#blending,#storybook{scroll-margin-top:64px}
+.neuro + .chants{border-top-left-radius:0;border-top-right-radius:0}
+
+/* ---------- 파머스의 뉴로포닉스란? (4단계 요약 배너) ---------- */
+.neuro{position:relative;padding:40px 0 20px}
+.neuro-card{
+  position:relative;overflow:hidden;text-align:center;color:#fff;
+  padding:26px 16px 20px;border-radius:28px;
+  background:
+    radial-gradient(620px 320px at 10% -4%, rgba(255,190,90,.30), transparent 62%),
+    radial-gradient(620px 340px at 94% 8%, rgba(124,96,255,.34), transparent 62%),
+    linear-gradient(160deg,#121A3E 0%, #1B1850 52%, #101D3C 100%);
+  border:1px solid rgba(255,208,85,.38);
+  box-shadow:0 28px 60px -28px rgba(10,14,34,.7), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.neuro-card::before{
+  content:'';position:absolute;left:0;right:0;top:0;height:4px;
+  background:linear-gradient(90deg,#FFD055,#FF8A4C 30%,#B39BFF 66%,#6ED4FF);
+}
+.neuro-kicker{
+  display:inline-block;margin:0 0 10px;padding:5px 12px;border-radius:999px;
+  font-size:10.5px;letter-spacing:.16em;color:#FFE08E;
+  background:rgba(255,208,85,.12);border:1px solid rgba(255,208,85,.32);
+}
+.neuro-card h2{
+  margin:0;font-weight:900;letter-spacing:-.03em;line-height:1.22;
+  font-size:clamp(24px, 6.4vw, 36px);
+}
+.neuro-tagline{
+  margin:8px 0 0;font-size:clamp(15px, 4.1vw, 19px);font-weight:800;
+  color:#FFE08E;letter-spacing:-.02em;text-shadow:0 0 20px rgba(255,196,100,.35);
+}
+.neuro-lead{
+  margin:9px auto 0;max-width:560px;font-size:12.5px;line-height:1.55;
+  color:rgba(255,255,255,.72);font-weight:500;
+}
+.neuro-steps{display:grid;grid-template-columns:1fr;gap:9px;margin-top:18px;text-align:left}
+.neuro-step{
+  display:flex;align-items:center;gap:11px;min-height:56px;padding:10px 13px;
+  border-radius:16px;text-decoration:none;color:#fff;
+  background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);
+  transition:transform .2s ease, border-color .2s ease, background .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.neuro-step:hover{transform:translateY(-3px);background:rgba(255,255,255,.12);border-color:var(--ns)}
+.neuro-step:active{transform:scale(.985)}
+.ns-num{
+  flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:16px;color:#1B1204;
+  background:linear-gradient(135deg,var(--ns),var(--nsd));
+  box-shadow:0 6px 14px -4px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.ns-body{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.22}
+.ns-title{font-size:15.5px;font-weight:900;letter-spacing:-.02em;color:#fff}
+.ns-sub{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.72);margin-top:1px}
+.ns-en{font-size:10.5px;color:#FFE08E;letter-spacing:.02em;margin-top:3px;line-height:1.25}
+.ns-arrow{flex:none;color:var(--ns);font-size:15px;font-weight:900;line-height:1}
+.neuro-step:last-child .ns-arrow{display:none}
+
+/* ---------- 단계 구분 바 (STEP 1~4) ---------- */
+.stage-bar{
+  display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  margin:0 auto 12px;padding:5px 14px 5px 6px;border-radius:999px;
+  background:#fff;border:1.5px solid rgba(27,33,56,.08);
+  box-shadow:0 10px 24px -16px rgba(30,50,80,.45);
+}
+.stage-num{
+  flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-size:14px;color:#fff;background:linear-gradient(135deg,#FFB13B,#FF6B5E);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 4px 10px -4px rgba(0,0,0,.3);
+}
+.stage-title{font-size:14px;font-weight:900;color:#1B2138;letter-spacing:-.02em}
+.stage-title em{font-style:normal;font-weight:700;color:#5D6684;font-size:12px}
+.stage-dot{color:#A4ACC2;font-weight:900}
+.stage-en{font-size:11.5px;letter-spacing:.05em;color:#C9503C}
+.stage-1 .stage-num{background:linear-gradient(135deg,#FFD26F,#FF7A4C)}
+.stage-1 .stage-en{color:#C93E4B}
+.stage-2 .stage-num{background:linear-gradient(135deg,#7BD8FF,#2E86FF)}
+.stage-2 .stage-en{color:#127C8F}
+.stage-3 .stage-num{background:linear-gradient(135deg,#7CE7C7,#12A07A)}
+.stage-3 .stage-en{color:#0F8A72}
+.stage-4 .stage-num{background:linear-gradient(135deg,#D5B8FF,#8C5CF6)}
+.stage-4 .stage-en{color:#7B3FA0}
+
+/* ---------- 2단계 보조 · 함께 익히는 리듬 송 ---------- */
+.sub-songs{padding:0 0 18px}
+.rhythm-card{
+  max-width:720px;margin:0 auto;padding:14px 12px 12px;border-radius:26px;
+  background:rgba(255,255,255,.62);border:1px solid rgba(27,33,56,.07);
+  box-shadow:0 18px 40px -32px rgba(30,70,100,.45);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.rhythm-head{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+.rhythm-tag{
+  font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;
+  color:#5A2C93;background:#F1E8FF;border:1px solid #DCC8FF;
+}
+.rhythm-meta{font-size:11px;font-weight:700;color:#7A849E}
+.rhythm-meta i{font-style:normal;opacity:.5;margin:0 2px}
+.rhythm-title{
+  margin:0 0 12px;text-align:center;font-size:clamp(17px, 4.6vw, 21px);
+  font-weight:900;letter-spacing:-.025em;color:var(--text);
+}
+.rhythm-card .song-grid{gap:10px}
+.rhythm-card .song-card{padding:6px;border-radius:20px}
+.rhythm-card .song-body{padding:10px 8px 7px}
+.rhythm-card .song-title{font-size:clamp(16px, 4.4vw, 19px)}
+
+/* ---------- 3단계 · 문자 (자동 블렌딩) ---------- */
+.stage3{
+  position:relative;padding:28px 0 8px;
+  background:
+    radial-gradient(620px 360px at 88% 4%, rgba(190,245,230,.55), transparent 72%),
+    radial-gradient(560px 340px at 8% 32%, rgba(196,232,255,.5), transparent 70%);
+}
+.stage3 .sec-head{margin-bottom:18px}
+.subblock{position:relative}
+.subblock + .subblock{margin-top:28px}
+.sub-head{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 13px;text-align:center}
+.sub-badge{
+  display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;
+  font-size:10.5px;letter-spacing:.08em;color:#fff;background:#12877A;
+  box-shadow:0 5px 12px -5px rgba(18,135,122,.5);
+}
+.sub-title{margin:0;font-size:clamp(18px, 4.8vw, 23px);font-weight:900;letter-spacing:-.025em;color:var(--text)}
+.sub-note{margin-left:2px;font-size:11.5px;font-weight:600;color:#77819D}
+.subblock.blending .sub-badge{background:#12877A}
+.subblock.worksheets .sub-badge{background:#B8761A;box-shadow:0 5px 12px -5px rgba(184,118,26,.5)}
+.subblock.ringcards .sub-badge{background:#264A8F;box-shadow:0 5px 12px -5px rgba(38,74,143,.5)}
+.stage3 .worksheets{padding:0}
+.stage3 .ringcards{padding:0}
+.rc-sub-note{margin:-4px auto 12px;max-width:560px;text-align:center;font-size:12px;font-weight:600;color:#707A96;line-height:1.5}
+.rc-sub-note b{color:#C9503C;font-weight:800}
+.stage3 .ws-hint{margin-top:4px}
+.stage3 .blend-grid{gap:14px}
+.stage3 .blend-card .rc-tags span{font-size:11px}
+.stage3 .blend-card .rc-kicker{font-size:11.5px}
+
+/* ---------- 4단계 · 문해력 (Storybook) ---------- */
+.storybook{
+  position:relative;padding:32px 0 58px;margin-top:18px;
+  background:
+    radial-gradient(600px 360px at 86% 4%, rgba(255,214,232,.55), transparent 72%),
+    radial-gradient(560px 340px at 8% 24%, rgba(214,206,255,.55), transparent 70%);
+}
+.storybook .sec-head{margin-bottom:18px}
+.story-feature{max-width:760px;margin:0 auto}
+.story-card{width:100%}
+.story-card .rc-badge{display:none}
+.story-card .rc-title{font-size:clamp(20px, 5.4vw, 25px)}
+.story-card .rc-words{margin-top:5px;font-size:12.5px;font-weight:600;color:#707A96;line-height:1.4}
+.story-gallery{margin-top:22px}
+.story-gallery-label{
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  margin:0 0 11px;font-size:13.5px;font-weight:800;color:#4A356F;letter-spacing:-.01em;
+}
+.story-gallery-label span{font-size:11.5px;font-weight:600;color:#7C86A0}
+.story-photo-grid{display:grid;grid-template-columns:1fr;gap:13px;max-width:760px;margin:0 auto}
+.photo-card{
+  display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;
+  padding:7px 7px 11px;border-radius:22px;border:1px solid rgba(27,33,56,.08);
+  background:#fff;box-shadow:0 18px 40px -28px rgba(50,40,110,.45);
+  transition:transform .25s ease, box-shadow .25s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.photo-card:hover{transform:translateY(-4px);box-shadow:0 26px 46px -26px rgba(50,40,110,.5)}
+.photo-card:active{transform:scale(.985)}
+.photo-pic{
+  position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:16px;
+  background:#FFF6EE;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
+}
+.photo-pic.sheet{aspect-ratio:2/1;background:#FFF9F2}
+.photo-pic img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+.photo-pic.sheet img{object-fit:contain}
+.photo-card:hover .photo-pic img{transform:scale(1.04)}
+.photo-cap{display:flex;flex-direction:column;gap:2px;padding:0 5px}
+.photo-cap b{font-size:13px;font-weight:800;color:#7B3FA0;letter-spacing:-.01em}
+.photo-cap .zoom-cap{
+  display:inline-block;margin-left:5px;padding:2px 8px;border-radius:999px;
+  background:#F3EBFF;color:#6D3EA0;font-size:10.5px;font-weight:800;
+  letter-spacing:-.01em;font-style:normal;vertical-align:1px;white-space:nowrap;
+}
+.photo-cap span{font-size:11.5px;font-weight:600;color:#707A96;line-height:1.4}
+
+/* ---------- 4단계 반응형 ---------- */
+@media (min-width:640px){
+  .stage3 .blend-grid{gap:16px}
+  .story-photo-grid{grid-template-columns:1fr 1fr;gap:15px;align-items:start}
+  .rhythm-card{padding:16px 16px 14px;border-radius:28px}
+  .rhythm-card .song-grid{gap:14px}
+}
+@media (min-width:760px){
+  .neuro-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .neuro-step .ns-arrow{transform:rotate(-90deg)}
+  .neuro-step{padding:11px 12px;gap:10px}
+  .ns-en{font-size:10px;letter-spacing:0}
+}
+@media (min-width:860px){
+  .neuro{padding:52px 0 26px}
+  .neuro-card{padding:34px 30px 26px;border-radius:32px}
+  .neuro-lead{font-size:13.5px}
+  .neuro-steps{margin-top:22px}
+  .stage-bar{padding:6px 16px 6px 7px;margin-bottom:14px}
+  .stage-title{font-size:15px}
+  .stage-title em{font-size:12.5px}
+  .stage-en{font-size:12px}
+  .sub-songs{padding:0 0 24px}
+  .stage3{padding:36px 0 10px}
+  .subblock + .subblock{margin-top:34px}
+  .storybook{padding:40px 0 68px;margin-top:22px}
+  .photo-cap b{font-size:13.5px}
+  .photo-cap span{font-size:12px}
+}
+

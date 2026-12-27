@@ -88,6 +88,30 @@
       src: 'assets/video/coaster_sd4.mp4',
       poster: 'assets/img/thumb_coaster_sd4.jpg'
     },
+    blend_sd1_u4: {
+      aspect: 'horizontal',
+      kicker: 'SOUND DOCTOR · SD 1 UNIT 4 · BLENDING',
+      title: 'p + a + n → pan! — short a /æ/',
+      sub: '소리를 하나로 합체하는 블렌딩 타일 타임 · 30초 맛보기 (pan · nap · tan · bag · bat · pen · net)',
+      src: 'assets/video/blend_sd1_u4.mp4?v=26',
+      poster: 'assets/img/thumb_blend_sd1_u4.jpg?v=26'
+    },
+    blend_sd1_u8: {
+      aspect: 'horizontal',
+      kicker: 'SOUND DOCTOR · SD 1 UNIT 8 · BLENDING',
+      title: 'k + i + t → kit! — short i /ɪ/',
+      sub: '소리를 하나로 합체하는 블렌딩 타일 타임 · 30초 맛보기 (big · ink · kit · dig · lid · kid · it)',
+      src: 'assets/video/blend_sd1_u8.mp4?v=26',
+      poster: 'assets/img/thumb_blend_sd1_u8.jpg?v=26'
+    },
+    storybook_sd1_u3: {
+      aspect: 'horizontal',
+      kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 3',
+      title: '〈The Ant and the Elephant〉 — A–E Storybook',
+      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 34초 (An ant, an apple, an axe, an egg, and an elephant!)',
+      src: 'assets/video/storybook_sd1_u3.mp4?v=26',
+      poster: 'assets/img/thumb_storybook_sd1_u3.jpg?v=26'
+    },
     verbsong_1: {
       aspect: 'horizontal',
       kicker: '',
@@ -120,29 +144,41 @@
       title: 'Match It! · Missing Letter · Word Search',
       sub: 'Bb / Tt 재밌는 파닉스 워크시트 2쪽 — 그림을 누르면 크게 확대돼요.'
     },
-    rc_bear: {
-      img: 'assets/img/ringcard_sd_bear.jpg', w: 1000,
-      kicker: 'SOUND DOCTOR RING CARD · SD 1 UNIT 1 · bear',
-      title: 'bear — B is for bear!',
-      sub: '곰 · Bb /b/ 사운드닥터 전용 링카드 앞면 — 그림을 누르면 크게 확대돼요.'
+    rc_pan: {
+      img: 'assets/img/ringcard_blend_pan.jpg?v=26', w: 1000,
+      kicker: 'BLENDING RING CARD · SD 1 UNIT 4 · short a /æ/',
+      title: 'p + a + n → pan — 냄비 · 프라이팬',
+      sub: '소리 점을 손가락으로 짚으며 /p/ → /æ/ → /n/ → pan! — 그림을 누르면 크게 확대돼요.'
     },
-    rc_tiger: {
-      img: 'assets/img/ringcard_sd_tiger.jpg', w: 1000,
-      kicker: 'SOUND DOCTOR RING CARD · SD 1 UNIT 1 · tiger',
-      title: 'tiger — T is for tiger!',
-      sub: '호랑이 · Tt /t/ 사운드닥터 전용 링카드 앞면 — 그림을 누르면 크게 확대돼요.'
+    rc_kit: {
+      img: 'assets/img/ringcard_blend_kit.jpg?v=26', w: 1000,
+      kicker: 'BLENDING RING CARD · SD 1 UNIT 8 · short i /ɪ/',
+      title: 'k + i + t → kit — 공구함',
+      sub: '소리 점을 손가락으로 짚으며 /k/ → /ɪ/ → /t/ → kit! — 그림을 누르면 크게 확대돼요.'
     },
-    rc_tomato: {
-      img: 'assets/img/ringcard_sd_tomato.jpg', w: 1000,
-      kicker: 'SOUND DOCTOR RING CARD · SD 1 UNIT 1 · tomato',
-      title: 'tomato — T is for tomato!',
-      sub: '토마토 · Tt /t/ 사운드닥터 전용 링카드 앞면 — 그림을 누르면 크게 확대돼요.'
+    rc_not: {
+      img: 'assets/img/ringcard_blend_not.jpg?v=26', w: 1000,
+      kicker: 'BLENDING RING CARD · SD 2 UNIT 4 · short o /ɑ/',
+      title: 'n + o + t → not — ~않다 · 아니다',
+      sub: '소리 점을 손가락으로 짚으며 /n/ → /ɑ/ → /t/ → not! — 그림을 누르면 크게 확대돼요.'
     },
-    rc_summary: {
-      img: 'assets/img/ringcard_sd_summary.jpg', w: 1000,
-      kicker: 'SOUND DOCTOR RING CARD · SD 1 UNIT 1 · PHONICS SOUNDS',
-      title: 'Bb /b/ · Tt /t/ 음가 정리',
-      sub: 'bear · bat · baby / tiger · ten · top · tomato — 링카드 뒷면 요약.'
+    rc_gum: {
+      img: 'assets/img/ringcard_blend_gum.jpg?v=26', w: 1000,
+      kicker: 'BLENDING RING CARD · SD 2 UNIT 8 · short u /ʌ/',
+      title: 'g + u + m → gum — 껌',
+      sub: '소리 점을 손가락으로 짚으며 /g/ → /ʌ/ → /m/ → gum! — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_still: {
+      img: 'assets/img/storybook_sd1_u3_still.jpg?v=26', w: 1600,
+      kicker: 'STORYBOOK · SD 1 UNIT 3 · A–E',
+      title: '〈The Ant and the Elephant〉 — 대표 장면',
+      sub: 'An ant, an apple, an axe, an egg, and an elephant! — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_sheet: {
+      img: 'assets/img/storybook_sd1_u3_sheet.jpg?v=26', w: 2000,
+      kicker: 'STORYBOOK · SD 1 UNIT 3 · A–E · 5 PAGES',
+      title: '〈The Ant and the Elephant〉 — 5쪽 한눈에 보기',
+      sub: '표지 + 1/4 ~ 4/4쪽 스토리북 미리보기 — 그림을 누르면 크게 확대돼요.'
     }
   };
 
