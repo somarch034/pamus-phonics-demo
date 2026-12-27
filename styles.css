@@ -1259,11 +1259,29 @@ body.modal-open{overflow:hidden}
 }
 /* 금빛 별 티아라 + 금마이크를 든 코니 — 무대 바닥에 서서 소개 */
 .nb-cony{position:relative;display:block;flex:0 0 auto;width:106px;margin-top:2px}
-.nb-cony img{width:100%;height:auto;display:block;filter:drop-shadow(0 0 10px rgba(255,214,130,.28))}
+.nb-cony img{
+  width:100%;height:auto;display:block;
+  transform-origin:50% 94%;
+  filter:drop-shadow(0 0 10px rgba(255,214,130,.28));
+  animation:nbConyWobble 2.8s ease-in-out infinite;
+  will-change:transform;
+}
 .nb-cony::after{
   content:"";position:absolute;left:2%;right:2%;bottom:-3px;height:14px;border-radius:50%;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse at center, rgba(8,1,1,.78) 0%, rgba(8,1,1,.42) 46%, rgba(8,1,1,0) 74%);
   filter:blur(2px);
+  animation:nbConyShadow 2.8s ease-in-out infinite;
+}
+@keyframes nbConyWobble{
+  0%,100%{transform:rotate(-5.5deg) translateY(0)}
+  25%{transform:rotate(0deg) translateY(-4px) scale(1.015)}
+  50%{transform:rotate(5.5deg) translateY(0)}
+  75%{transform:rotate(0deg) translateY(-3px) scale(1.01)}
+}
+@keyframes nbConyShadow{
+  0%,100%{transform:scaleX(.98);opacity:.95}
+  25%,75%{transform:scaleX(.88);opacity:.72}
+  50%{transform:scaleX(.98);opacity:.95}
 }
 @media (min-width:760px){
   .neuro-banner{padding-top:6px}
