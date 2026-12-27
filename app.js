@@ -206,23 +206,11 @@
       title: '〈Ten Tomatoes〉 — 1/4쪽 장면',
       sub: 'Cony has ten red tomatoes. The tiger, the bear, and the baby want a tomato! — 그림을 누르면 크게 확대돼요.'
     },
-    sb_cut2: {
-      img: 'assets/img/storybook_sd1_u1_cut2.jpg?v=28', w: 1334,
-      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 2/4',
-      title: '〈Ten Tomatoes〉 — 2/4쪽 장면',
-      sub: 'A tomato for the tiger! A tomato for the bear and the baby! — 그림을 누르면 크게 확대돼요.'
-    },
     sb_cut3: {
       img: 'assets/img/storybook_sd1_u1_cut3.jpg?v=28', w: 1334,
       kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 3/4',
       title: '〈Ten Tomatoes〉 — 3/4쪽 장면',
       sub: 'Oh no, a bat! The bat takes the baby’s tomato! — 그림을 누르면 크게 확대돼요.'
-    },
-    sb_cut4: {
-      img: 'assets/img/storybook_sd1_u1_cut4.jpg?v=28', w: 1334,
-      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 4/4',
-      title: '〈Ten Tomatoes〉 — 4/4쪽 장면',
-      sub: 'Cony spins the top, and the bat hops on the top — spin, spin, spin! Yum, yum, ten tomatoes! — 그림을 누르면 크게 확대돼요.'
     }
   };
 
