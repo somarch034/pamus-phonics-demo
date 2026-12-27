@@ -102,16 +102,16 @@
       aspect: 'horizontal',
       kicker: 'ROLLER COASTER · SD 3 · p.55 Track 24',
       title: '“A bee is in the sea.”',
-      sub: '선생님 → 코니 → 내 차례(3초) 3박자 억양 훈련 · ▲ HIGH bee · sea / ▽ LOW A · is in the (1분 01초)',
-      src: 'assets/video/coaster_sd3.mp4',
+      sub: '2문장 맛보기 · ▲ HIGH bee · sea / ▽ LOW A · is in the (0분 24초)',
+      src: 'assets/video/coaster_sd3_2sent.mp4?v=38',
       poster: 'assets/img/thumb_coaster_sd3.jpg'
     },
     coaster_sd4: {
       aspect: 'horizontal',
       kicker: 'ROLLER COASTER · SD 4 · p.16 Track 06',
       title: '“I like the peach.”',
-      sub: '선생님 → 코니 → 내 차례(3초) 3박자 억양 훈련 · ▲ HIGH like · peach / ▽ LOW I · the (0분 59초)',
-      src: 'assets/video/coaster_sd4.mp4',
+      sub: '2문장 맛보기 · ▲ HIGH like · peach / ▽ LOW I · the (0분 22초)',
+      src: 'assets/video/coaster_sd4_2sent.mp4?v=38',
       poster: 'assets/img/thumb_coaster_sd4.jpg'
     },
     blend_sd1_u4: {
