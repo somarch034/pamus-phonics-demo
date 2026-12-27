@@ -130,13 +130,13 @@
       src: 'assets/video/blend_sd1_u8.mp4?v=27',
       poster: 'assets/img/thumb_blend_sd1_u8.jpg?v=27'
     },
-    storybook_sd1_u3: {
+    storybook_sd1_u1: {
       aspect: 'horizontal',
-      kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 3',
-      title: '〈The Ant and the Elephant〉 — A–E Storybook',
-      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 34초 (An ant, an apple, an axe, an egg, and an elephant!)',
-      src: 'assets/video/storybook_sd1_u3.mp4?v=27',
-      poster: 'assets/img/thumb_storybook_sd1_u3.jpg?v=27'
+      kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 1',
+      title: '〈Ten Tomatoes〉 — Bb · Tt Storybook',
+      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 43초 (Cony has ten red tomatoes. The tiger, the bear, and the baby want a tomato!)',
+      src: 'assets/video/storybook_sd1_u1.mp4?v=28',
+      poster: 'assets/img/thumb_storybook_sd1_u1.jpg?v=28'
     },
     verbsong_1: {
       aspect: 'horizontal',
@@ -194,11 +194,35 @@
       title: 'g + u + m → gum — 껌',
       sub: '소리 점을 손가락으로 짚으며 /g/ → /ʌ/ → /m/ → gum! — 그림을 누르면 크게 확대돼요.'
     },
-    sb_still: {
-      img: 'assets/img/storybook_sd1_u3_still.jpg?v=27', w: 1600,
-      kicker: 'STORYBOOK · SD 1 UNIT 3 · A–E',
-      title: '〈The Ant and the Elephant〉 — 대표 장면',
-      sub: 'An ant, an apple, an axe, an egg, and an elephant! — 그림을 누르면 크게 확대돼요.'
+    sb_cover: {
+      img: 'assets/img/storybook_sd1_u1_cover.jpg?v=28', w: 1344,
+      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt',
+      title: '〈Ten Tomatoes〉 — 표지',
+      sub: 'Ten Tomatoes — A Storybook with Cony · Bb · bear · bat · baby · tiger · ten · top · tomato — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_cut1: {
+      img: 'assets/img/storybook_sd1_u1_cut1.jpg?v=28', w: 1344,
+      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 1/4',
+      title: '〈Ten Tomatoes〉 — 1/4쪽 장면',
+      sub: 'Cony has ten red tomatoes. The tiger, the bear, and the baby want a tomato! — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_cut2: {
+      img: 'assets/img/storybook_sd1_u1_cut2.jpg?v=28', w: 1334,
+      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 2/4',
+      title: '〈Ten Tomatoes〉 — 2/4쪽 장면',
+      sub: 'A tomato for the tiger! A tomato for the bear and the baby! — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_cut3: {
+      img: 'assets/img/storybook_sd1_u1_cut3.jpg?v=28', w: 1334,
+      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 3/4',
+      title: '〈Ten Tomatoes〉 — 3/4쪽 장면',
+      sub: 'Oh no, a bat! The bat takes the baby’s tomato! — 그림을 누르면 크게 확대돼요.'
+    },
+    sb_cut4: {
+      img: 'assets/img/storybook_sd1_u1_cut4.jpg?v=28', w: 1334,
+      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 4/4',
+      title: '〈Ten Tomatoes〉 — 4/4쪽 장면',
+      sub: 'Cony spins the top, and the bat hops on the top — spin, spin, spin! Yum, yum, ten tomatoes! — 그림을 누르면 크게 확대돼요.'
     }
   };
 

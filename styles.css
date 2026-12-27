@@ -1126,6 +1126,9 @@ body.modal-open{overflow:hidden}
 @media (min-width:640px){
   .stage3 .blend-grid{gap:16px}
   .story-photo-grid{grid-template-columns:1fr;gap:15px;align-items:start}
+  /* Storybook 5컷 미리보기: 표지(.wide)는 한 줄 전체, 1/4~4/4쪽은 2열 */
+  .storybook .story-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .storybook .photo-card.wide{grid-column:1/-1}
   .rhythm-card{padding:16px 16px 14px;border-radius:28px}
   .rhythm-card .song-grid{gap:14px}
 }
