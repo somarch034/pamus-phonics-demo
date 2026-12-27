@@ -93,24 +93,24 @@
       kicker: 'SOUND DOCTOR · SD 1 UNIT 4 · BLENDING',
       title: 'p + a + n → pan! — short a /æ/',
       sub: '소리를 하나로 합체하는 블렌딩 타일 타임 · 30초 맛보기 (pan · nap · tan · bag · bat · pen · net)',
-      src: 'assets/video/blend_sd1_u4.mp4?v=26',
-      poster: 'assets/img/thumb_blend_sd1_u4.jpg?v=26'
+      src: 'assets/video/blend_sd1_u4.mp4?v=27',
+      poster: 'assets/img/thumb_blend_sd1_u4.jpg?v=27'
     },
     blend_sd1_u8: {
       aspect: 'horizontal',
       kicker: 'SOUND DOCTOR · SD 1 UNIT 8 · BLENDING',
       title: 'k + i + t → kit! — short i /ɪ/',
       sub: '소리를 하나로 합체하는 블렌딩 타일 타임 · 30초 맛보기 (big · ink · kit · dig · lid · kid · it)',
-      src: 'assets/video/blend_sd1_u8.mp4?v=26',
-      poster: 'assets/img/thumb_blend_sd1_u8.jpg?v=26'
+      src: 'assets/video/blend_sd1_u8.mp4?v=27',
+      poster: 'assets/img/thumb_blend_sd1_u8.jpg?v=27'
     },
     storybook_sd1_u3: {
       aspect: 'horizontal',
       kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 3',
       title: '〈The Ant and the Elephant〉 — A–E Storybook',
       sub: '소리와 의미를 통합해 읽는 그림책 · 전체 34초 (An ant, an apple, an axe, an egg, and an elephant!)',
-      src: 'assets/video/storybook_sd1_u3.mp4?v=26',
-      poster: 'assets/img/thumb_storybook_sd1_u3.jpg?v=26'
+      src: 'assets/video/storybook_sd1_u3.mp4?v=27',
+      poster: 'assets/img/thumb_storybook_sd1_u3.jpg?v=27'
     },
     verbsong_1: {
       aspect: 'horizontal',
@@ -145,40 +145,34 @@
       sub: 'Bb / Tt 재밌는 파닉스 워크시트 2쪽 — 그림을 누르면 크게 확대돼요.'
     },
     rc_pan: {
-      img: 'assets/img/ringcard_blend_pan.jpg?v=26', w: 1000,
+      img: 'assets/img/ringcard_blend_pan.jpg?v=27', w: 1000,
       kicker: 'BLENDING RING CARD · SD 1 UNIT 4 · short a /æ/',
       title: 'p + a + n → pan — 냄비 · 프라이팬',
       sub: '소리 점을 손가락으로 짚으며 /p/ → /æ/ → /n/ → pan! — 그림을 누르면 크게 확대돼요.'
     },
     rc_kit: {
-      img: 'assets/img/ringcard_blend_kit.jpg?v=26', w: 1000,
+      img: 'assets/img/ringcard_blend_kit.jpg?v=27', w: 1000,
       kicker: 'BLENDING RING CARD · SD 1 UNIT 8 · short i /ɪ/',
       title: 'k + i + t → kit — 공구함',
       sub: '소리 점을 손가락으로 짚으며 /k/ → /ɪ/ → /t/ → kit! — 그림을 누르면 크게 확대돼요.'
     },
     rc_not: {
-      img: 'assets/img/ringcard_blend_not.jpg?v=26', w: 1000,
+      img: 'assets/img/ringcard_blend_not.jpg?v=27', w: 1000,
       kicker: 'BLENDING RING CARD · SD 2 UNIT 4 · short o /ɑ/',
       title: 'n + o + t → not — ~않다 · 아니다',
       sub: '소리 점을 손가락으로 짚으며 /n/ → /ɑ/ → /t/ → not! — 그림을 누르면 크게 확대돼요.'
     },
     rc_gum: {
-      img: 'assets/img/ringcard_blend_gum.jpg?v=26', w: 1000,
+      img: 'assets/img/ringcard_blend_gum.jpg?v=27', w: 1000,
       kicker: 'BLENDING RING CARD · SD 2 UNIT 8 · short u /ʌ/',
       title: 'g + u + m → gum — 껌',
       sub: '소리 점을 손가락으로 짚으며 /g/ → /ʌ/ → /m/ → gum! — 그림을 누르면 크게 확대돼요.'
     },
     sb_still: {
-      img: 'assets/img/storybook_sd1_u3_still.jpg?v=26', w: 1600,
+      img: 'assets/img/storybook_sd1_u3_still.jpg?v=27', w: 1600,
       kicker: 'STORYBOOK · SD 1 UNIT 3 · A–E',
       title: '〈The Ant and the Elephant〉 — 대표 장면',
       sub: 'An ant, an apple, an axe, an egg, and an elephant! — 그림을 누르면 크게 확대돼요.'
-    },
-    sb_sheet: {
-      img: 'assets/img/storybook_sd1_u3_sheet.jpg?v=26', w: 2000,
-      kicker: 'STORYBOOK · SD 1 UNIT 3 · A–E · 5 PAGES',
-      title: '〈The Ant and the Elephant〉 — 5쪽 한눈에 보기',
-      sub: '표지 + 1/4 ~ 4/4쪽 스토리북 미리보기 — 그림을 누르면 크게 확대돼요.'
     }
   };
 
@@ -584,9 +578,9 @@
 
     lCtx.globalCompositeOperation = 'source-over';
     var g = lCtx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#2a2d62');
-    g.addColorStop(0.5, '#252652');
-    g.addColorStop(1, '#312b6e');
+    g.addColorStop(0, '#F8ECCF');
+    g.addColorStop(0.5, '#EBD3A3');
+    g.addColorStop(1, '#F4DFB8');
     lCtx.fillStyle = g;
     lCtx.fillRect(0, 0, w, h);
 
@@ -595,14 +589,14 @@
       var y = Math.random() * h;
       var rad = Math.random() * 2 + 0.5;
       lCtx.fillStyle = (i % 5 === 0)
-        ? 'rgba(254, 240, 138, ' + (0.22 + Math.random() * 0.35) + ')'
-        : 'rgba(255, 255, 255, ' + (0.08 + Math.random() * 0.18) + ')';
+        ? 'rgba(255, 255, 255, ' + (0.5 + Math.random() * 0.35) + ')'
+        : 'rgba(184, 132, 58, ' + (0.14 + Math.random() * 0.2) + ')';
       lCtx.beginPath();
       lCtx.arc(x, y, rad, 0, Math.PI * 2);
       lCtx.fill();
     }
 
-    lCtx.fillStyle = '#ffffff';
+    lCtx.fillStyle = '#5A3E1A';
     lCtx.font = '700 ' + Math.max(13, Math.min(18, Math.floor(w / 18))) + 'px Pretendard, sans-serif';
     lCtx.textAlign = 'center';
     lCtx.textBaseline = 'middle';
