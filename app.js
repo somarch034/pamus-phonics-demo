@@ -8,6 +8,32 @@
 (function () {
   'use strict';
 
+  /* ---------- 새로고침하면 무조건 맨 위(히어로 y=0)부터 — 효 님 지시(2026-12-27)
+     · 일반 새로고침(reload)이면 URL에 #blending·#storybook 해시가 남아 있어도 항상 y=0부터
+     · 외부에서 해시 링크(/#blending, /#storybook)로 처음 들어온 경우만 그 위치로 (미니앱 '웹 체험관에서 보기' 링크 보호)
+     · html{scroll-behavior:smooth} 때문에 'instant'로 즉시 이동
+  ---------- */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  var NAV_IS_RELOAD = (function () {
+    try {
+      var e = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (e && e.type) return e.type === 'reload';
+      if (performance.navigation) return performance.navigation.type === 1; /* 옛 Safari */
+    } catch (err) {}
+    return false;
+  })();
+  var jumpTopNow = function () {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
+    root.style.scrollBehavior = prev;
+  };
+  if (NAV_IS_RELOAD || !window.location.hash) {
+    window.addEventListener('pageshow', function () { jumpTopNow(); });
+    window.addEventListener('load', function () { jumpTopNow(); setTimeout(jumpTopNow, 0); });
+  }
+
   /* ---------- 콘텐츠 데이터 ---------- */
   var TRAILERS = [
     {

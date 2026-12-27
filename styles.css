@@ -1158,3 +1158,92 @@ body.modal-open{overflow:hidden}
   .photo-cap span{font-size:12px}
 }
 
+
+/* ==========================================================================
+   리더스채움만의 뉴로포닉스 프로그램 — 보라빛 쉬머 타이틀 배너 (2026-12-27 · 효 님 지시)
+   [파머스의 뉴로포닉스란?] 카드 끝과 1단계 배지 사이의 파스텔 빈 공간에 놓는 중앙 타이틀.
+   · 라벤더→진보라→화이트펄 하이라이트 밴드가 6초 주기로 천천히 지나가는 쉬머
+   · 보라빛 작은 별 스파클이 톡톡 반짝임
+   · 글자색은 모두 짙은 보라 계열(#4A1D8F~#7B4BC9) → 알약 배경 대비 최소 4.8:1 이상 유지
+   ========================================================================== */
+.neuro-banner{position:relative;text-align:center;padding:2px 0 0}
+.neuro-banner + .chants{padding-top:30px}
+.nb-pill{
+  position:relative;display:inline-block;max-width:100%;isolation:isolate;overflow:hidden;
+  padding:15px clamp(20px,5.5vw,42px) 16px;border-radius:34px;
+  background:linear-gradient(135deg,#FFFFFF 0%,#FBF5FF 46%,#F3E8FF 100%);
+  border:1.5px solid #E3D2FF;
+  box-shadow:0 24px 46px -28px rgba(104,58,190,.55), 0 6px 18px -12px rgba(140,90,220,.32), inset 0 1px 0 #fff;
+}
+/* 빛 스윕 — 알약 배경 위로 넓은 화이트펄 하이라이트 밴드가 6초에 한 번 은은하게 지나감 */
+.nb-pill::before{
+  content:"";position:absolute;z-index:0;top:-30%;bottom:-30%;left:-60%;width:42%;
+  pointer-events:none;transform:skewX(-18deg);filter:blur(1.5px);
+  background:linear-gradient(100deg,
+    rgba(214,190,255,0) 0%,
+    rgba(205,175,255,.42) 30%,
+    rgba(255,255,255,.95) 50%,
+    rgba(205,175,255,.42) 70%,
+    rgba(214,190,255,0) 100%);
+  animation:nbSweep 6s ease-in-out infinite;
+}
+@keyframes nbSweep{
+  0%{left:-60%}
+  58%{left:118%}
+  100%{left:118%}
+}
+.nb-title{
+  position:relative;z-index:1;display:inline-block;margin:0;
+  font-weight:800;font-size:clamp(22px,5vw,32px);line-height:1.24;letter-spacing:-.025em;
+  word-break:keep-all;text-wrap:balance;
+  color:#5B2E9E;
+  background:linear-gradient(100deg,
+    #4A1D8F 0%, #4A1D8F 24%,
+    #5A2BA8 36%,
+    #6C3BC0 46%,
+    #7B4BC9 53%,
+    #6C3BC0 60%,
+    #5A2BA8 70%,
+    #4A1D8F 82%, #4A1D8F 100%);
+  background-size:300% 100%;background-position:0% 50%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:nbShimmer 6s ease-in-out infinite;
+  filter:drop-shadow(0 0 7px rgba(255,255,255,.95)) drop-shadow(0 3px 9px rgba(150,100,230,.28));
+}
+@keyframes nbShimmer{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+/* 톡톡 반짝이는 보라빛 작은 별 스파클 */
+.nb-sparks{position:absolute;inset:0;z-index:2;pointer-events:none}
+.nb-star{
+  position:absolute;font-style:normal;line-height:1;font-weight:700;
+  color:#7C3AED;text-shadow:0 0 6px rgba(170,130,255,.8);
+  animation:nbTwinkle 2.8s ease-in-out infinite;
+}
+.nb-star.s1{left:12px;top:9px;font-size:13px;animation-delay:0s}
+.nb-star.s2{right:14px;top:11px;font-size:10px;animation-delay:-.9s;color:#7C3AED}
+.nb-star.s3{left:18px;bottom:9px;font-size:10px;animation-delay:-1.7s;color:#8B5CF6}
+.nb-star.s4{right:12px;bottom:10px;font-size:13px;animation-delay:-2.3s;color:#8B5CF6}
+.nb-star.s5{left:33%;top:5px;font-size:8px;animation-delay:-.5s;color:#7C3AED}
+.nb-star.s6{right:33%;bottom:5px;font-size:8px;animation-delay:-2.0s;color:#7C3AED}
+@keyframes nbTwinkle{
+  0%,100%{opacity:.28;transform:scale(.72) rotate(0deg)}
+  45%{opacity:1;transform:scale(1.18) rotate(24deg)}
+  60%{opacity:.9;transform:scale(1) rotate(32deg)}
+}
+@media (min-width:760px){
+  .neuro-banner{padding-top:6px}
+  .nb-pill{border-radius:999px;padding:17px clamp(28px,4vw,52px) 18px}
+  .nb-star.s1{left:20px;top:12px;font-size:14px}
+  .nb-star.s2{right:22px;top:13px;font-size:11px}
+  .nb-star.s3{left:26px;bottom:11px;font-size:11px}
+  .nb-star.s4{right:20px;bottom:12px;font-size:14px}
+  .nb-star.s5{left:36%;top:6px;font-size:9px}
+  .nb-star.s6{right:36%;bottom:6px;font-size:9px}
+}
+@media (prefers-reduced-motion:reduce){
+  .nb-pill::before{display:none}
+  .nb-star{opacity:.85;transform:none;animation:none}
+  .nb-title{animation:none;background-position:50% 50%}
+}
