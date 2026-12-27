@@ -130,13 +130,13 @@
       src: 'assets/video/blend_sd1_u8.mp4?v=27',
       poster: 'assets/img/thumb_blend_sd1_u8.jpg?v=27'
     },
-    storybook_sd1_u1: {
+    storybook_sd1_u5: {
       aspect: 'horizontal',
-      kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 1',
-      title: '〈Ten Tomatoes〉 — Bb · Tt Storybook',
-      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 43초 (Cony has ten red tomatoes. The tiger, the bear, and the baby want a tomato!)',
-      src: 'assets/video/storybook_sd1_u1.mp4?v=28',
-      poster: 'assets/img/thumb_storybook_sd1_u1.jpg?v=28'
+      kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 5',
+      title: '〈Sweet Jam for the King〉 — Ss · Jj · Kk Storybook',
+      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 38초 (A green snake sings under the warm sun! Zoom! A king flies in on a little paper jet!)',
+      src: 'assets/video/storybook_sd1_u5.mp4?v=37',
+      poster: 'assets/img/thumb_storybook_sd1_u5.jpg?v=37'
     },
     verbsong_1: {
       aspect: 'horizontal',
@@ -195,22 +195,22 @@
       sub: '소리 점을 손가락으로 짚으며 /g/ → /ʌ/ → /m/ → gum! — 그림을 누르면 크게 확대돼요.'
     },
     sb_cover: {
-      img: 'assets/img/storybook_sd1_u1_cover.jpg?v=28', w: 1344,
-      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt',
-      title: '〈Ten Tomatoes〉 — 표지',
-      sub: 'Ten Tomatoes — A Storybook with Cony · Bb · bear · bat · baby · tiger · ten · top · tomato — 그림을 누르면 크게 확대돼요.'
+      img: 'assets/img/storybook_sd1_u5_cover.jpg?v=37', w: 1344,
+      kicker: 'STORYBOOK · SD 1 UNIT 5 · Ss · Jj · Kk',
+      title: '〈Sweet Jam for the King〉 — 표지',
+      sub: 'Sweet Jam for the King — A Storybook with Cony · Ss · Jj · Kk · snake · sun · sing · jet · jam · juice · kangaroo · kite · king — 그림을 누르면 크게 확대돼요.'
     },
-    sb_cut1: {
-      img: 'assets/img/storybook_sd1_u1_cut1.jpg?v=28', w: 1344,
-      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 1/4',
-      title: '〈Ten Tomatoes〉 — 1/4쪽 장면',
-      sub: 'Cony has ten red tomatoes. The tiger, the bear, and the baby want a tomato! — 그림을 누르면 크게 확대돼요.'
+    sb_cut2: {
+      img: 'assets/img/storybook_sd1_u5_cut2.jpg?v=37', w: 1334,
+      kicker: 'STORYBOOK · SD 1 UNIT 5 · Ss · Jj · Kk · 2/4',
+      title: '〈Sweet Jam for the King〉 — 2/4쪽 장면',
+      sub: 'Zoom! A king flies in on a little paper jet! — 그림을 누르면 크게 확대돼요.'
     },
     sb_cut3: {
-      img: 'assets/img/storybook_sd1_u1_cut3.jpg?v=28', w: 1334,
-      kicker: 'STORYBOOK · SD 1 UNIT 1 · Bb · Tt · 3/4',
-      title: '〈Ten Tomatoes〉 — 3/4쪽 장면',
-      sub: 'Oh no, a bat! The bat takes the baby’s tomato! — 그림을 누르면 크게 확대돼요.'
+      img: 'assets/img/storybook_sd1_u5_cut3.jpg?v=37', w: 1334,
+      kicker: 'STORYBOOK · SD 1 UNIT 5 · Ss · Jj · Kk · 3/4',
+      title: '〈Sweet Jam for the King〉 — 3/4쪽 장면',
+      sub: 'A kangaroo flies a kite with sweet jam and juice! — 그림을 누르면 크게 확대돼요.'
     }
   };
 
