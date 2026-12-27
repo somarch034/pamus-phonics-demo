@@ -1160,7 +1160,7 @@ body.modal-open{overflow:hidden}
 
 
 /* ==========================================================================
-   리더스채움만의 뉴로포닉스 프로그램 — 영롱한 로열 바이올렛 별빛 쉬머 배너 (2026-12-27 · v30)
+   리더스채움만의 뉴로포닉스 프로그램 — 영롱한 로열 바이올렛 별빛 쉬머 배너 (2026-12-27 · v31)
    [파머스의 뉴로포닉스란?] 카드 끝과 1단계 배지 사이에 놓는 2줄 중앙 타이틀.
    · 1줄: 리더스채움만의 / 2줄: 뉴로포닉스 프로그램
    · 알약 배경: 로열 라벤더-바이올렛 그라데이션(#6D28D9 → #8B5CF6 → #5B21B6)
@@ -1173,7 +1173,7 @@ body.modal-open{overflow:hidden}
 .neuro-banner + .chants{padding-top:30px}
 .nb-pill{
   position:relative;display:block;width:100%;max-width:620px;margin:0 auto;isolation:isolate;overflow:hidden;
-  padding:26px clamp(18px,5.2vw,44px) 28px;border-radius:38px;
+  padding:26px clamp(24px,6.4vw,52px) 28px;border-radius:38px;
   background:
     radial-gradient(130% 155% at 50% 50%, rgba(47,18,116,.50) 0%, rgba(47,18,116,.41) 46%, rgba(47,18,116,0) 84%),
     linear-gradient(120deg,#6D28D9 0%,#8B5CF6 48%,#5B21B6 100%);
@@ -1185,8 +1185,8 @@ body.modal-open{overflow:hidden}
 }
 .nb-title{
   position:relative;z-index:1;display:block;margin:0;
-  font-weight:800;font-size:clamp(24px,6.3vw,36px);line-height:1.24;letter-spacing:-.025em;
-  word-break:keep-all;color:#FFFFFF;
+  font-weight:800;font-size:clamp(29px,7.6vw,44px);line-height:1.24;letter-spacing:-.025em;
+  word-break:keep-all;white-space:nowrap;color:#FFFFFF;
   filter:drop-shadow(0 2px 6px rgba(42,12,96,.48));
 }
 .nb-line{display:block;white-space:nowrap}
@@ -1251,7 +1251,7 @@ body.modal-open{overflow:hidden}
 }
 @media (min-width:760px){
   .neuro-banner{padding-top:6px}
-  .nb-pill{border-radius:999px;padding:24px clamp(28px,4vw,52px) 26px}
+  .nb-pill{border-radius:999px;padding:24px clamp(30px,4.2vw,56px) 26px}
   .nb-star.s1{left:40px;top:22px;font-size:15px}
   .nb-star.s2{right:44px;top:24px;font-size:12px}
   .nb-star.s3{left:46px;bottom:22px;font-size:12px}
