@@ -288,6 +288,7 @@
     d.addEventListener('click', function () {
       var idx = Number(d.getAttribute('data-idx')) || 0;
       loadTrailer(idx, { autoplay: true, unmute: true, flash: true });
+      cntTrailer(idx);
     });
   });
 
@@ -296,6 +297,7 @@
       var idx = Number(c.getAttribute('data-trailer')) || 0;
       closeModal(true);
       loadTrailer(idx, { autoplay: true, unmute: true, flash: true });
+      cntTrailer(idx);
       var cinema = $('cinema');
       if (cinema && cinema.scrollIntoView) {
         cinema.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -326,6 +328,7 @@
   function openModal(id, trigger) {
     var m = MEDIA[id];
     if (!m) return;
+    cntPreview(id);
     lastTrigger = trigger || null;
     pauseHeroForOverlay();
 
@@ -869,12 +872,68 @@
   });
 
   /* ======================================================================
+     4.5) 숨김 방문 카운터 — 학부모 화면 변화 0px · 개인정보 전송 0건
+     - 무료 공개 카운터 Abacus(https://abacus.jasoncameron.dev) · 가입 없음 · CORS *
+     - 보내는 값: 카운터 이름만 (visits, visits_YYYYMMDD, trailer_play, trailer_1~3, preview_play, preview_<id>)
+       IP·기기·이름·전화번호 등 어떤 개인정보도 보내지 않음 (referrer도 안 보냄)
+     - 같은 탭에서 새로고침 연타해도 sessionStorage 플래그로 1회만 셈
+     - 조회는 work/web_counter_info.md 의 curl 명령으로 (화면에는 아무것도 표시하지 않음)
+     ====================================================================== */
+  var CNT_API = 'https://abacus.jasoncameron.dev';
+  var CNT_NS = 'pamus-phonics';
+  var CNT_FLAG = 'pamus_cnt_';
+
+  function cntKstYmd() {
+    var k = new Date(Date.now() + 9 * 3600 * 1000); /* 한국시간(KST) 기준 날짜 */
+    return k.getUTCFullYear() + String(k.getUTCMonth() + 1).padStart(2, '0') + String(k.getUTCDate()).padStart(2, '0');
+  }
+
+  function cntHit(key) {
+    if (!key) return;
+    try {
+      if (window.sessionStorage.getItem(CNT_FLAG + key)) return; /* 같은 탭 1회만 */
+      window.sessionStorage.setItem(CNT_FLAG + key, '1');
+    } catch (e) {}
+    try {
+      if (!window.fetch) return;
+      var p = window.fetch(CNT_API + '/hit/' + CNT_NS + '/' + encodeURIComponent(key), {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        keepalive: true
+      });
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function cntVisit() {
+    cntHit('visits');
+    cntHit('visits_' + cntKstYmd());
+  }
+
+  function cntTrailer(idx) {
+    var n = Number(idx) + 1;
+    if (!(n >= 1 && n <= TRAILERS.length)) n = 1;
+    cntHit('trailer_play');
+    cntHit('trailer_' + n);
+  }
+
+  function cntPreview(id) {
+    if (!id) return;
+    cntHit('preview_play');
+    cntHit('preview_' + String(id).replace(/[^a-z0-9_]/gi, ''));
+  }
+
+  /* ======================================================================
      5) 초기화
      ====================================================================== */
   function init() {
     setSoundUI(false);
     loadTrailer(heroIdx, { autoplay: true, unmute: false });
     lInitLotto();
+    cntVisit();
   }
 
   if (document.readyState === 'loading') {
