@@ -957,20 +957,20 @@ body.modal-open{overflow:hidden}
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
 }
 .neuro-tagline{
-  margin:7px 0 0;font-size:clamp(14px, 3.9vw, 18px);font-weight:900;
-  color:#B23C6A;letter-spacing:-.02em;
+  margin:8px 0 0;font-size:clamp(15.5px, 4.2vw, 21px);font-weight:900;
+  color:#A8245B;letter-spacing:-.025em;
 }
 .neuro-lead{
-  margin:8px auto 0;max-width:540px;font-size:12.5px;line-height:1.55;
-  color:#6B5A50;font-weight:600;
+  margin:9px auto 0;max-width:560px;font-size:13.5px;line-height:1.58;
+  color:#4A3A32;font-weight:700;
 }
-.neuro-steps{position:relative;display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;text-align:left}
+.neuro-steps{position:relative;display:grid;grid-template-columns:1fr;gap:11px;margin-top:22px;text-align:left}
 .neuro-curve{display:none}
 .neuro-step{
-  position:relative;z-index:1;display:flex;flex-direction:column;gap:5px;
-  padding:13px 40px 13px 14px;border-radius:22px;text-decoration:none;color:#3A2C26;
-  background:var(--nsbg);border:1.5px solid var(--nsline);
-  box-shadow:0 12px 26px -20px rgba(170,120,110,.5), inset 0 1px 0 rgba(255,255,255,.9);
+  position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;
+  padding:15px 40px 15px 15px;border-radius:22px;text-decoration:none;color:#2E211C;
+  background:var(--nsbg);border:2px solid var(--nsline);
+  box-shadow:0 14px 28px -18px rgba(120,80,75,.38), inset 0 1px 0 rgba(255,255,255,.95);
   transition:transform .2s ease, box-shadow .2s ease;
   -webkit-tap-highlight-color:transparent;
 }
@@ -984,13 +984,13 @@ body.modal-open{overflow:hidden}
 }
 .ns-pill{
   display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;
-  background:#fff;border:1px solid var(--nsline);
+  background:#fff;border:1.5px solid var(--nsline);
   font-size:12.5px;font-weight:900;letter-spacing:-.01em;color:var(--nst);
-  box-shadow:0 4px 10px -6px rgba(150,110,100,.35);
+  box-shadow:0 4px 12px -6px rgba(110,70,70,.35);
 }
 .ns-pill b{font-weight:800;margin-left:3px}
-.ns-theme{font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:var(--nst)}
-.ns-desc{font-size:11.5px;font-weight:600;line-height:1.5;color:#5F5048}
+.ns-theme{font-size:16px;font-weight:900;letter-spacing:-.02em;color:var(--nst)}
+.ns-desc{font-size:12.5px;font-weight:700;line-height:1.52;color:#3E302A}
 .ns-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
 .ns-chip{
   display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
@@ -998,12 +998,12 @@ body.modal-open{overflow:hidden}
 }
 .ns-arrow{position:absolute;right:13px;top:12px;font-size:15px;font-weight:900;color:var(--nst);opacity:.75}
 .neuro-step:last-child .ns-arrow{display:none}
-.neuro-domains{margin-top:16px;padding-top:14px;border-top:1px dashed #F0DCCB;text-align:center}
-.nd-label{display:block;font-size:11px;font-weight:700;letter-spacing:-.01em;color:#6B5A50;margin-bottom:8px}
-.neuro-domains ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.neuro-domains{margin-top:18px;padding-top:15px;border-top:1.5px dashed #E6CBB3;text-align:center}
+.nd-label{display:block;font-size:12px;font-weight:800;letter-spacing:-.01em;color:#4E3E35;margin-bottom:9px}
+.neuro-domains ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
 .neuro-domains li{
-  font-size:11px;font-weight:800;letter-spacing:.04em;color:#6B5A50;
-  background:#FFF7EE;border:1px solid #F3E3D3;border-radius:999px;padding:5px 10px;
+  font-size:11.5px;font-weight:800;letter-spacing:.03em;color:#4A3A32;
+  background:#FFF2E3;border:1.5px solid #E3CBB2;border-radius:999px;padding:5.5px 12px;
 }
 
 /* ---------- 단계 구분 바 (STEP 1~4) ---------- */
@@ -1127,8 +1127,8 @@ body.modal-open{overflow:hidden}
   .neuro-curve{display:block;position:absolute;left:1%;right:1%;top:0;width:98%;height:30px;pointer-events:none}
   .neuro-step{padding:14px 14px 15px;min-height:168px}
   .ns-arrow{display:none}
-  .ns-theme{font-size:15.5px}
-  .ns-desc{font-size:12px}
+  .ns-theme{font-size:17.5px}
+  .ns-desc{font-size:13px}
 }
 @media (min-width:860px){
   .neuro{padding:88px 0 32px}
