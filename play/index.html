@@ -468,7 +468,7 @@
 
   if (isIOS) {
     fsBtn.style.display = 'none';
-    iosHint.style.display = 'block';
+    if (iosHint) iosHint.style.display = 'block';
   }
 
   // Load YouTube IFrame API once for reliable looping
@@ -533,7 +533,7 @@
     if (book.story) { renderStory(); return; }
     pickerBar.style.display = '';
     controls.style.display = '';
-    iosHint.style.display = isIOS ? 'block' : 'none';
+    if (iosHint) iosHint.style.display = isIOS ? 'block' : 'none';
     screen.classList.remove('story');
     fillTypes();
   }
@@ -584,7 +584,7 @@
     pendingYt = null;
     pickerBar.style.display = 'none';
     controls.style.display = 'none';
-    iosHint.style.display = 'none';
+    if (iosHint) iosHint.style.display = 'none';
     screen.className = 'screen story';
     screen.style.background = '';
     screen.innerHTML = `<div class="story-card">
