@@ -151,18 +151,6 @@ window.CHAEUM_CLASS_DATA = {
           ]
         }
       ]
-    },
-    {
-      level: 2,
-      name: "Level 2",
-      series: "채움 Grammar Level 2",
-      chapters: []
-    },
-    {
-      level: 3,
-      name: "Level 3",
-      series: "채움 Grammar Level 3",
-      chapters: []
     }
   ]
 };
