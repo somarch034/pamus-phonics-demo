@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFF8F0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>채움 클래스 · 채움 Grammar Level 1</title>
+<meta name="description" content="채움 클래스 — 채움 Grammar Level 1 수업 영상 54 UNIT">
+<link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<!-- ════════ 구름 선생님 (공용 심볼) ════════ -->
+<svg class="defs" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="ic-cloud" viewBox="0 0 168 120">
+    <ellipse cx="78" cy="106" rx="46" ry="6.5" fill="#263B8C" opacity=".10"/>
+    <!-- 지휘봉 + 별 -->
+    <path d="M116 84 L143 49" stroke="#E2B24A" stroke-width="5" stroke-linecap="round"/>
+    <path transform="translate(148 37)" d="M0 -12 L4.95 -1.61 L11.41 -3.71 L3.06 4.21 L7.05 9.71 L0 5.2 L-7.05 9.71 L-3.06 4.21 L-11.41 -3.71 L-4.95 -1.61 Z" fill="#FFC94D" stroke="#E8A817" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- 구름 몸통 -->
+    <g fill="#FFFFFF">
+      <circle cx="44" cy="76" r="24"/>
+      <circle cx="114" cy="74" r="25"/>
+      <circle cx="79" cy="58" r="31"/>
+      <rect x="44" y="76" width="70" height="24" rx="12"/>
+    </g>
+    <!-- 볼터치 -->
+    <ellipse cx="58" cy="76" rx="7.5" ry="4.6" fill="#FFB7CF" opacity=".85"/>
+    <ellipse cx="101" cy="76" rx="7.5" ry="4.6" fill="#FFB7CF" opacity=".85"/>
+    <!-- 눈 -->
+    <circle cx="67" cy="66" r="4.2" fill="#263B8C"/>
+    <circle cx="92" cy="66" r="4.2" fill="#263B8C"/>
+    <circle cx="68.4" cy="64.6" r="1.4" fill="#FFFFFF"/>
+    <circle cx="93.4" cy="64.6" r="1.4" fill="#FFFFFF"/>
+    <!-- 입 -->
+    <path d="M73.5 73.5 q6 6 12 0" stroke="#263B8C" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24">
+    <path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24">
+    <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg>
+      </span>
+      <div class="brand-text">
+        <h1>채움 클래스</h1>
+        <small>CHAEUM CLASS</small>
+      </div>
+    </div>
+    <span class="series-chip">채움 Grammar Level 1</span>
+  </header>
+
+  <section class="hero" aria-label="학습 현황">
+    <div class="hero-art" aria-hidden="true">
+      <svg class="cloud" viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg>
+    </div>
+    <div class="hero-copy">
+      <p class="hero-kicker">채움 클래스 수업 영상</p>
+      <h2 class="hero-title">채움 Grammar Level 1</h2>
+      <p class="hero-desc">유닛을 누르면 수업 영상이 열려요.<br>다 본 유닛은 <b>시청 완료</b>를 체크해 보세요.</p>
+    </div>
+    <div class="hero-prog">
+      <div class="prog-head">
+        <span class="prog-label">완료 <b id="progNow">0</b> / <span id="progTotal">54</span> 유닛</span>
+        <button class="linkbtn" id="resetBtn" type="button">기록 초기화</button>
+      </div>
+      <div class="prog-track" id="progTrack" role="progressbar" aria-valuemin="0" aria-valuemax="54" aria-valuenow="0" aria-label="시청 완료 진행률">
+        <div class="prog-fill" id="progFill"></div>
+      </div>
+      <div class="prog-foot">
+        <button class="resume-btn" id="resumeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-play"></use></svg><span>이어서 보기</span></button>
+        <span class="resume-sub" id="resumeSub"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar" id="toolbar">
+    <div class="search">
+      <svg class="search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="유닛명 · 문법 키워드 검색" aria-label="유닛 검색">
+      <button class="search-x" id="qClear" type="button" aria-label="검색어 지우기" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="chips" id="chips" aria-label="챕터 선택"></nav>
+    <p class="result-note" id="resultNote" hidden></p>
+  </div>
+
+  <main id="list" aria-label="유닛 목록"></main>
+
+  <div class="empty" id="empty" hidden>
+    <svg class="cloud empty-cloud" viewBox="0 0 168 120" aria-hidden="true"><use href="#ic-cloud"></use></svg>
+    <p class="empty-t">조건에 맞는 유닛이 없어요</p>
+    <p class="empty-s">다른 검색어를 입력하거나 챕터를 바꿔 보세요.</p>
+    <button class="empty-btn" id="emptyReset" type="button">전체 유닛 보기</button>
+  </div>
+
+  <footer class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<noscript>
+  <p style="text-align:center;padding:20px;font-weight:700;color:#263B8C">채움 클래스를 보려면 브라우저의 JavaScript를 켜 주세요.</p>
+</noscript>
+
+<!-- ════════ 유닛 플레이어 모달 ════════ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-back" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="m-screen is-placeholder" id="mScreen"></div>
+    <div class="m-body">
+      <div class="m-top">
+        <div class="m-info">
+          <div class="m-meta">
+            <span class="m-chap" id="mChap"></span>
+            <span class="m-badge" id="mBadge"></span>
+          </div>
+          <h3 class="m-title" id="mTitle"></h3>
+          <p class="m-hint" id="mHint"></p>
+        </div>
+        <button class="m-x" id="mClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="m-controls">
+        <button class="mbtn m-prev" id="mPrev" type="button">◀ 이전 유닛</button>
+        <label class="m-done" for="mDone">
+          <input class="done-box" id="mDone" type="checkbox">
+          <span>시청 완료</span>
+        </label>
+        <button class="mbtn m-next" id="mNext" type="button">다음 유닛 ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
