@@ -856,8 +856,19 @@ function handleFaces(res, now) {
     p1 = top2[0];
     p2 = top2[1];
   } else if (dets.length === 1) {
-    if (dets[0].mx < 0.52) p1 = dets[0];
-    else p2 = dets[0];
+    // 1명만 보일 때는 절대 P1·P2 양쪽에 복제되지 않게 한쪽만 배정 + 반대쪽 즉시 비움
+    const d = dets[0];
+    const prevP1 = state.faceLastSeen[0] > state.faceLastSeen[1];
+    const goP1 = d.mx < 0.46 ? true : (d.mx > 0.54 ? false : prevP1);
+    if (goP1) {
+      p1 = d;
+      state.faces[1] = null;
+      state.faceLastSeen[1] = 0;
+    } else {
+      p2 = d;
+      state.faces[0] = null;
+      state.faceLastSeen[0] = 0;
+    }
   }
   state.facesRaw = [p1, p2];
   if (p1) state.faceLastSeen[0] = now;
