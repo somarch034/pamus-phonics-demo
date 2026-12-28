@@ -11,7 +11,7 @@
 <title>채움 클래스 · 채움 Grammar Level 1</title>
 <meta name="description" content="채움 클래스 — 채움 Grammar Level 1 수업 영상 54 UNIT">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -43,9 +43,6 @@
   <symbol id="ic-play" viewBox="0 0 24 24">
     <path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z" fill="currentColor"/>
   </symbol>
-  <symbol id="ic-check" viewBox="0 0 24 24">
-    <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  </symbol>
 </svg>
 
 <div class="wrap">
@@ -60,30 +57,17 @@
         <small>CHAEUM CLASS</small>
       </div>
     </div>
-    <span class="series-chip">채움 Grammar Level 1</span>
+    <span class="series-chip" id="seriesChip">채움 Grammar Level 1</span>
   </header>
 
-  <section class="hero" aria-label="학습 현황">
+  <section class="hero" aria-label="채움 클래스">
     <div class="hero-art" aria-hidden="true">
       <svg class="cloud" viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg>
     </div>
     <div class="hero-copy">
       <p class="hero-kicker">채움 클래스 수업 영상</p>
-      <h2 class="hero-title">채움 Grammar Level 1</h2>
-      <p class="hero-desc">유닛을 누르면 수업 영상이 열려요.<br>다 본 유닛은 <b>시청 완료</b>를 체크해 보세요.</p>
-    </div>
-    <div class="hero-prog">
-      <div class="prog-head">
-        <span class="prog-label">완료 <b id="progNow">0</b> / <span id="progTotal">54</span> 유닛</span>
-        <button class="linkbtn" id="resetBtn" type="button">기록 초기화</button>
-      </div>
-      <div class="prog-track" id="progTrack" role="progressbar" aria-valuemin="0" aria-valuemax="54" aria-valuenow="0" aria-label="시청 완료 진행률">
-        <div class="prog-fill" id="progFill"></div>
-      </div>
-      <div class="prog-foot">
-        <button class="resume-btn" id="resumeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-play"></use></svg><span>이어서 보기</span></button>
-        <span class="resume-sub" id="resumeSub"></span>
-      </div>
+      <h2 class="hero-title" id="heroTitle">채움 Grammar Level 1</h2>
+      <p class="hero-desc" id="heroDesc">유닛을 누르면 수업 영상이 열려요.<br>문법 파트를 골라 차례대로 보세요.</p>
     </div>
   </section>
 
@@ -95,16 +79,32 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <nav class="chips" id="chips" aria-label="챕터 선택"></nav>
+    <div class="filters" id="filters">
+      <label class="sel sel-level" for="levelSel">
+        <select id="levelSel" aria-label="레벨 선택"></select>
+        <svg class="sel-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+      <label class="sel sel-part" for="partSel">
+        <select id="partSel" aria-label="문법 파트 선택"></select>
+        <svg class="sel-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+    </div>
     <p class="result-note" id="resultNote" hidden></p>
   </div>
 
   <main id="list" aria-label="유닛 목록"></main>
 
+  <section class="soon" id="soon" hidden aria-live="polite">
+    <svg class="cloud soon-cloud" viewBox="0 0 168 120" aria-hidden="true"><use href="#ic-cloud"></use></svg>
+    <p class="soon-t" id="soonTitle">채움 Grammar Level 2 준비 중이에요! <span class="nowrap">곧 올라와요 ☁️</span></p>
+    <p class="soon-s" id="soonSub">수업 영상이 올라오면 이 화면에서 바로 볼 수 있어요.</p>
+    <button class="soon-btn" id="soonBack" type="button">Level 1로 돌아가기</button>
+  </section>
+
   <div class="empty" id="empty" hidden>
     <svg class="cloud empty-cloud" viewBox="0 0 168 120" aria-hidden="true"><use href="#ic-cloud"></use></svg>
     <p class="empty-t">조건에 맞는 유닛이 없어요</p>
-    <p class="empty-s">다른 검색어를 입력하거나 챕터를 바꿔 보세요.</p>
+    <p class="empty-s">다른 검색어를 입력하거나 문법 파트를 바꿔 보세요.</p>
     <button class="empty-btn" id="emptyReset" type="button">전체 유닛 보기</button>
   </div>
 
@@ -136,17 +136,13 @@
       </div>
       <div class="m-controls">
         <button class="mbtn m-prev" id="mPrev" type="button">◀ 이전 유닛</button>
-        <label class="m-done" for="mDone">
-          <input class="done-box" id="mDone" type="checkbox">
-          <span>시청 완료</span>
-        </label>
         <button class="mbtn m-next" id="mNext" type="button">다음 유닛 ▶</button>
       </div>
     </div>
   </div>
 </div>
 
-<script src="data.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
