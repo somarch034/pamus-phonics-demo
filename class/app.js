@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 클래스 (Chaeum Class) — app.js  (v2)
+   채움 랩 (Chaeum Lab) — app.js  (v3)
    · 레벨 드롭다운 (Level 1 ~ 3, LEVELS 배열 기반)
    · 문법 파트 드롭다운 (챕터 번호 없이 파트명만)
    · 검색 · 플레이어 모달(이전/다음 유닛)
@@ -127,7 +127,7 @@
     seriesChip.textContent = cur.series;
     heroTitle.textContent = cur.series;
     heroDesc.innerHTML = cur.ready ? HERO_DESC_READY : HERO_DESC_SOON;
-    document.title = '채움 클래스 · ' + cur.series;
+    document.title = '채움 랩 · ' + cur.series;
 
     if (!cur.ready) {
       listEl.hidden = true;
