@@ -918,7 +918,7 @@
      - 조회는 work/web_counter_info.md 의 curl 명령으로 (화면에는 아무것도 표시하지 않음)
      ====================================================================== */
   var CNT_API = 'https://abacus.jasoncameron.dev';
-  var CNT_NS = 'pamus-phonics';
+  var CNT_NS = 'pamus-phonics-v2';
   var CNT_FLAG = 'pamus_cnt_';
 
   function cntKstYmd() {
