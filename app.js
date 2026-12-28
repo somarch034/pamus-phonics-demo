@@ -134,9 +134,9 @@
       aspect: 'horizontal',
       kicker: 'NEUROPHONICS STEP 4 · STORYBOOK · SD 1 UNIT 5',
       title: '〈Sweet Jam for the King〉 — Ss · Jj · Kk Storybook',
-      sub: '소리와 의미를 통합해 읽는 그림책 · 전체 38초 (A green snake sings under the warm sun! Zoom! A king flies in on a little paper jet!)',
-      src: 'assets/video/storybook_sd1_u5.mp4?v=37',
-      poster: 'assets/img/thumb_storybook_sd1_u5.jpg?v=37'
+      sub: '소리와 의미를 통합해 읽는 그림책 · 팝업북 2컷 예시 영상 (0분 12초) — A green snake sings under the warm sun! → Zoom! A king flies in on a little paper jet!',
+      src: 'assets/video/storybook_sd1_u5_2cuts.mp4?v=39',
+      poster: 'assets/img/thumb_storybook_sd1_u5.jpg?v=39'
     },
     verbsong_1: {
       aspect: 'horizontal',
