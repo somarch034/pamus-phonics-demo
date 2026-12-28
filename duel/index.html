@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF4E4">
+<title>Cony Phonics Duel! · 리더스채움 파머스 파닉스</title>
+<meta name="description" content="코니와 함께하는 2인 파닉스 대결! 카메라에 얼굴을 비추면 코니 얼굴이 되어 60초 동안 파닉스 단어를 맞혀요. 영상은 이 기기 안에서만 처리됩니다.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="duel.css?v=1">
+</head>
+<body>
+
+<!-- ============ 공용 SVG 아이콘 (SD 1 교재 단어 그림) ============ -->
+<svg class="defs" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <!-- ten : 숫자 10 -->
+  <symbol id="ic-ten" viewBox="0 0 200 200">
+    <text x="100" y="142" text-anchor="middle" font-family="Outfit, Pretendard, sans-serif" font-weight="800" font-size="126" fill="#B8324F" stroke="#2B2630" stroke-width="9" stroke-linejoin="round" paint-order="stroke">10</text>
+    <path d="M26 38 l6 14 15 2 -11 10 3 15 -13 -7 -13 7 3 -15 -11 -10 15 -2z" fill="#FFC93C" stroke="#2B2630" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M166 128 l5 11 12 2 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -2z" fill="#45B6C2" stroke="#2B2630" stroke-width="4" stroke-linejoin="round"/>
+  </symbol>
+
+  <!-- pig -->
+  <symbol id="ic-pig" viewBox="0 0 200 200">
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M52 64 L66 22 L98 54 Z" fill="#FF9FB2" stroke="#2B2630" stroke-width="6"/>
+      <path d="M148 64 L134 22 L102 54 Z" fill="#FF9FB2" stroke="#2B2630" stroke-width="6"/>
+      <circle cx="100" cy="110" r="64" fill="#FFB7C5" stroke="#2B2630" stroke-width="6"/>
+      <ellipse cx="60" cy="124" rx="12" ry="8" fill="#FF6F8C" opacity=".55"/>
+      <ellipse cx="140" cy="124" rx="12" ry="8" fill="#FF6F8C" opacity=".55"/>
+      <circle cx="78" cy="96" r="8" fill="#2B2630"/>
+      <circle cx="122" cy="96" r="8" fill="#2B2630"/>
+      <circle cx="81" cy="93" r="2.6" fill="#fff"/>
+      <circle cx="125" cy="93" r="2.6" fill="#fff"/>
+      <ellipse cx="100" cy="132" rx="28" ry="21" fill="#FF8FA3" stroke="#2B2630" stroke-width="6"/>
+      <ellipse cx="90" cy="132" rx="4.5" ry="6.5" fill="#8A3A50"/>
+      <ellipse cx="110" cy="132" rx="4.5" ry="6.5" fill="#8A3A50"/>
+    </g>
+  </symbol>
+
+  <!-- jam -->
+  <symbol id="ic-jam" viewBox="0 0 200 200">
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M58 76 h84 v84 a20 20 0 0 1 -20 20 h-44 a20 20 0 0 1 -20 -20 z" fill="#E8465A" stroke="#2B2630" stroke-width="6"/>
+      <path d="M73 94 v54" stroke="#FFB3BD" stroke-width="8" opacity=".85"/>
+      <path d="M44 50 q56 -14 112 0 l-5 30 q-51 10 -102 0 z" fill="#FFC93C" stroke="#2B2630" stroke-width="6"/>
+      <path d="M54 66 q46 8 92 0" fill="none" stroke="#2B2630" stroke-width="4" opacity=".35" stroke-dasharray="1 11"/>
+      <rect x="70" y="106" width="60" height="48" rx="12" fill="#FFF6E9" stroke="#2B2630" stroke-width="5"/>
+      <path d="M100 122 c10 0 16 8 14 17 c-2 8 -10 12 -14 12 c-4 0 -12 -4 -14 -12 c-2 -9 4 -17 14 -17 z" fill="#E8465A"/>
+      <path d="M92 123 l8 -9 8 9 z" fill="#57B96B"/>
+    </g>
+  </symbol>
+
+  <!-- sun -->
+  <symbol id="ic-sun" viewBox="0 0 200 200">
+    <g stroke="#FFB020" stroke-width="13" stroke-linecap="round">
+      <path d="M100 14 v22"/><path d="M100 164 v22"/>
+      <path d="M14 100 h22"/><path d="M164 100 h22"/>
+      <path d="M40 40 l15 15"/><path d="M145 145 l15 15"/>
+      <path d="M160 40 l-15 15"/><path d="M55 145 l-15 15"/>
+    </g>
+    <circle cx="100" cy="100" r="58" fill="#FFC93C" stroke="#2B2630" stroke-width="6"/>
+    <circle cx="80" cy="94" r="7.5" fill="#2B2630"/>
+    <circle cx="120" cy="94" r="7.5" fill="#2B2630"/>
+    <circle cx="83" cy="91" r="2.4" fill="#fff"/>
+    <circle cx="123" cy="91" r="2.4" fill="#fff"/>
+    <path d="M82 116 q18 18 36 0" fill="none" stroke="#2B2630" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="64" cy="112" rx="9" ry="6" fill="#FF8A65" opacity=".6"/>
+    <ellipse cx="136" cy="112" rx="9" ry="6" fill="#FF8A65" opacity=".6"/>
+  </symbol>
+
+  <!-- van -->
+  <symbol id="ic-van" viewBox="0 0 200 200">
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M26 86 q0 -18 18 -18 h78 l24 30 h22 q12 0 12 14 v24 q0 14 -14 14 h-128 q-12 0 -12 -12 z" fill="#45B6C2" stroke="#2B2630" stroke-width="6"/>
+      <path d="M44 82 h42 v28 h-50 v-18 q0 -10 8 -10 z" fill="#D9F4F7" stroke="#2B2630" stroke-width="5"/>
+      <path d="M98 82 h20 l17 28 h-37 z" fill="#D9F4F7" stroke="#2B2630" stroke-width="5"/>
+      <path d="M34 128 h128" stroke="#FFF6E9" stroke-width="8"/>
+      <circle cx="64" cy="150" r="20" fill="#2B2630"/>
+      <circle cx="64" cy="150" r="8" fill="#E9EEF0"/>
+      <circle cx="142" cy="150" r="20" fill="#2B2630"/>
+      <circle cx="142" cy="150" r="8" fill="#E9EEF0"/>
+      <circle cx="177" cy="118" r="6" fill="#FFC93C" stroke="#2B2630" stroke-width="4"/>
+    </g>
+  </symbol>
+
+  <!-- net -->
+  <symbol id="ic-net" viewBox="0 0 200 200">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M158 176 L108 126" stroke="#2B2630" stroke-width="20"/>
+      <path d="M158 176 L108 126" stroke="#C98B5B" stroke-width="11"/>
+      <circle cx="78" cy="84" r="42" fill="#E3F5F8" stroke="#2B2630" stroke-width="8"/>
+      <path d="M58 56 q20 28 0 56 M98 56 q-20 28 0 56 M44 72 h68 M44 96 h68" fill="none" stroke="#137A86" stroke-width="4" opacity=".65"/>
+      <circle cx="78" cy="84" r="42" fill="none" stroke="#45B6C2" stroke-width="7" stroke-dasharray="46 220" transform="rotate(-150 78 84)"/>
+    </g>
+  </symbol>
+
+  <!-- lid -->
+  <symbol id="ic-lid" viewBox="0 0 200 200">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M64 84 h72 v70 a20 20 0 0 1 -20 20 h-32 a20 20 0 0 1 -20 -20 z" fill="#CDEFF3" stroke="#2B2630" stroke-width="6"/>
+      <path d="M76 108 v48" stroke="#fff" stroke-width="7" opacity=".9"/>
+      <g transform="rotate(-8 100 50)">
+        <rect x="50" y="36" width="100" height="30" rx="13" fill="#E8533F" stroke="#2B2630" stroke-width="6"/>
+        <circle cx="100" cy="30" r="11" fill="#FFC93C" stroke="#2B2630" stroke-width="5"/>
+      </g>
+      <path d="M38 80 q4 -10 12 -14 M162 80 q-4 -10 -12 -14" fill="none" stroke="#137A86" stroke-width="5"/>
+      <path d="M100 122 l5 10 11 1 -8 8 2 11 -10 -5 -10 5 2 -11 -8 -8 11 -1z" fill="#FFC93C" stroke="#2B2630" stroke-width="4"/>
+    </g>
+  </symbol>
+
+  <!-- bat -->
+  <symbol id="ic-bat" viewBox="0 0 200 200">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M96 96 Q64 60 20 78 Q42 90 34 112 Q56 104 52 132 Q76 122 96 128 Z" fill="#9E86E6" stroke="#2B2630" stroke-width="6"/>
+      <path d="M104 96 Q136 60 180 78 Q158 90 166 112 Q144 104 148 132 Q124 122 104 128 Z" fill="#9E86E6" stroke="#2B2630" stroke-width="6"/>
+      <path d="M76 78 L70 40 L96 64 Z" fill="#8A63D2" stroke="#2B2630" stroke-width="6"/>
+      <path d="M124 78 L130 40 L104 64 Z" fill="#8A63D2" stroke="#2B2630" stroke-width="6"/>
+      <ellipse cx="100" cy="110" rx="36" ry="40" fill="#8A63D2" stroke="#2B2630" stroke-width="6"/>
+      <circle cx="86" cy="104" r="9" fill="#fff" stroke="#2B2630" stroke-width="4"/>
+      <circle cx="114" cy="104" r="9" fill="#fff" stroke="#2B2630" stroke-width="4"/>
+      <circle cx="87" cy="105" r="4" fill="#2B2630"/>
+      <circle cx="115" cy="105" r="4" fill="#2B2630"/>
+      <path d="M88 126 q12 10 24 0" fill="none" stroke="#2B2630" stroke-width="5"/>
+      <ellipse cx="100" cy="130" rx="13" ry="8" fill="#C6B4F4" opacity=".55"/>
+    </g>
+  </symbol>
+
+  <!-- dog -->
+  <symbol id="ic-dog" viewBox="0 0 200 200">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="44" cy="98" rx="20" ry="44" fill="#A86B43" stroke="#2B2630" stroke-width="6" transform="rotate(14 44 98)"/>
+      <ellipse cx="156" cy="98" rx="20" ry="44" fill="#A86B43" stroke="#2B2630" stroke-width="6" transform="rotate(-14 156 98)"/>
+      <circle cx="100" cy="106" r="60" fill="#F4D9B8" stroke="#2B2630" stroke-width="6"/>
+      <ellipse cx="78" cy="96" rx="21" ry="24" fill="#A86B43" stroke="#2B2630" stroke-width="4"/>
+      <circle cx="78" cy="96" r="7" fill="#2B2630"/><circle cx="80" cy="94" r="2.4" fill="#fff"/>
+      <circle cx="122" cy="96" r="7" fill="#2B2630"/><circle cx="124" cy="94" r="2.4" fill="#fff"/>
+      <ellipse cx="100" cy="130" rx="30" ry="23" fill="#FFF6E9" stroke="#2B2630" stroke-width="5"/>
+      <ellipse cx="100" cy="120" rx="12" ry="9" fill="#2B2630"/>
+      <path d="M100 129 v7 M100 136 q-12 10 -20 0 M100 136 q12 10 20 0" fill="none" stroke="#2B2630" stroke-width="5"/>
+      <ellipse cx="100" cy="148" rx="8" ry="6" fill="#FF8FA3"/>
+    </g>
+  </symbol>
+
+  <!-- top (팽이) -->
+  <symbol id="ic-top" viewBox="0 0 200 200">
+    <defs>
+      <clipPath id="clip-top"><path d="M100 62 L152 132 Q100 182 48 132 Z"/></clipPath>
+    </defs>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 148 q10 12 26 10 M178 148 q-10 12 -26 10" fill="none" stroke="#137A86" stroke-width="6"/>
+      <rect x="88" y="34" width="24" height="34" rx="10" fill="#FFC93C" stroke="#2B2630" stroke-width="6"/>
+      <circle cx="100" cy="30" r="11" fill="#45B6C2" stroke="#2B2630" stroke-width="5"/>
+      <path d="M100 62 L152 132 Q100 182 48 132 Z" fill="#FF8FA3" stroke="#2B2630" stroke-width="6"/>
+      <g clip-path="url(#clip-top)">
+        <path d="M56 116 Q100 136 144 116" fill="none" stroke="#FFC93C" stroke-width="14"/>
+        <path d="M40 140 Q100 164 160 140" fill="none" stroke="#45B6C2" stroke-width="12"/>
+        <path d="M46 128 Q100 150 154 128" fill="none" stroke="#FFF6E9" stroke-width="8"/>
+      </g>
+      <path d="M100 62 L152 132 Q100 182 48 132 Z" fill="none" stroke="#2B2630" stroke-width="6"/>
+      <path d="M36 42 l5 11 12 2 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -2z" fill="#FFC93C" stroke="#2B2630" stroke-width="4"/>
+    </g>
+  </symbol>
+</svg>
+
+<div id="app" data-mode="touch">
+
+  <!-- 숨긴 카메라 원본 (영상은 서버로 전송하지 않음) -->
+  <video id="cam" class="cam-src" playsinline muted autoplay aria-hidden="true"></video>
+
+  <!-- ================= 로비 ================= -->
+  <section id="lobby" class="screen lobby" aria-label="Cony Phonics Duel 시작 화면">
+    <div class="lobby-inner">
+      <div class="lobby-brand">
+        <img src="../assets/img/logo_leaders.png" alt="리더스채움학원">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <img src="../assets/img/logo_pamus.png" alt="파머스영어">
+      </div>
+
+      <header class="lobby-head">
+        <h1 class="lobby-title" aria-label="Cony Phonics Duel!">
+          <span class="t-teal">Cony</span>
+          <span class="t-rose">Phonics</span>
+          <span class="t-gold">Duel!</span>
+        </h1>
+        <p class="lobby-sub">코니 파닉스 대결 · <b>리더스채움 · 파머스 파닉스</b></p>
+      </header>
+
+      <div class="lobby-stage" aria-hidden="true">
+        <div class="stage-side stage-p1">
+          <div class="cony-slot" data-theme="p1" data-cony="lobby1"></div>
+          <span class="stage-tag tag-p1">Player 1</span>
+        </div>
+        <div class="vs-badge"><span>VS</span></div>
+        <div class="stage-side stage-p2">
+          <div class="cony-slot" data-theme="p2" data-cony="lobby2"></div>
+          <span class="stage-tag tag-p2">Player 2</span>
+        </div>
+      </div>
+
+      <ul class="chips" aria-label="게임 규칙">
+        <li>⏱ 60초</li>
+        <li>📝 10문제</li>
+        <li>🔊 듣고 고르기</li>
+      </ul>
+
+      <div class="lobby-actions">
+        <button id="btnCamera" class="btn btn-primary" type="button">
+          <span class="btn-emoji" aria-hidden="true">📷</span>
+          <span>카메라로 2인 대결 시작!</span>
+        </button>
+        <button id="btnTouch" class="btn btn-secondary" type="button">
+          <span class="btn-emoji" aria-hidden="true">🎮</span>
+          <span>터치/키보드 모드 <small>(카메라 없이 플레이!)</small></span>
+        </button>
+      </div>
+
+      <p class="privacy-note"><span aria-hidden="true">🔒</span> 이 기기 안에서만 처리되며 사진·영상은 어디에도 전송/저장되지 않아요.</p>
+
+      <div class="howto">
+        <p><b>📷 카메라 모드</b><br>왼쪽 얼굴 P1 · 오른쪽 얼굴 P2<br>손 들기 또는 카드 터치!</p>
+        <p><b>🎮 터치/키보드</b><br>P1 <kbd>A</kbd> <kbd>D</kbd> · P2 <kbd>←</kbd> <kbd>→</kbd><br>또는 카드 터치!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 게임 ================= -->
+  <section id="game" class="screen game hidden" aria-label="2인 파닉스 대결">
+    <header class="hud">
+      <div class="score-badge p1" id="badge0">
+        <span class="who">P1</span>
+        <span class="num" id="score0">0</span>
+      </div>
+      <div class="timer-pill" id="timerPill">
+        <span class="time"><span aria-hidden="true">⏱</span><span id="timeNum">60</span></span>
+        <span class="qcount" id="qCount">1 / 10</span>
+      </div>
+      <div class="score-badge p2" id="badge1">
+        <span class="num" id="score1">0</span>
+        <span class="who">P2</span>
+      </div>
+    </header>
+
+    <main class="arena">
+      <!-- 문제 카드 -->
+      <section class="qcard" aria-live="polite">
+        <button id="btnQuit" class="quit-btn" type="button" aria-label="그만하기">✕</button>
+        <p class="eyebrow" id="qEyebrow">🔊 어떤 단어일까요?</p>
+        <div class="q-picture" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><use id="qIconUse" href="#ic-ten"></use></svg>
+        </div>
+        <button id="btnSpeak" class="speak-btn" type="button" aria-label="단어 다시 듣기">
+          <span aria-hidden="true">🔊</span> 다시 듣기
+        </button>
+        <div class="qbar-track" aria-hidden="true"><div class="qbar" id="qBar"></div></div>
+      </section>
+
+      <!-- Player 1 -->
+      <section class="panel p1" id="panel0">
+        <div class="panel-head"><span class="dot"></span>Player 1</div>
+        <div class="cony-slot" data-theme="p1" data-cony="p1" data-canvas="1"></div>
+        <div class="opts" id="opts0">
+          <button class="opt" type="button" data-player="0" data-opt="0">
+            <span class="key" data-key>D</span>
+            <span class="word">pen</span>
+          </button>
+          <button class="opt" type="button" data-player="0" data-opt="1">
+            <span class="key" data-key>D</span>
+            <span class="word">jam</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Player 2 -->
+      <section class="panel p2" id="panel1">
+        <div class="panel-head"><span class="dot"></span>Player 2</div>
+        <div class="cony-slot" data-theme="p2" data-cony="p2" data-canvas="1"></div>
+        <div class="opts" id="opts1">
+          <button class="opt" type="button" data-player="1" data-opt="0">
+            <span class="key" data-key>←</span>
+            <span class="word">pen</span>
+          </button>
+          <button class="opt" type="button" data-player="1" data-opt="1">
+            <span class="key" data-key>→</span>
+            <span class="word">jam</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ================= 결과 ================= -->
+  <div id="result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card">
+      <p class="result-sub" id="resultSub">🏆 10문제 완주!</p>
+      <h2 class="result-title" id="resultTitle">🎉 Player 1 우승!</h2>
+      <div class="result-row">
+        <div class="result-side">
+          <div class="cony-slot" data-theme="p1" data-cony="r1"></div>
+          <span class="result-name tag-p1">Player 1</span>
+          <span class="result-score" id="rScore0">0</span>
+        </div>
+        <div class="result-colon" aria-hidden="true">:</div>
+        <div class="result-side">
+          <div class="cony-slot" data-theme="p2" data-cony="r2"></div>
+          <span class="result-name tag-p2">Player 2</span>
+          <span class="result-score" id="rScore1">0</span>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button id="btnAgain" class="btn btn-primary" type="button"><span aria-hidden="true">🔁</span> 다시 대결!</button>
+        <button id="btnHome" class="btn btn-secondary" type="button"><span aria-hidden="true">🏠</span> 처음으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 로딩 ================= -->
+  <div id="loading" class="overlay hidden" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <b id="loadingTitle">카메라와 얼굴 인식 준비 중…</b>
+      <p id="loadingSub">처음 한 번만 몇 초 걸려요 · 기기 안에서만 처리</p>
+    </div>
+  </div>
+
+  <!-- ================= 카메라 오류 안내 ================= -->
+  <div id="camDialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="camDialogTitle">
+    <div class="dialog-card">
+      <div class="dialog-emoji" aria-hidden="true">📷</div>
+      <b id="camDialogTitle">카메라를 켜지 못했어요</b>
+      <p id="camDialogMsg">브라우저 주소창의 카메라 아이콘에서 허용으로 바꾸거나, 터치/키보드 모드로 바로 플레이할 수 있어요.</p>
+      <button id="camRetry" class="btn btn-primary" type="button"><span aria-hidden="true">🔄</span> 다시 시도</button>
+      <button id="camFallback" class="btn btn-secondary" type="button"><span aria-hidden="true">🎮</span> 터치/키보드 모드로 플레이</button>
+      <button id="camDialogClose" class="btn btn-text" type="button">닫기</button>
+    </div>
+  </div>
+
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+</div>
+
+<script type="module" src="duel.js?v=1"></script>
+</body>
+</html>
