@@ -130,55 +130,55 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 9, title: "to부정사", status: "making",
           units: [
-            { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어", yt: "",
+            { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어", yt: "_m5MtPy9kpU",
               keywords: ["to부정사", "to 부정사", "명사적 쓰임", "명사적", "명사적 용법", "주어", "보어", "to부정사의 명사적 쓰임"] },
-            { no: 2, title: "to부정사의 명사적 쓰임 II", hint: "목적어 · 의문사+to부정사", yt: "",
+            { no: 2, title: "to부정사의 명사적 쓰임 II", hint: "목적어 · 의문사+to부정사", yt: "NZ_qYC6GGIw",
               keywords: ["to부정사", "to 부정사", "명사적 쓰임", "명사적", "명사적 용법", "목적어", "의문사+to부정사", "의문사 to부정사", "의문사 to 부정사", "의문사", "to부정사의 명사적 쓰임"] },
-            { no: 3, title: "to부정사의 형용사적, 부사적 쓰임", hint: "형용사적 · 부사적 쓰임", yt: "",
+            { no: 3, title: "to부정사의 형용사적, 부사적 쓰임", hint: "형용사적 · 부사적 쓰임", yt: "Fj1UmLy046k",
               keywords: ["to부정사", "to 부정사", "형용사적 쓰임", "형용사적", "형용사적 용법", "부사적 쓰임", "부사적", "부사적 용법", "to부정사의 형용사적 쓰임", "to부정사의 부사적 쓰임"] }
           ]
         },
         {
           no: 10, title: "동명사", status: "making",
           units: [
-            { no: 1, title: "동명사의 형태와 역할", hint: "주어 · 보어 · 목적어", yt: "",
+            { no: 1, title: "동명사의 형태와 역할", hint: "주어 · 보어 · 목적어", yt: "nqPFO3s4EYU",
               keywords: ["동명사", "형태", "역할", "주어", "보어", "목적어", "동명사의 형태와 역할", "동명사의 형태", "동명사의 역할"] },
-            { no: 2, title: "동명사를 목적으로 쓰는 동사", hint: "둘 다 쓰는 동사 포함", yt: "",
+            { no: 2, title: "동명사를 목적으로 쓰는 동사", hint: "둘 다 쓰는 동사 포함", yt: "B6qpyD3VgR4",
               keywords: ["동명사", "목적으로 쓰는 동사", "목적어로 쓰는 동사", "동명사를 목적으로 쓰는 동사", "둘 다 쓰는 동사", "둘 다", "동명사 목적어"] },
-            { no: 3, title: "주의해야 할 동명사", hint: "자주 쓰는 표현 · 동명사 vs 진행형", yt: "",
+            { no: 3, title: "주의해야 할 동명사", hint: "자주 쓰는 표현 · 동명사 vs 진행형", yt: "P5G5xS7ISW0",
               keywords: ["동명사", "주의해야 할 동명사", "자주 쓰는 표현", "동명사 vs 진행형", "동명사와 진행형", "진행형", "표현"] }
           ]
         },
         {
           no: 11, title: "형용사", status: "making",
           units: [
-            { no: 1, title: "형용사의 역할", hint: "명사 수식 · 보충 설명", yt: "",
+            { no: 1, title: "형용사의 역할", hint: "명사 수식 · 보충 설명", yt: "Y9XsYnXGlsw",
               keywords: ["형용사", "역할", "명사 수식", "명사수식", "수식", "보충 설명", "보충설명", "형용사의 역할"] },
-            { no: 2, title: "수와 순서를 나타내는 형용사", hint: "기수/서수 · 시각/연도/날짜", yt: "",
+            { no: 2, title: "수와 순서를 나타내는 형용사", hint: "기수/서수 · 시각/연도/날짜", yt: "5NXINliPKzM",
               keywords: ["형용사", "수와 순서", "순서", "수사", "기수", "서수", "시각", "연도", "날짜", "수와 순서를 나타내는 형용사"] },
-            { no: 3, title: "감정을 나타내는 형용사", hint: "-ing vs -ed", yt: "",
+            { no: 3, title: "감정을 나타내는 형용사", hint: "-ing vs -ed", yt: "IX3pYdW46c4",
               keywords: ["형용사", "감정", "감정을 나타내는 형용사", "-ing", "-ed", "-ing vs -ed"] },
-            { no: 4, title: "수량을 나타내는 형용사", hint: "many · much · a lot of · (a) few · (a) little", yt: "",
+            { no: 4, title: "수량을 나타내는 형용사", hint: "many · much · a lot of · (a) few · (a) little", yt: "X6VINELKcnA",
               keywords: ["형용사", "수량", "수량을 나타내는 형용사", "many", "much", "a lot of", "(a) few", "(a) little", "few", "little", "a few", "a little"] }
           ]
         },
         {
           no: 12, title: "부사", status: "making",
           units: [
-            { no: 1, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "",
+            { no: 1, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "1CFSEpiqV5g",
               keywords: ["부사", "쓰임", "역할", "형태", "부사의 쓰임", "부사의 역할", "부사의 형태"] },
-            { no: 2, title: "형용사 vs 부사", hint: "형태가 같은 부사", yt: "",
+            { no: 2, title: "형용사 vs 부사", hint: "형태가 같은 부사", yt: "bVvBwJZC7Xk",
               keywords: ["부사", "형용사", "형용사 vs 부사", "형태가 같은 부사", "같은 형태", "부사와 형용사"] },
-            { no: 3, title: "빈도부사", hint: "종류 · 위치", yt: "",
+            { no: 3, title: "빈도부사", hint: "종류 · 위치", yt: "mR-Hf0spakw",
               keywords: ["부사", "빈도부사", "빈도 부사", "빈도", "종류", "위치", "빈도부사의 종류", "빈도부사의 위치"] }
           ]
         },
         {
           no: 13, title: "비교 구문", status: "making",
           units: [
-            { no: 1, title: "비교급과 최상급의 형태", hint: "규칙·불규칙 변화", yt: "",
+            { no: 1, title: "비교급과 최상급의 형태", hint: "규칙·불규칙 변화", yt: "sqAibBrXIBo",
               keywords: ["비교 구문", "비교", "비교급", "최상급", "비교급과 최상급", "비교급과 최상급의 형태", "규칙 변화", "불규칙 변화", "규칙", "불규칙", "형태"] },
-            { no: 2, title: "원급, 비교급, 최상급의 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "",
+            { no: 2, title: "원급, 비교급, 최상급의 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "JdTTXcvC0-k",
               keywords: ["비교 구문", "원급", "비교급", "최상급", "원급, 비교급, 최상급", "as+원급+as", "비교급+than", "the+최상급+in/of", "as ~ as", "than", "비교급 than", "원급 비교", "최상급 표현"] }
           ]
         },
@@ -189,7 +189,7 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["전치사", "장소", "장소를 나타내는 전치사", "at", "on", "in", "at, on, in"] },
             { no: 2, title: "위치나 방향을 나타내는 전치사", hint: "위치 · 방향", yt: "",
               keywords: ["전치사", "위치", "방향", "위치나 방향", "위치를 나타내는 전치사", "방향을 나타내는 전치사", "위치나 방향을 나타내는 전치사"] },
-            { no: 3, title: "시간을 나타내는 전치사", hint: "at · on · in · 기타", yt: "",
+            { no: 3, title: "시간을 나타내는 전치사", hint: "at · on · in · 기타", yt: "OMObIhfqIGk",
               keywords: ["전치사", "시간", "시간을 나타내는 전치사", "at", "on", "in", "기타", "at, on, in"] },
             { no: 4, title: "여러 가지 전치사", hint: "다양한 뜻 · 표현", yt: "",
               keywords: ["전치사", "여러 가지 전치사", "여러가지 전치사", "다양한 뜻", "뜻", "표현", "다양한 표현"] }
