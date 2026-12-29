@@ -95,35 +95,35 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["대명사", "인칭대명사", "인칭 대명사", "I", "my", "me", "mine", "주격", "소유격", "목적격", "소유대명사", "인칭"] },
             { no: 2, title: "지시대명사와 비인칭 주어 it", hint: "this · that · it", yt: "IH0QWksm6Dc",
               keywords: ["대명사", "지시대명사", "지시 대명사", "비인칭 주어", "비인칭 주어 it", "비인칭", "it", "this", "that", "지시"] },
-            { no: 3, title: "재귀대명사", hint: "-self / -selves", yt: "",
+            { no: 3, title: "재귀대명사", hint: "-self / -selves", yt: "_RLpJFiDhOM",
               keywords: ["대명사", "재귀대명사", "재귀 대명사", "-self", "-selves", "self", "selves", "재귀"] },
-            { no: 4, title: "some, any", hint: "-one · -body · -thing", yt: "",
+            { no: 4, title: "some, any", hint: "-one · -body · -thing", yt: "7hffq38QaSM",
               keywords: ["대명사", "some", "any", "-one", "-body", "-thing", "some, any", "someone", "anyone", "something", "anything", "somebody", "anybody"] },
-            { no: 5, title: "each, every, all", hint: "each · every · all", yt: "",
+            { no: 5, title: "each, every, all", hint: "each · every · all", yt: "i8L5ZfcX1qA",
               keywords: ["대명사", "each", "every", "all", "each, every, all"] }
           ]
         },
         {
           no: 7, title: "문장의 종류", status: "making",
           units: [
-            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "",
+            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "-lBB5068ZQg",
               keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
-            { no: 2, title: "의문사 의문문 I", hint: "who · whose · what · which", yt: "",
+            { no: 2, title: "의문사 의문문 I", hint: "who · whose · what · which", yt: "vvoegQgyYlY",
               keywords: ["문장의 종류", "의문사 의문문", "의문사", "의문사 의문문 I", "who", "whose", "what", "which"] },
-            { no: 3, title: "의문사 의문문 II", hint: "when · where · why · how", yt: "",
+            { no: 3, title: "의문사 의문문 II", hint: "when · where · why · how", yt: "ZwDDEQZ6ur0",
               keywords: ["문장의 종류", "의문사 의문문", "의문사", "의문사 의문문 II", "when", "where", "why", "how"] },
-            { no: 4, title: "부가의문문, 부정의문문", hint: "부가의문문 · 부정의문문", yt: "",
+            { no: 4, title: "부가의문문, 부정의문문", hint: "부가의문문 · 부정의문문", yt: "HTXe95_Srlo",
               keywords: ["문장의 종류", "부가의문문", "부정의문문", "부가 의문문", "부정 의문문", "부가", "부정", "의문문"] }
           ]
         },
         {
           no: 8, title: "문장의 형식", status: "making",
           units: [
-            { no: 1, title: "SV / SVC", hint: "1형식 · 2형식", yt: "",
+            { no: 1, title: "SV / SVC", hint: "1형식 · 2형식", yt: "p-cbtYnI9qA",
               keywords: ["문장의 형식", "SV", "SVC", "SV / SVC", "1형식", "2형식", "감각동사", "be동사", "주어", "동사", "보어"] },
-            { no: 2, title: "SVO / SVOO", hint: "3형식 · 4형식", yt: "",
+            { no: 2, title: "SVO / SVOO", hint: "3형식 · 4형식", yt: "68DRvqyr350",
               keywords: ["문장의 형식", "SVO", "SVOO", "SVO / SVOO", "3형식", "4형식", "수여동사", "수여 동사", "간접목적어", "직접목적어", "목적어"] },
-            { no: 3, title: "SVOO → SVO / SVOC", hint: "4형식 → 3형식 · 5형식", yt: "",
+            { no: 3, title: "SVOO → SVO / SVOC", hint: "4형식 → 3형식 · 5형식", yt: "22pLAB8a2wU",
               keywords: ["문장의 형식", "SVOO", "SVO", "SVOC", "SVOO → SVO / SVOC", "4형식", "3형식", "5형식", "수여동사", "수여 동사", "목적격보어", "목적격 보어", "보어", "형식 전환", "4형식 → 3형식"] }
           ]
         },
