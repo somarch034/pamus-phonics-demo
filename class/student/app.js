@@ -55,7 +55,7 @@
 
   /* ── DOM ──────────────────────────────────────────────────── */
   function $(id) { return document.getElementById(id); }
-  var listEl = $('list'), qEl = $('q'), qClear = $('qClear'), chipsEl = $('chips');
+  var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
@@ -277,17 +277,6 @@
     qEl.value = ''; query = ''; qClear.hidden = true; render(); qEl.focus();
   }
   qClear.addEventListener('click', clearSearch);
-
-  chipsEl.addEventListener('click', function (e) {
-    var chip = e.target.closest ? e.target.closest('.chip') : null;
-    if (!chip) return;
-    var q = chip.getAttribute('data-q') || '';
-    qEl.value = q;
-    query = q;
-    qClear.hidden = !q;
-    render();
-    try { qEl.focus({ preventScroll: true }); } catch (err) {}
-  });
 
   emptyReset.addEventListener('click', function () {
     qEl.value = ''; query = ''; qClear.hidden = true; render();

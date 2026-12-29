@@ -46,22 +46,22 @@
       poster: 'assets/img/thumb_trailer_1.jpg'
     },
     {
-      id: 'trailer_2',
-      title: '파닉스 마법사 보러가기',
-      short: '예고편 2 · 파닉스 마법사 보러가기',
-      series: '예고편 2',
-      dur: '1:25',
-      src: 'assets/video/trailer_2_magic.mp4?v=24',
-      poster: 'assets/img/thumb_trailer_2.jpg'
-    },
-    {
       id: 'trailer_3',
       title: '코니호 대작전 보러가기',
-      short: '예고편 3 · 코니호 대작전 보러가기',
-      series: '예고편 3',
+      short: '예고편 2 · 코니호 대작전 보러가기',
+      series: '예고편 2',
       dur: '1:26',
       src: 'assets/video/trailer_3_space.mp4?v=25',
       poster: 'assets/img/thumb_trailer_3.jpg'
+    },
+    {
+      id: 'trailer_2',
+      title: '파닉스 마법사 보러가기',
+      short: '예고편 3 · 파닉스 마법사 보러가기',
+      series: '예고편 3',
+      dur: '1:25',
+      src: 'assets/video/trailer_2_magic.mp4?v=24',
+      poster: 'assets/img/thumb_trailer_2.jpg'
     }
   ];
 
@@ -952,8 +952,10 @@
   }
 
   function cntTrailer(idx) {
-    var n = Number(idx) + 1;
-    if (!(n >= 1 && n <= TRAILERS.length)) n = 1;
+    var t = TRAILERS[idx] || TRAILERS[0];
+    var m = String(t.id || '').match(/(\d+)$/);
+    var n = m ? Number(m[1]) : 1;
+    if (!(n >= 1 && n <= 3)) n = 1;
     cntHit('trailer_play');
     cntHit('trailer_' + n);
   }

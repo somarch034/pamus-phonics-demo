@@ -126,18 +126,6 @@ button{font-family:inherit}
 }
 
 .guide{margin:13px 4px 0;font-size:13.5px;font-weight:600;color:var(--ink-soft);line-height:1.5;word-break:keep-all}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0 2px}
-.chip{
-  height:36px;padding:0 15px;border-radius:999px;
-  border:1.5px solid rgba(38,59,140,.14);background:rgba(255,255,255,.9);
-  color:var(--navy);font-size:13.5px;font-weight:800;letter-spacing:-.01em;
-  cursor:pointer;box-shadow:0 10px 20px -18px rgba(38,59,140,.6);
-  transition:transform .14s ease, background .14s ease, border-color .14s ease;
-}
-.chip:hover{background:#fff;border-color:var(--navy-2)}
-.chip:active{transform:scale(.96)}
-.chip:focus-visible{outline:3px solid rgba(38,59,140,.4);outline-offset:2px}
-
 .result-note{margin:20px 6px 0;font-size:13px;font-weight:800;color:var(--navy)}
 .result-note[hidden]{display:none}
 .result-note b{font-weight:900}
