@@ -89,7 +89,7 @@
   var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var levelSel = $('levelSel'), partSel = $('partSel');
   var soonEl = $('soon'), soonTitle = $('soonTitle'), soonBack = $('soonBack');
-  var seriesChip = $('seriesChip'), heroTitle = $('heroTitle'), heroDesc = $('heroDesc');
+  var heroTitle = $('heroTitle'), heroDesc = $('heroDesc');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
@@ -126,7 +126,6 @@
   function applyLevel() {
     var cur = CUR();
     renderLevelSel();
-    seriesChip.textContent = cur.series;
     heroTitle.textContent = cur.series;
     heroDesc.innerHTML = cur.ready ? HERO_DESC_READY : HERO_DESC_SOON;
     document.title = '채움 랩 · ' + cur.series;

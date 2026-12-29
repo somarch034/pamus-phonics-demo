@@ -59,12 +59,6 @@ button{font-family:inherit}
 .brand-mark svg{width:100%;height:100%}
 .brand h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;color:var(--navy);line-height:1.15}
 .brand small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--ink-mute);margin-top:2px}
-.series-chip{
-  font-size:12.5px;font-weight:800;color:var(--navy);
-  background:rgba(255,255,255,.82);border:1.5px solid #fff;
-  padding:8px 14px;border-radius:999px;white-space:nowrap;
-  box-shadow:0 10px 22px -16px rgba(38,59,140,.55), inset 0 1px 0 #fff;
-}
 
 /* ───── 검색 히어로 ───── */
 .hero{
@@ -300,7 +294,6 @@ main[hidden]{display:none}
 @media (max-width:380px){
   body{padding:12px 12px calc(30px + env(safe-area-inset-bottom))}
   .brand h1{font-size:20px}
-  .series-chip{font-size:11.5px;padding:7px 11px}
   .search-hero{padding:16px 14px 16px}
   .hero-art{width:66px;right:10px;top:10px}
   .search-big input{height:56px;padding:0 50px;font-size:16.5px}
