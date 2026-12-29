@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — app.js  (v3)
+   채움 랩 (Chaeum Lab) — app.js  (v4 · 목차 전체 키워드 검색)
    · 레벨 드롭다운 (Level 1 ~ 3, LEVELS 배열 기반)
    · 문법 파트 드롭다운 (챕터 번호 없이 파트명만)
    · 검색 · 플레이어 모달(이전/다음 유닛)
@@ -38,9 +38,11 @@
         no: ch.no, title: ch.title, status: status,
         units: (ch.units || []).map(function (u) {
           var yt = String(u.yt || '').trim();
+          var kw = Array.isArray(u.keywords) ? u.keywords.join(' ') : String(u.keywords || '');
           return {
             key: prefix + 'ch' + pad2(ch.no) + '-u' + pad2(u.no),
-            no: u.no, title: u.title, hint: u.hint || '', yt: yt,
+            no: u.no, title: u.title, hint: u.hint || '', yt: yt, keywords: kw,
+            chKeywords: Array.isArray(ch.keywords) ? ch.keywords.join(' ') : String(ch.keywords || ''),
             chNo: ch.no, chTitle: ch.title, chStatus: status, hue: hue,
             level: levelNo, badge: badgeOf(status, yt)
           };
@@ -160,19 +162,60 @@
     if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* ── 검색 매칭 ─────────────────────────────────────────────── */
-  function tokenize(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
+  /* ── 검색 매칭 ─────────────────────────────────────────────────
+     · keywords(목차 전체 키워드) 포함 · 대소문자 무시
+     · 공백 무시 매칭: '종속 접속사' ↔ '종속접속사', 'to 부정사' ↔ 'to부정사'
+     · 영문+한글 붙여쓰기: 'if접속사' → 'if' + '접속사' 낱개로도 확인
+     · 영문·숫자 토큰은 단어 경계에서만 매칭 ('an' → 'can' 오탐 방지)   */
+  var ASCII_TOKEN = /^[a-z0-9]+$/;
+  var RE_CACHE = {};
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function compact(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\s·,./+→():\-]+/g, ''); }
+  function asciiBoundaryHit(hay, token) {
+    var re = RE_CACHE[token];
+    if (!re) {
+      re = RE_CACHE[token] = new RegExp('(^|[^a-z0-9])' + escRe(token) + '($|[^a-z0-9])');
+    }
+    return re.test(hay);
+  }
+  function tokenHit(hay, hayC, token, allowCompact) {
+    if (!token) return true;
+    if (ASCII_TOKEN.test(token)) return asciiBoundaryHit(hay, token);
+    if (hay.indexOf(token) !== -1) return true;
+    if (allowCompact) {
+      var ct = compact(token);
+      if (ct && hayC.indexOf(ct) !== -1) return true;
+    }
+    var parts = token.match(/[a-z0-9]+|[^a-z0-9]+/g) || [];
+    var pieces = parts.filter(function (p) { return /[a-z0-9가-힣]/.test(p); });
+    if (pieces.length > 1) {
+      return pieces.every(function (p) { return tokenHit(hay, hayC, p, false); });
+    }
+    return false;
+  }
   function haystack(u) {
     return [
-      u.title, u.hint, u.chTitle,
+      u.title, u.hint, u.keywords, u.chTitle, u.chKeywords,
       'chapter ' + pad2(u.chNo), 'ch.' + pad2(u.chNo), 'ch' + pad2(u.chNo),
       'unit ' + pad2(u.no), 'unit' + pad2(u.no), 'u' + pad2(u.no), u.key
     ].join(' ').toLowerCase();
   }
-  function matches(u, tokens) {
-    if (!tokens.length) return true;
-    if (!u._hay) u._hay = haystack(u);
-    return tokens.every(function (t) { return u._hay.indexOf(t) !== -1; });
+  function buildMatcher(q) {
+    var s = String(q == null ? '' : q).toLowerCase().trim();
+    if (!s) return null;
+    var tokens = s.split(/\s+/).filter(Boolean);
+    var compactQ = tokens.length > 1 ? compact(s) : '';
+    return function (u) {
+      if (!u._hay) { u._hay = haystack(u); u._hayC = compact(u._hay); }
+      if (compactQ && u._hayC.indexOf(compactQ) !== -1) return true;
+      var allowCompact = tokens.length > 1;
+      return tokens.every(function (t) { return tokenHit(u._hay, u._hayC, t, allowCompact); });
+    };
+  }
+  function searchKeys(q) {
+    var m = buildMatcher(q);
+    var cur = CUR();
+    return cur.units.filter(function (u) { return !m || m(u); }).map(function (u) { return u.key; });
   }
 
   /* ── 유닛 카드 ─────────────────────────────────────────────── */
@@ -202,11 +245,11 @@
   function renderList() {
     var cur = CUR();
     if (!cur.ready) return;
-    var tokens = tokenize(query.trim());
+    var matcher = buildMatcher(query);
     var html = '', shown = 0;
     cur.chapters.forEach(function (ch) {
       if (filter && ch.no !== filter) return;
-      var units = ch.units.filter(function (u) { return matches(u, tokens); });
+      var units = ch.units.filter(function (u) { return !matcher || matcher(u); });
       if (!units.length) return;
       shown += units.length;
       html += '<section class="chapter" data-ch="' + ch.no + '">' +
@@ -223,7 +266,7 @@
     });
     listEl.innerHTML = html;
     emptyEl.hidden = shown > 0;
-    if (tokens.length) {
+    if (matcher) {
       resultNote.hidden = false;
       resultNote.innerHTML = '‘<b>' + esc(query.trim()) + '</b>’ 검색 결과 · 유닛 <b>' + shown + '</b>개';
     } else {
@@ -402,6 +445,7 @@
     byKey: UNIT_BY_KEY,
     currentLevel: function () { return curLevel; },
     setLevel: function (n) { setLevel(Number(n)); },
+    search: searchKeys,
     open: openUnit,
     close: closeModal
   };

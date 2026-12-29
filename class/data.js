@@ -1,17 +1,19 @@
 /* ════════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — data.js  (v3 · LEVELS 배열)
+   채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT
    ────────────────────────────────────────────────────────────────────
    ▶ 레벨 구조: levels 배열 하나가 레벨 하나입니다.
      · chapters 에 유닛이 있으면 → 레벨 드롭다운·문법 파트 드롭다운·목록이 바로 열림
-     · chapters 가 비어 있으면 → 「채움 Grammar Level N 준비 중이에요!」 안내 화면
-     Level 2·3 유닛을 추가할 때는 해당 레벨의 chapters 를 채워 주세요.
+     · chapters 가 비어 있으면 → 「준비 중이에요!」 안내 화면
    ▶ 유튜브에 영상이 올라오면, 해당 유닛의 yt 값에 YouTube 영상 ID만 넣어 주세요.
        (주소가 https://youtu.be/AbCdEfGhIjK 이면 → yt: "AbCdEfGhIjK")
      비어 있으면 "영상 업로드 준비 중이에요! 곧 올라와요 ☁️" 안내 화면이 열립니다.
    ▶ 챕터(문법 파트) status: "ready"  → 뱃지 「제작 완료 · 유튜브 업로드 대기」 (yt 가 있으면 「시청 가능」)
                    "making" → 뱃지 「제작 중」
    ▶ Level 1 유닛 key 는 기존 그대로(ch01-u01 …)로 유지됩니다.
+   ▶ keywords: 검색 전용 색인(화면 카드에는 표시하지 않음).
+     목차 페이지(work/chaeum_grammar_lv1_toc.md)의 문법 용어·소제목·괄호 설명·
+     대표 단어/표현을 유닛별로 모두 담았습니다.
    ════════════════════════════════════════════════════════════════════ */
 window.CHAEUM_CLASS_DATA = {
   updated: "2026.12.29",
@@ -24,130 +26,184 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 1, title: "be동사", status: "ready",
           units: [
-            { no: 1, title: "be동사의 현재형", hint: "am · are · is", yt: "" },
-            { no: 2, title: "be동사의 과거형", hint: "was · were", yt: "" },
-            { no: 3, title: "be동사의 부정문과 의문문", hint: "be동사 부정문 · 의문문", yt: "" }
+            { no: 1, title: "be동사의 현재형", hint: "am · are · is", yt: "",
+              keywords: ["be동사", "be 동사", "be", "현재형", "현재", "am", "are", "is", "I am", "you are", "he is", "she is", "it is", "we are", "they are", "축약형", "be동사 현재형"] },
+            { no: 2, title: "be동사의 과거형", hint: "was · were", yt: "",
+              keywords: ["be동사", "be 동사", "be", "과거형", "과거", "was", "were", "I was", "you were", "he was", "she was", "it was", "we were", "they were", "be동사 과거형"] },
+            { no: 3, title: "be동사의 부정문과 의문문", hint: "be동사 부정문 · 의문문", yt: "",
+              keywords: ["be동사", "be 동사", "be", "부정문", "의문문", "부정", "의문", "be동사 부정문", "be동사 의문문", "isn't", "aren't", "wasn't", "weren't", "am not", "not", "대답"] }
           ]
         },
         {
           no: 2, title: "일반동사", status: "ready",
           units: [
-            { no: 1, title: "일반동사의 현재형", hint: "-s · -es", yt: "" },
-            { no: 2, title: "일반동사의 과거형: 규칙 변화", hint: "규칙 변화 · -ed", yt: "" },
-            { no: 3, title: "일반동사의 과거형: 불규칙 변화", hint: "불규칙 변화", yt: "" },
-            { no: 4, title: "일반동사의 부정문", hint: "don't · doesn't", yt: "" },
-            { no: 5, title: "일반동사의 의문문", hint: "Do · Does", yt: "" }
+            { no: 1, title: "일반동사의 현재형", hint: "-s · -es", yt: "",
+              keywords: ["일반동사", "현재형", "현재", "-s", "-es", "3인칭 단수", "삼인칭 단수", "3인칭단수", "일반동사 현재형", "동사원형"] },
+            { no: 2, title: "일반동사의 과거형: 규칙 변화", hint: "규칙 변화 · -ed", yt: "",
+              keywords: ["일반동사", "과거형", "과거", "규칙 변화", "규칙변화", "규칙", "-ed", "일반동사 과거형", "과거형 규칙 변화", "규칙 동사"] },
+            { no: 3, title: "일반동사의 과거형: 불규칙 변화", hint: "불규칙 변화", yt: "",
+              keywords: ["일반동사", "과거형", "과거", "불규칙 변화", "불규칙변화", "불규칙", "불규칙 동사", "불규칙동사", "일반동사 과거형", "과거형 불규칙 변화"] },
+            { no: 4, title: "일반동사의 부정문", hint: "don't · doesn't", yt: "",
+              keywords: ["일반동사", "부정문", "부정", "don't", "do not", "doesn't", "does not", "일반동사 부정문"] },
+            { no: 5, title: "일반동사의 의문문", hint: "Do · Does", yt: "",
+              keywords: ["일반동사", "의문문", "의문", "do", "does", "일반동사 의문문", "대답"] }
           ]
         },
         {
           no: 3, title: "시제", status: "ready",
           units: [
-            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "" },
-            { no: 2, title: "미래시제", hint: "will · be going to", yt: "" },
-            { no: 3, title: "현재진행형과 과거진행형", hint: "동사의 -ing형", yt: "" },
-            { no: 4, title: "진행형의 부정문과 의문문", hint: "be + -ing", yt: "" }
+            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "",
+              keywords: ["시제", "현재시제", "과거시제", "현재 시제", "과거 시제", "현재", "과거"] },
+            { no: 2, title: "미래시제", hint: "will · be going to", yt: "",
+              keywords: ["시제", "미래시제", "미래 시제", "미래", "will", "be going to", "going to", "won't", "will not", "부정문", "의문문", "부정문과 의문문", "미래시제 부정문", "미래시제 의문문"] },
+            { no: 3, title: "현재진행형과 과거진행형", hint: "동사의 -ing형", yt: "",
+              keywords: ["시제", "진행형", "현재진행형", "과거진행형", "현재 진행형", "과거 진행형", "진행", "-ing", "동사의 -ing형", "-ing형", "be + -ing"] },
+            { no: 4, title: "진행형의 부정문과 의문문", hint: "be + -ing", yt: "",
+              keywords: ["시제", "진행형", "현재진행형", "과거진행형", "부정문", "의문문", "진행형 부정문", "진행형 의문문", "be + -ing", "-ing"] }
           ]
         },
         {
           no: 4, title: "조동사", status: "ready",
           units: [
-            { no: 1, title: "조동사의 기본 형태", hint: "쓰임 · 부정문과 의문문", yt: "" },
-            { no: 2, title: "can", hint: "능력·가능 · 허가·금지·요청", yt: "" },
-            { no: 3, title: "may, will", hint: "허가·추측 · 미래·요청", yt: "" },
-            { no: 4, title: "must, have to, should", hint: "의무 · 조언", yt: "" }
+            { no: 1, title: "조동사의 기본 형태", hint: "쓰임 · 부정문과 의문문", yt: "",
+              keywords: ["조동사", "기본 형태", "기본형", "쓰임", "부정문", "의문문", "조동사 부정문", "조동사 의문문", "조동사 기본 형태", "동사원형"] },
+            { no: 2, title: "can", hint: "능력·가능 · 허가·금지·요청", yt: "",
+              keywords: ["조동사", "can", "can't", "cannot", "능력", "가능", "허가", "금지", "요청", "can 능력", "can 가능", "can 허가", "can 금지", "can 요청"] },
+            { no: 3, title: "may, will", hint: "허가·추측 · 미래·요청", yt: "",
+              keywords: ["조동사", "may", "will", "may not", "won't", "will not", "허가", "추측", "미래", "요청", "may 허가", "may 추측", "will 미래", "will 요청"] },
+            { no: 4, title: "must, have to, should", hint: "의무 · 조언", yt: "",
+              keywords: ["조동사", "must", "have to", "should", "mustn't", "don't have to", "의무", "조언", "must 의무", "have to 의무", "should 조언"] }
           ]
         },
         {
           no: 5, title: "명사와 관사", status: "ready",
           units: [
-            { no: 1, title: "셀 수 있는 명사", hint: "규칙·불규칙 복수형", yt: "" },
-            { no: 2, title: "셀 수 없는 명사", hint: "종류 · 수량 표현", yt: "" },
-            { no: 3, title: "There + be동사", hint: "부정문과 의문문", yt: "" },
-            { no: 4, title: "a/an, the", hint: "쓰지 않는 경우", yt: "" }
+            { no: 1, title: "셀 수 있는 명사", hint: "규칙·불규칙 복수형", yt: "",
+              keywords: ["명사", "관사", "셀 수 있는 명사", "셀수있는명사", "가산명사", "가산 명사", "복수형", "복수", "단수", "규칙 복수형", "불규칙 복수형", "규칙", "불규칙"] },
+            { no: 2, title: "셀 수 없는 명사", hint: "종류 · 수량 표현", yt: "",
+              keywords: ["명사", "관사", "셀 수 없는 명사", "셀수없는명사", "불가산명사", "불가산 명사", "종류", "수량 표현", "수량", "표현"] },
+            { no: 3, title: "There + be동사", hint: "부정문과 의문문", yt: "",
+              keywords: ["There + be동사", "there + be동사", "there is", "there are", "there be", "there", "be동사", "부정문", "의문문"] },
+            { no: 4, title: "a/an, the", hint: "쓰지 않는 경우", yt: "",
+              keywords: ["관사", "a/an", "a/an, the", "a an the", "a", "an", "the", "부정관사", "정관사", "쓰지 않는 경우", "관사 쓰지 않는 경우"] }
           ]
         },
         {
           no: 6, title: "대명사", status: "making",
           units: [
-            { no: 1, title: "인칭대명사", hint: "I · my · me · mine", yt: "" },
-            { no: 2, title: "지시대명사와 비인칭 주어 it", hint: "this · that · it", yt: "" },
-            { no: 3, title: "재귀대명사", hint: "-self / -selves", yt: "" },
-            { no: 4, title: "some, any", hint: "-one · -body · -thing", yt: "" },
-            { no: 5, title: "each, every, all", hint: "each · every · all", yt: "" }
+            { no: 1, title: "인칭대명사", hint: "I · my · me · mine", yt: "",
+              keywords: ["대명사", "인칭대명사", "인칭 대명사", "I", "my", "me", "mine", "주격", "소유격", "목적격", "소유대명사", "인칭"] },
+            { no: 2, title: "지시대명사와 비인칭 주어 it", hint: "this · that · it", yt: "",
+              keywords: ["대명사", "지시대명사", "지시 대명사", "비인칭 주어", "비인칭 주어 it", "비인칭", "it", "this", "that", "지시"] },
+            { no: 3, title: "재귀대명사", hint: "-self / -selves", yt: "",
+              keywords: ["대명사", "재귀대명사", "재귀 대명사", "-self", "-selves", "self", "selves", "재귀"] },
+            { no: 4, title: "some, any", hint: "-one · -body · -thing", yt: "",
+              keywords: ["대명사", "some", "any", "-one", "-body", "-thing", "some, any", "someone", "anyone", "something", "anything", "somebody", "anybody"] },
+            { no: 5, title: "each, every, all", hint: "each · every · all", yt: "",
+              keywords: ["대명사", "each", "every", "all", "each, every, all"] }
           ]
         },
         {
           no: 7, title: "문장의 종류", status: "making",
           units: [
-            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "" },
-            { no: 2, title: "의문사 의문문 I", hint: "who · whose · what · which", yt: "" },
-            { no: 3, title: "의문사 의문문 II", hint: "when · where · why · how", yt: "" },
-            { no: 4, title: "부가의문문, 부정의문문", hint: "부가의문문 · 부정의문문", yt: "" }
+            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "",
+              keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
+            { no: 2, title: "의문사 의문문 I", hint: "who · whose · what · which", yt: "",
+              keywords: ["문장의 종류", "의문사 의문문", "의문사", "의문사 의문문 I", "who", "whose", "what", "which"] },
+            { no: 3, title: "의문사 의문문 II", hint: "when · where · why · how", yt: "",
+              keywords: ["문장의 종류", "의문사 의문문", "의문사", "의문사 의문문 II", "when", "where", "why", "how"] },
+            { no: 4, title: "부가의문문, 부정의문문", hint: "부가의문문 · 부정의문문", yt: "",
+              keywords: ["문장의 종류", "부가의문문", "부정의문문", "부가 의문문", "부정 의문문", "부가", "부정", "의문문"] }
           ]
         },
         {
           no: 8, title: "문장의 형식", status: "making",
           units: [
-            { no: 1, title: "SV / SVC", hint: "1형식 · 2형식", yt: "" },
-            { no: 2, title: "SVO / SVOO", hint: "3형식 · 4형식", yt: "" },
-            { no: 3, title: "SVOO → SVO / SVOC", hint: "4형식 → 3형식 · 5형식", yt: "" }
+            { no: 1, title: "SV / SVC", hint: "1형식 · 2형식", yt: "",
+              keywords: ["문장의 형식", "SV", "SVC", "SV / SVC", "1형식", "2형식", "감각동사", "be동사", "주어", "동사", "보어"] },
+            { no: 2, title: "SVO / SVOO", hint: "3형식 · 4형식", yt: "",
+              keywords: ["문장의 형식", "SVO", "SVOO", "SVO / SVOO", "3형식", "4형식", "수여동사", "수여 동사", "간접목적어", "직접목적어", "목적어"] },
+            { no: 3, title: "SVOO → SVO / SVOC", hint: "4형식 → 3형식 · 5형식", yt: "",
+              keywords: ["문장의 형식", "SVOO", "SVO", "SVOC", "SVOO → SVO / SVOC", "4형식", "3형식", "5형식", "수여동사", "수여 동사", "목적격보어", "목적격 보어", "보어", "형식 전환", "4형식 → 3형식"] }
           ]
         },
         {
           no: 9, title: "to부정사", status: "making",
           units: [
-            { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어", yt: "" },
-            { no: 2, title: "to부정사의 명사적 쓰임 II", hint: "목적어 · 의문사+to부정사", yt: "" },
-            { no: 3, title: "to부정사의 형용사적, 부사적 쓰임", hint: "형용사적 · 부사적 쓰임", yt: "" }
+            { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어", yt: "",
+              keywords: ["to부정사", "to 부정사", "명사적 쓰임", "명사적", "명사적 용법", "주어", "보어", "to부정사의 명사적 쓰임"] },
+            { no: 2, title: "to부정사의 명사적 쓰임 II", hint: "목적어 · 의문사+to부정사", yt: "",
+              keywords: ["to부정사", "to 부정사", "명사적 쓰임", "명사적", "명사적 용법", "목적어", "의문사+to부정사", "의문사 to부정사", "의문사 to 부정사", "의문사", "to부정사의 명사적 쓰임"] },
+            { no: 3, title: "to부정사의 형용사적, 부사적 쓰임", hint: "형용사적 · 부사적 쓰임", yt: "",
+              keywords: ["to부정사", "to 부정사", "형용사적 쓰임", "형용사적", "형용사적 용법", "부사적 쓰임", "부사적", "부사적 용법", "to부정사의 형용사적 쓰임", "to부정사의 부사적 쓰임"] }
           ]
         },
         {
           no: 10, title: "동명사", status: "making",
           units: [
-            { no: 1, title: "동명사의 형태와 역할", hint: "주어 · 보어 · 목적어", yt: "" },
-            { no: 2, title: "동명사를 목적으로 쓰는 동사", hint: "둘 다 쓰는 동사 포함", yt: "" },
-            { no: 3, title: "주의해야 할 동명사", hint: "자주 쓰는 표현 · 동명사 vs 진행형", yt: "" }
+            { no: 1, title: "동명사의 형태와 역할", hint: "주어 · 보어 · 목적어", yt: "",
+              keywords: ["동명사", "형태", "역할", "주어", "보어", "목적어", "동명사의 형태와 역할", "동명사의 형태", "동명사의 역할"] },
+            { no: 2, title: "동명사를 목적으로 쓰는 동사", hint: "둘 다 쓰는 동사 포함", yt: "",
+              keywords: ["동명사", "목적으로 쓰는 동사", "목적어로 쓰는 동사", "동명사를 목적으로 쓰는 동사", "둘 다 쓰는 동사", "둘 다", "동명사 목적어"] },
+            { no: 3, title: "주의해야 할 동명사", hint: "자주 쓰는 표현 · 동명사 vs 진행형", yt: "",
+              keywords: ["동명사", "주의해야 할 동명사", "자주 쓰는 표현", "동명사 vs 진행형", "동명사와 진행형", "진행형", "표현"] }
           ]
         },
         {
           no: 11, title: "형용사", status: "making",
           units: [
-            { no: 1, title: "형용사의 역할", hint: "명사 수식 · 보충 설명", yt: "" },
-            { no: 2, title: "수와 순서를 나타내는 형용사", hint: "기수/서수 · 시각/연도/날짜", yt: "" },
-            { no: 3, title: "감정을 나타내는 형용사", hint: "-ing vs -ed", yt: "" },
-            { no: 4, title: "수량을 나타내는 형용사", hint: "many · much · a lot of · (a) few · (a) little", yt: "" }
+            { no: 1, title: "형용사의 역할", hint: "명사 수식 · 보충 설명", yt: "",
+              keywords: ["형용사", "역할", "명사 수식", "명사수식", "수식", "보충 설명", "보충설명", "형용사의 역할"] },
+            { no: 2, title: "수와 순서를 나타내는 형용사", hint: "기수/서수 · 시각/연도/날짜", yt: "",
+              keywords: ["형용사", "수와 순서", "순서", "수사", "기수", "서수", "시각", "연도", "날짜", "수와 순서를 나타내는 형용사"] },
+            { no: 3, title: "감정을 나타내는 형용사", hint: "-ing vs -ed", yt: "",
+              keywords: ["형용사", "감정", "감정을 나타내는 형용사", "-ing", "-ed", "-ing vs -ed"] },
+            { no: 4, title: "수량을 나타내는 형용사", hint: "many · much · a lot of · (a) few · (a) little", yt: "",
+              keywords: ["형용사", "수량", "수량을 나타내는 형용사", "many", "much", "a lot of", "(a) few", "(a) little", "few", "little", "a few", "a little"] }
           ]
         },
         {
           no: 12, title: "부사", status: "making",
           units: [
-            { no: 1, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "" },
-            { no: 2, title: "형용사 vs 부사", hint: "형태가 같은 부사", yt: "" },
-            { no: 3, title: "빈도부사", hint: "종류 · 위치", yt: "" }
+            { no: 1, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "",
+              keywords: ["부사", "쓰임", "역할", "형태", "부사의 쓰임", "부사의 역할", "부사의 형태"] },
+            { no: 2, title: "형용사 vs 부사", hint: "형태가 같은 부사", yt: "",
+              keywords: ["부사", "형용사", "형용사 vs 부사", "형태가 같은 부사", "같은 형태", "부사와 형용사"] },
+            { no: 3, title: "빈도부사", hint: "종류 · 위치", yt: "",
+              keywords: ["부사", "빈도부사", "빈도 부사", "빈도", "종류", "위치", "빈도부사의 종류", "빈도부사의 위치"] }
           ]
         },
         {
           no: 13, title: "비교 구문", status: "making",
           units: [
-            { no: 1, title: "비교급과 최상급의 형태", hint: "규칙·불규칙 변화", yt: "" },
-            { no: 2, title: "원급, 비교급, 최상급의 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "" }
+            { no: 1, title: "비교급과 최상급의 형태", hint: "규칙·불규칙 변화", yt: "",
+              keywords: ["비교 구문", "비교", "비교급", "최상급", "비교급과 최상급", "비교급과 최상급의 형태", "규칙 변화", "불규칙 변화", "규칙", "불규칙", "형태"] },
+            { no: 2, title: "원급, 비교급, 최상급의 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "",
+              keywords: ["비교 구문", "원급", "비교급", "최상급", "원급, 비교급, 최상급", "as+원급+as", "비교급+than", "the+최상급+in/of", "as ~ as", "than", "비교급 than", "원급 비교", "최상급 표현"] }
           ]
         },
         {
           no: 14, title: "전치사", status: "making",
           units: [
-            { no: 1, title: "장소를 나타내는 전치사", hint: "at · on · in", yt: "" },
-            { no: 2, title: "위치나 방향을 나타내는 전치사", hint: "위치 · 방향", yt: "" },
-            { no: 3, title: "시간을 나타내는 전치사", hint: "at · on · in · 기타", yt: "" },
-            { no: 4, title: "여러 가지 전치사", hint: "다양한 뜻 · 표현", yt: "" }
+            { no: 1, title: "장소를 나타내는 전치사", hint: "at · on · in", yt: "",
+              keywords: ["전치사", "장소", "장소를 나타내는 전치사", "at", "on", "in", "at, on, in"] },
+            { no: 2, title: "위치나 방향을 나타내는 전치사", hint: "위치 · 방향", yt: "",
+              keywords: ["전치사", "위치", "방향", "위치나 방향", "위치를 나타내는 전치사", "방향을 나타내는 전치사", "위치나 방향을 나타내는 전치사"] },
+            { no: 3, title: "시간을 나타내는 전치사", hint: "at · on · in · 기타", yt: "",
+              keywords: ["전치사", "시간", "시간을 나타내는 전치사", "at", "on", "in", "기타", "at, on, in"] },
+            { no: 4, title: "여러 가지 전치사", hint: "다양한 뜻 · 표현", yt: "",
+              keywords: ["전치사", "여러 가지 전치사", "여러가지 전치사", "다양한 뜻", "뜻", "표현", "다양한 표현"] }
           ]
         },
         {
           no: 15, title: "접속사", status: "making",
           units: [
-            { no: 1, title: "and, but, or", hint: "명령문 + and/or", yt: "" },
-            { no: 2, title: "when, before, after, while", hint: "when · before · after · while", yt: "" },
-            { no: 3, title: "because, if, that", hint: "이유 · 조건 · 명사절", yt: "" }
+            { no: 1, title: "and, but, or", hint: "명령문 + and/or", yt: "",
+              keywords: ["접속사", "등위접속사", "등위 접속사", "and", "but", "or", "and, but, or", "명령문+and/or", "명령문 and or", "명령문"] },
+            { no: 2, title: "when, before, after, while", hint: "when · before · after · while", yt: "",
+              keywords: ["접속사", "종속접속사", "종속 접속사", "when", "before", "after", "while", "시간", "시간 접속사", "종속접속사 I"] },
+            { no: 3, title: "because, if, that", hint: "이유 · 조건 · 명사절", yt: "",
+              keywords: ["접속사", "종속접속사", "종속 접속사", "because", "if", "that", "although", "because of", "이유", "조건", "명사절", "명사절 접속사", "if 접속사", "조건 접속사", "이유 접속사", "종속접속사 II"] }
           ]
         }
       ]
