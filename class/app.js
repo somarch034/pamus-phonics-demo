@@ -125,7 +125,7 @@
 
   /* ── 드롭다운 ──────────────────────────────────────────────── */
   function levelLabel(lv) {
-    return lv.ready ? lv.name + ' · ' + lv.total + '유닛' : lv.name + ' · 준비 중';
+    return lv.ready ? lv.name : lv.name + ' · 준비 중';
   }
   function renderLevelSel() {
     levelSel.innerHTML = LEVELS.map(function (lv) {
@@ -140,7 +140,7 @@
      · 레벨 드롭다운(levelSel)·soonBack 에서 바꿔도 heroTitle 이 함께 바뀜 (applyLevel) */
   var heroOpen = false;
   function heroMenuMeta(lv) {
-    return lv.ready ? lv.total + '유닛' : '준비 중 · ' + lv.total + '유닛';
+    return lv.ready ? '' : '준비 중';
   }
   function renderHeroMenu() {
     if (!heroMenu) return;
