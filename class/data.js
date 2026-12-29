@@ -26,74 +26,74 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 1, title: "be동사", status: "ready",
           units: [
-            { no: 1, title: "be동사의 현재형", hint: "am · are · is", yt: "",
+            { no: 1, title: "be동사의 현재형", hint: "am · are · is", yt: "NvxXTgI0aHQ",
               keywords: ["be동사", "be 동사", "be", "현재형", "현재", "am", "are", "is", "I am", "you are", "he is", "she is", "it is", "we are", "they are", "축약형", "be동사 현재형"] },
-            { no: 2, title: "be동사의 과거형", hint: "was · were", yt: "",
+            { no: 2, title: "be동사의 과거형", hint: "was · were", yt: "4Czy7RS9U_E",
               keywords: ["be동사", "be 동사", "be", "과거형", "과거", "was", "were", "I was", "you were", "he was", "she was", "it was", "we were", "they were", "be동사 과거형"] },
-            { no: 3, title: "be동사의 부정문과 의문문", hint: "be동사 부정문 · 의문문", yt: "",
+            { no: 3, title: "be동사의 부정문과 의문문", hint: "be동사 부정문 · 의문문", yt: "5KArhsyPSw0",
               keywords: ["be동사", "be 동사", "be", "부정문", "의문문", "부정", "의문", "be동사 부정문", "be동사 의문문", "isn't", "aren't", "wasn't", "weren't", "am not", "not", "대답"] }
           ]
         },
         {
           no: 2, title: "일반동사", status: "ready",
           units: [
-            { no: 1, title: "일반동사의 현재형", hint: "-s · -es", yt: "",
+            { no: 1, title: "일반동사의 현재형", hint: "-s · -es", yt: "7rzdN3ueows",
               keywords: ["일반동사", "현재형", "현재", "-s", "-es", "3인칭 단수", "삼인칭 단수", "3인칭단수", "일반동사 현재형", "동사원형"] },
-            { no: 2, title: "일반동사의 과거형: 규칙 변화", hint: "규칙 변화 · -ed", yt: "",
+            { no: 2, title: "일반동사의 과거형: 규칙 변화", hint: "규칙 변화 · -ed", yt: "cJ_eH_ahUn8",
               keywords: ["일반동사", "과거형", "과거", "규칙 변화", "규칙변화", "규칙", "-ed", "일반동사 과거형", "과거형 규칙 변화", "규칙 동사"] },
             { no: 3, title: "일반동사의 과거형: 불규칙 변화", hint: "불규칙 변화", yt: "",
               keywords: ["일반동사", "과거형", "과거", "불규칙 변화", "불규칙변화", "불규칙", "불규칙 동사", "불규칙동사", "일반동사 과거형", "과거형 불규칙 변화"] },
             { no: 4, title: "일반동사의 부정문", hint: "don't · doesn't", yt: "",
               keywords: ["일반동사", "부정문", "부정", "don't", "do not", "doesn't", "does not", "일반동사 부정문"] },
-            { no: 5, title: "일반동사의 의문문", hint: "Do · Does", yt: "",
+            { no: 5, title: "일반동사의 의문문", hint: "Do · Does", yt: "UmpzMgGFN_c",
               keywords: ["일반동사", "의문문", "의문", "do", "does", "일반동사 의문문", "대답"] }
           ]
         },
         {
           no: 3, title: "시제", status: "ready",
           units: [
-            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "",
+            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "fV1edo-Kfx8",
               keywords: ["시제", "현재시제", "과거시제", "현재 시제", "과거 시제", "현재", "과거"] },
-            { no: 2, title: "미래시제", hint: "will · be going to", yt: "",
+            { no: 2, title: "미래시제", hint: "will · be going to", yt: "NqfPFO1ECeY",
               keywords: ["시제", "미래시제", "미래 시제", "미래", "will", "be going to", "going to", "won't", "will not", "부정문", "의문문", "부정문과 의문문", "미래시제 부정문", "미래시제 의문문"] },
-            { no: 3, title: "현재진행형과 과거진행형", hint: "동사의 -ing형", yt: "",
+            { no: 3, title: "현재진행형과 과거진행형", hint: "동사의 -ing형", yt: "FqzXIdXKMmU",
               keywords: ["시제", "진행형", "현재진행형", "과거진행형", "현재 진행형", "과거 진행형", "진행", "-ing", "동사의 -ing형", "-ing형", "be + -ing"] },
-            { no: 4, title: "진행형의 부정문과 의문문", hint: "be + -ing", yt: "",
+            { no: 4, title: "진행형의 부정문과 의문문", hint: "be + -ing", yt: "erQ0JV5oYo8",
               keywords: ["시제", "진행형", "현재진행형", "과거진행형", "부정문", "의문문", "진행형 부정문", "진행형 의문문", "be + -ing", "-ing"] }
           ]
         },
         {
           no: 4, title: "조동사", status: "ready",
           units: [
-            { no: 1, title: "조동사의 기본 형태", hint: "쓰임 · 부정문과 의문문", yt: "",
+            { no: 1, title: "조동사의 기본 형태", hint: "쓰임 · 부정문과 의문문", yt: "NvzxdCVXYx4",
               keywords: ["조동사", "기본 형태", "기본형", "쓰임", "부정문", "의문문", "조동사 부정문", "조동사 의문문", "조동사 기본 형태", "동사원형"] },
-            { no: 2, title: "can", hint: "능력·가능 · 허가·금지·요청", yt: "",
+            { no: 2, title: "can", hint: "능력·가능 · 허가·금지·요청", yt: "BsiFLhDzlv8",
               keywords: ["조동사", "can", "can't", "cannot", "능력", "가능", "허가", "금지", "요청", "can 능력", "can 가능", "can 허가", "can 금지", "can 요청"] },
-            { no: 3, title: "may, will", hint: "허가·추측 · 미래·요청", yt: "",
+            { no: 3, title: "may, will", hint: "허가·추측 · 미래·요청", yt: "eTg0EeoaNt4",
               keywords: ["조동사", "may", "will", "may not", "won't", "will not", "허가", "추측", "미래", "요청", "may 허가", "may 추측", "will 미래", "will 요청"] },
-            { no: 4, title: "must, have to, should", hint: "의무 · 조언", yt: "",
+            { no: 4, title: "must, have to, should", hint: "의무 · 조언", yt: "lUWEkFfRUjU",
               keywords: ["조동사", "must", "have to", "should", "mustn't", "don't have to", "의무", "조언", "must 의무", "have to 의무", "should 조언"] }
           ]
         },
         {
           no: 5, title: "명사와 관사", status: "ready",
           units: [
-            { no: 1, title: "셀 수 있는 명사", hint: "규칙·불규칙 복수형", yt: "",
+            { no: 1, title: "셀 수 있는 명사", hint: "규칙·불규칙 복수형", yt: "D21uO8B5pjw",
               keywords: ["명사", "관사", "셀 수 있는 명사", "셀수있는명사", "가산명사", "가산 명사", "복수형", "복수", "단수", "규칙 복수형", "불규칙 복수형", "규칙", "불규칙"] },
-            { no: 2, title: "셀 수 없는 명사", hint: "종류 · 수량 표현", yt: "",
+            { no: 2, title: "셀 수 없는 명사", hint: "종류 · 수량 표현", yt: "K597UjnJzeU",
               keywords: ["명사", "관사", "셀 수 없는 명사", "셀수없는명사", "불가산명사", "불가산 명사", "종류", "수량 표현", "수량", "표현"] },
-            { no: 3, title: "There + be동사", hint: "부정문과 의문문", yt: "",
+            { no: 3, title: "There + be동사", hint: "부정문과 의문문", yt: "IexK768Lcik",
               keywords: ["There + be동사", "there + be동사", "there is", "there are", "there be", "there", "be동사", "부정문", "의문문"] },
-            { no: 4, title: "a/an, the", hint: "쓰지 않는 경우", yt: "",
+            { no: 4, title: "a/an, the", hint: "쓰지 않는 경우", yt: "hc6ZOza3b4c",
               keywords: ["관사", "a/an", "a/an, the", "a an the", "a", "an", "the", "부정관사", "정관사", "쓰지 않는 경우", "관사 쓰지 않는 경우"] }
           ]
         },
         {
           no: 6, title: "대명사", status: "making",
           units: [
-            { no: 1, title: "인칭대명사", hint: "I · my · me · mine", yt: "",
+            { no: 1, title: "인칭대명사", hint: "I · my · me · mine", yt: "-NfXwihtdrk",
               keywords: ["대명사", "인칭대명사", "인칭 대명사", "I", "my", "me", "mine", "주격", "소유격", "목적격", "소유대명사", "인칭"] },
-            { no: 2, title: "지시대명사와 비인칭 주어 it", hint: "this · that · it", yt: "",
+            { no: 2, title: "지시대명사와 비인칭 주어 it", hint: "this · that · it", yt: "IH0QWksm6Dc",
               keywords: ["대명사", "지시대명사", "지시 대명사", "비인칭 주어", "비인칭 주어 it", "비인칭", "it", "this", "that", "지시"] },
             { no: 3, title: "재귀대명사", hint: "-self / -selves", yt: "",
               keywords: ["대명사", "재귀대명사", "재귀 대명사", "-self", "-selves", "self", "selves", "재귀"] },
