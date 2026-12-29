@@ -11,7 +11,7 @@
 <title>채움 랩 · 채움 Grammar Level 1</title>
 <meta name="description" content="채움 랩 — 채움 Grammar Level 1 수업 영상 54 UNIT">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -65,7 +65,12 @@
     </div>
     <div class="hero-copy">
       <p class="hero-kicker">채움 랩 수업 영상</p>
-      <h2 class="hero-title" id="heroTitle">채움 Grammar Level 1</h2>
+      <h2 class="hero-title">
+        <button class="hero-pick" id="heroPick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="heroMenu">
+          <span class="hero-pick-text" id="heroTitle">채움 Grammar Level 1</span>
+          <svg class="hero-pick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.2 6 6 6-6"/></svg>
+        </button>
+      </h2>
       <p class="hero-desc" id="heroDesc">유닛을 누르면 수업 영상이 열려요.<br>문법 파트를 골라 차례대로 보세요.</p>
     </div>
   </section>
@@ -110,6 +115,9 @@
   <footer class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
 </div>
 
+<!-- ════════ 히어로 레벨 드롭다운 메뉴 (hero 안 overflow 밖에 두어 잘림 방지) ════════ -->
+<div class="hero-menu" id="heroMenu" role="listbox" aria-label="채움 Grammar 레벨 선택" hidden></div>
+
 <noscript>
   <p style="text-align:center;padding:20px;font-weight:700;color:#263B8C">채움 랩을 보려면 브라우저의 JavaScript를 켜 주세요.</p>
 </noscript>
@@ -142,6 +150,6 @@
 </div>
 
 <script src="data.js?v=8"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

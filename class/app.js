@@ -1,5 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — app.js  (v4 · 목차 전체 키워드 검색)
+   채움 랩 (Chaeum Lab) — app.js  (v5 · 히어로 레벨 드롭다운 + 목차 전체 키워드 검색)
+   · 히어로 큰 제목 = 레벨 드롭다운 (Level 1 · 2 · 3) — 아래 레벨 드롭다운과 양방향 동기화
    · 레벨 드롭다운 (Level 1 ~ 3, LEVELS 배열 기반)
    · 문법 파트 드롭다운 (챕터 번호 없이 파트명만)
    · 검색 · 플레이어 모달(이전/다음 유닛)
@@ -67,6 +68,30 @@
       total: units.length, ready: units.length > 0
     };
   });
+
+  /* ── 다음 레벨(준비 중) 자리표시자 ─────────────────────────────
+     data.js 에 아직 목차가 없는 레벨은 계획(총 유닛 수)만 채워,
+     히어로·레벨 드롭다운에서 Level 1·2·3 을 고를 수 있게 합니다.
+     (data.js 에 해당 레벨 chapters 가 채워지면 그 레벨이 그대로 우선합니다.) */
+  var LEVEL_PLAN = [
+    { level: 2, name: 'Level 2', series: '채움 Grammar Level 2', total: 63 },
+    { level: 3, name: 'Level 3', series: '채움 Grammar Level 3', total: 65 }
+  ];
+  LEVEL_PLAN.forEach(function (plan) {
+    var lv = null;
+    LEVELS.forEach(function (x) { if (x.level === plan.level) lv = x; });
+    if (!lv) {
+      LEVELS.push({
+        level: plan.level, name: plan.name, series: plan.series,
+        chapters: [], chByNo: {}, byKey: {}, units: [],
+        total: plan.total, ready: false
+      });
+    } else if (!lv.ready) {
+      if (!lv.total) lv.total = plan.total;
+      if (!lv.series) lv.series = plan.series;
+    }
+  });
+  LEVELS.sort(function (a, b) { return a.level - b.level; });
   if (!LEVELS.length) return;
 
   var LEVEL_BY_NO = {};
@@ -88,8 +113,9 @@
   function $(id) { return document.getElementById(id); }
   var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var levelSel = $('levelSel'), partSel = $('partSel');
-  var soonEl = $('soon'), soonTitle = $('soonTitle'), soonBack = $('soonBack');
+  var soonEl = $('soon'), soonTitle = $('soonTitle'), soonSub = $('soonSub'), soonBack = $('soonBack');
   var heroTitle = $('heroTitle'), heroDesc = $('heroDesc');
+  var heroPick = $('heroPick'), heroMenu = $('heroMenu');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
@@ -98,12 +124,74 @@
   var HERO_DESC_SOON = '수업 영상이 곧 올라와요.<br>조금만 기다려 주세요 ☁️';
 
   /* ── 드롭다운 ──────────────────────────────────────────────── */
+  function levelLabel(lv) {
+    return lv.ready ? lv.name + ' · ' + lv.total + '유닛' : lv.name + ' · 준비 중';
+  }
   function renderLevelSel() {
     levelSel.innerHTML = LEVELS.map(function (lv) {
-      var tail = lv.ready ? ' · ' + lv.total + '유닛' : ' · 준비 중';
-      return '<option value="' + lv.level + '">' + esc(lv.name + tail) + '</option>';
+      return '<option value="' + lv.level + '">' + esc(levelLabel(lv)) + '</option>';
     }).join('');
     levelSel.value = String(curLevel);
+  }
+
+  /* ── 히어로 제목 = 레벨 드롭다운 메뉴 ───────────────────────────
+     · #heroPick(제목 + ▾) 클릭 → #heroMenu(body 바로 아래, position:fixed)
+     · 레벨을 고르면 setLevel() → 아래 레벨 드롭다운(levelSel)도 같이 바뀜
+     · 레벨 드롭다운(levelSel)·soonBack 에서 바꿔도 heroTitle 이 함께 바뀜 (applyLevel) */
+  var heroOpen = false;
+  function heroMenuMeta(lv) {
+    return lv.ready ? lv.total + '유닛' : '준비 중 · ' + lv.total + '유닛';
+  }
+  function renderHeroMenu() {
+    if (!heroMenu) return;
+    heroMenu.innerHTML = LEVELS.map(function (lv) {
+      var on = lv.level === curLevel;
+      return '<button class="hero-opt' + (on ? ' is-on' : '') + '" type="button" role="option" data-level="' + lv.level + '" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        '<span class="hero-opt-name">' + esc(lv.series) + '</span>' +
+        '<span class="hero-opt-meta' + (lv.ready ? '' : ' is-soon') + '">' + esc(heroMenuMeta(lv)) + '</span>' +
+        '<svg class="hero-opt-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
+      '</button>';
+    }).join('');
+  }
+  function heroOptions() {
+    return heroMenu ? Array.prototype.slice.call(heroMenu.querySelectorAll('.hero-opt')) : [];
+  }
+  function placeHeroMenu() {
+    if (!heroOpen || !heroMenu || !heroPick) return;
+    var r = heroPick.getBoundingClientRect();
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    heroMenu.style.minWidth = Math.max(320, Math.round(r.width)) + 'px';   // 데스크톱은 제목 너비에 맞춤
+    var mw = heroMenu.offsetWidth, mh = heroMenu.offsetHeight;
+    var left = Math.max(12, Math.min(r.left, vw - 12 - mw));
+    var top = r.bottom + 8;
+    if (top + mh > vh - 12) top = Math.max(12, r.top - 8 - mh);   // 아래 자리가 없으면 위로 펼침
+    heroMenu.style.left = Math.round(left) + 'px';
+    heroMenu.style.top = Math.round(top) + 'px';
+  }
+  function openHeroMenu(focusOpt) {
+    if (!heroMenu || !heroPick) return;
+    renderHeroMenu();
+    heroMenu.hidden = false;
+    heroOpen = true;
+    heroPick.setAttribute('aria-expanded', 'true');
+    placeHeroMenu();
+    if (focusOpt) {
+      var cur = heroMenu.querySelector('.hero-opt.is-on') || heroOptions()[0];
+      if (cur) { try { cur.focus({ preventScroll: true }); } catch (e) { cur.focus(); } }
+    }
+  }
+  function closeHeroMenu(refocus) {
+    if (!heroOpen || !heroMenu) return;
+    heroOpen = false;
+    heroMenu.hidden = true;
+    heroPick.setAttribute('aria-expanded', 'false');
+    if (refocus) { try { heroPick.focus({ preventScroll: true }); } catch (e) { heroPick.focus(); } }
+  }
+  function pickHeroLevel(n) {
+    closeHeroMenu(true);
+    if (!LEVEL_BY_NO[n] || n === curLevel) return;
+    setLevel(n, { scrollTop: true });
   }
 
   function renderParts() {
@@ -135,6 +223,7 @@
       emptyEl.hidden = true;
       resultNote.hidden = true;
       soonTitle.innerHTML = esc(cur.series) + ' 준비 중이에요! <span class="nowrap">곧 올라와요 ☁️</span>';
+      soonSub.textContent = (cur.total ? '총 ' + cur.total + '유닛 ' : '') + '수업 영상이 올라오면 이 화면에서 바로 볼 수 있어요.';
       soonEl.hidden = false;
       renderParts();
       return;
@@ -148,6 +237,7 @@
   function setLevel(levelNo, opts) {
     opts = opts || {};
     if (!LEVEL_BY_NO[levelNo]) return;
+    if (heroOpen) closeHeroMenu(false);
     curLevel = levelNo;
     filter = 0;
     if (!opts.keepSearch) {
@@ -357,6 +447,44 @@
   levelSel.addEventListener('change', function () {
     setLevel(Number(levelSel.value) || LEVELS[0].level, { scrollTop: true });
   });
+
+  if (heroPick && heroMenu) {
+    heroPick.addEventListener('click', function (e) {
+      if (heroOpen) { closeHeroMenu(false); return; }
+      openHeroMenu(e.detail === 0);   // 키보드(Enter·Space)로 열면 현재 레벨에 포커스
+    });
+    heroPick.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!heroOpen) openHeroMenu(true); }
+      else if (e.key === 'Escape' && heroOpen) { e.preventDefault(); closeHeroMenu(false); }
+    });
+    heroMenu.addEventListener('click', function (e) {
+      var opt = e.target.closest ? e.target.closest('.hero-opt') : null;
+      if (opt) pickHeroLevel(Number(opt.getAttribute('data-level')));
+    });
+    heroMenu.addEventListener('keydown', function (e) {
+      var opts = heroOptions();
+      if (!opts.length) return;
+      var i = opts.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHeroMenu(true); }
+      else if (e.key === 'Tab') { closeHeroMenu(false); }
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!heroOpen) return;
+      if (heroMenu.contains(e.target) || heroPick.contains(e.target)) return;
+      closeHeroMenu(false);
+    });
+    document.addEventListener('focusin', function (e) {
+      if (!heroOpen) return;
+      if (heroMenu.contains(e.target) || heroPick.contains(e.target)) return;
+      closeHeroMenu(false);
+    });
+    window.addEventListener('resize', placeHeroMenu);
+    window.addEventListener('scroll', function () { if (heroOpen) placeHeroMenu(); }, { passive: true });
+  }
 
   partSel.addEventListener('change', function () {
     filter = Number(partSel.value) || 0;
