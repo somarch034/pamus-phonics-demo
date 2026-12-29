@@ -216,7 +216,7 @@
     renderLevelSel();
     heroTitle.textContent = cur.series;
     heroDesc.innerHTML = cur.ready ? HERO_DESC_READY : HERO_DESC_SOON;
-    document.title = '채움 랩 · ' + cur.series;
+    document.title = '채움 teacher · ' + cur.series;
 
     if (!cur.ready) {
       listEl.hidden = true;
