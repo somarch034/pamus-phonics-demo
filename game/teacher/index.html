@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8CC85C">
+<title>⚙ 선생님 설정 · 채움 게임관 1호 파닉스 주사위 레이스</title>
+<meta name="description" content="채움 게임관 1호 선생님 설정 — 사운드닥터 SD 1~6 교재와 유닛을 고르고, QR 코드로 학생들을 바로 게임에 초대하세요!">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="../game.css?v=1">
+<style>
+  .t-page { max-width: 1020px; margin: 0 auto; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .t-head { text-align: center; }
+  .t-head .top-links { margin-bottom: 6px; }
+  .t-title {
+    margin: 0 0 4px; font-family: var(--f-ko); font-weight: 400;
+    font-size: clamp(26px, 6.8vw, 40px); color: #FF6B45;
+    -webkit-text-stroke: 1.3px var(--ink); paint-order: stroke fill;
+    text-shadow: 2px 2px 0 var(--ink), 4px 4px 0 rgba(59,42,32,.2);
+  }
+  .t-sub { margin: 0 0 10px; font-size: 15px; color: var(--ink-soft); }
+  .t-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .t-grid > * { min-width: 0; }
+  .t-col-set, .t-col-qr { min-width: 0; }
+  .t-panel {
+    background: var(--paper); border: 4px solid var(--ink); border-radius: 14px;
+    box-shadow: 0 6px 0 var(--sand), inset 0 0 0 4px var(--cream);
+    padding: 12px 12px 14px;
+  }
+  .t-panel h2 {
+    margin: 0 0 8px; font-family: var(--f-ko); font-weight: 400; font-size: 20px; color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .t-panel h2 .n {
+    display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center;
+    background: var(--gold); border: 3px solid var(--ink); border-radius: 8px; font-family: var(--f-en); font-size: 15px;
+  }
+  .t-field { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .t-field > span { font-size: 13px; color: var(--ink-soft); padding-left: 2px; }
+  .t-select, .t-textarea {
+    width: 100%; min-width: 0; max-width: 100%; font-family: var(--f-ko); font-size: 18px; color: var(--ink);
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 10px;
+    padding: 9px 10px; min-height: 48px; box-shadow: 0 4px 0 var(--sand); outline: none;
+  }
+  .t-textarea { min-height: 78px; resize: vertical; line-height: 1.35; }
+  .t-select:focus, .t-textarea:focus { border-color: #E5484D; }
+  .t-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .unit-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+  .u-chip {
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px; min-height: 44px;
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 9px;
+    font-size: 14.5px; line-height: 1.1; cursor: pointer; box-shadow: 0 3px 0 var(--sand); text-align: left;
+  }
+  .u-chip .box {
+    flex: 0 0 20px; width: 20px; height: 20px; border: 3px solid var(--ink); border-radius: 5px;
+    background: #fff; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff; line-height: 1;
+  }
+  .u-chip.on { background: var(--gold-2); }
+  .u-chip.on .box { background: var(--green); }
+  .u-chip small { display: block; font-size: 11.5px; color: var(--ink-soft); }
+  .len-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .len-btn {
+    font-family: var(--f-ko); border: 3px solid var(--ink); border-radius: 10px; background: var(--cream);
+    min-height: 64px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); padding: 4px 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+  }
+  .len-btn b { font-size: 21px; font-weight: 400; }
+  .len-btn small { font-size: 12px; color: var(--ink-soft); }
+  .len-btn.on { background: var(--gold); box-shadow: inset 0 -4px 0 rgba(0,0,0,.14), 0 4px 0 var(--ink); }
+  .len-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+  .word-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .word-chips span {
+    font-family: var(--f-en); font-size: 15px; line-height: 1;
+    background: #D8F3E8; border: 2px solid var(--ink); border-radius: 7px; padding: 5px 7px;
+  }
+  .word-count { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
+  .word-count b { color: var(--ink); font-family: var(--f-en); font-size: 17px; }
+  .chk-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+  .chk-row input { width: 22px; height: 22px; accent-color: #E5484D; margin: 1px 0 0; flex: 0 0 22px; }
+  .hint { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-faint); }
+  .qr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .qr-frame {
+    background: var(--cream); border: 4px solid var(--ink); border-radius: 14px; padding: 10px;
+    box-shadow: 0 5px 0 var(--sand); line-height: 0;
+  }
+  .qr-frame canvas { width: 236px; height: 236px; image-rendering: pixelated; display: block; }
+  .qr-who { font-family: var(--f-ko); font-size: 19px; color: var(--ink); text-align: center; margin: 0; }
+  .qr-who small { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .url-row { display: flex; gap: 6px; width: 100%; align-items: stretch; }
+  .url-pill {
+    flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 9px; padding: 8px 8px;
+    color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3;
+    display: flex; align-items: center;
+  }
+  .qr-actions { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
+  .t-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90;
+    background: var(--ink); color: var(--gold-2); font-size: 18px; padding: 9px 16px;
+    border-radius: 10px; border: 3px solid var(--gold-2); box-shadow: 0 4px 0 rgba(0,0,0,.25);
+  }
+  @media (min-width: 860px) {
+    .t-grid { grid-template-columns: 1fr 380px; align-items: start; }
+    .t-col-qr { position: sticky; top: 12px; }
+  }
+</style>
+</head>
+<body class="t-page">
+
+<header class="t-head">
+  <div class="top-links">
+    <a class="pix-link" href="../">← 학생 게임 화면</a>
+    <a class="pix-link" href="../../">체험관</a>
+  </div>
+  <p class="kicker">CHAEUM GAME HALL · 1호</p>
+  <h1 class="t-title">⚙ 선생님 설정</h1>
+  <p class="t-sub">교재를 고르면 학생 QR이 바로 만들어져요! 학생이 찍으면 그 교재 단어로 게임이 열려요.</p>
+</header>
+
+<main class="t-grid">
+  <div class="t-col-set">
+    <section class="t-panel">
+      <h2><span class="n">1</span> 교재 · 유닛 고르기</h2>
+      <label class="t-field"><span>교재</span>
+        <select id="tBook" class="t-select" aria-label="교재 선택"></select>
+      </label>
+      <label class="t-field"><span>Unit</span>
+        <select id="tUnit" class="t-select" aria-label="유닛 선택"></select>
+      </label>
+      <div class="unit-chips" id="unitChips" hidden></div>
+      <p class="word-count" id="wordCount">단어 0개</p>
+      <div class="word-chips" id="wordChips"></div>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">2</span> 보드판 길이</h2>
+      <div class="len-seg" id="lenSeg" role="group" aria-label="보드판 길이"></div>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">3</span> 학생 이름 <small style="font-size:13px;color:var(--ink-soft)">(선택)</small></h2>
+      <textarea id="tNames" class="t-textarea" placeholder="예: 민수, 지우, 서연, 하준" aria-label="참가 학생 이름"></textarea>
+      <div class="t-row" style="margin-top:8px">
+        <button type="button" class="pix-btn ghost small" id="presetBtn">예시 채우기 (플레이어 1, 2)</button>
+        <span class="hint" id="nameHint" style="margin:0">쉼표·줄바꿈으로 구분 · 최대 8명 · 이 기기에서 바로 게임할 때 써요</span>
+      </div>
+      <label class="chk-row">
+        <input type="checkbox" id="incNames">
+        <span>QR 링크에 학생 명단도 넣기 <small>(학생 이름을 미리 정해 둔 한 기기용! 보통은 끄고 학생이 직접 이름을 입력해요)</small></span>
+      </label>
+    </section>
+  </div>
+
+  <div class="t-col-qr">
+    <section class="t-panel qr-box">
+      <h2><span class="n">4</span> 학생 QR · 링크</h2>
+      <div class="qr-frame"><canvas id="qrCanvas" aria-label="게임 링크 QR 코드"></canvas></div>
+      <p class="qr-who" id="qrWho">SD 1 · 전체 유닛 · 18칸<small id="qrWords">단어 56개</small></p>
+      <div class="url-row">
+        <div class="url-pill" id="urlText">…</div>
+        <button type="button" class="pix-btn ghost small" id="copyBtn">복사</button>
+      </div>
+      <div class="qr-actions">
+        <button type="button" class="pix-btn primary" id="startBtn">🎮 바로 게임 시작</button>
+        <a class="pix-btn ghost" href="../" id="openLink" style="text-decoration:none">학생 화면 열기</a>
+      </div>
+      <p class="hint" style="text-align:center">학생이 QR을 찍으면 이 교재·유닛·보드가 그대로 열려요!</p>
+    </section>
+  </div>
+</main>
+
+<p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+<div class="t-toast" id="tToast" hidden role="status"></div>
+
+<script src="../words_data.js?v=1"></script>
+<script src="../config.js?v=1"></script>
+<script src="../qr.js?v=1"></script>
+<script src="teacher.js?v=1"></script>
+</body>
+</html>

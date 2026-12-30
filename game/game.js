@@ -1,0 +1,1189 @@
+/* ==========================================================================
+   채움 게임관 1호 · 파닉스 주사위 레이스 — game logic (pure JS, 0 external deps)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var WORDS = window.CHAEUM_GAME_WORDS;
+  var CFG = window.CHAEUM_GAME;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0]; }
+
+  /* ---------- tiny pixel SVG icons (shape-rendering crispEdges) ------------- */
+  var SVG = {
+    flag: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="3" y="1" width="2" height="14" fill="#3B2A20"/><rect x="5" y="2" width="8" height="2" fill="#E5484D"/>' +
+      '<rect x="5" y="4" width="6" height="2" fill="#E5484D"/><rect x="5" y="6" width="4" height="1" fill="#E5484D"/>' +
+      '<rect x="2" y="14" width="5" height="1" fill="#3B2A20"/></svg>',
+    trophy: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="4" y="1" width="8" height="2" fill="#FFC93C"/><rect x="3" y="3" width="10" height="4" fill="#FFC93C"/>' +
+      '<rect x="2" y="2" width="1" height="4" fill="#E5A100"/><rect x="13" y="2" width="1" height="4" fill="#E5A100"/>' +
+      '<rect x="4" y="7" width="8" height="2" fill="#FFC93C"/><rect x="7" y="9" width="2" height="3" fill="#E5A100"/>' +
+      '<rect x="5" y="12" width="6" height="2" fill="#B5762F"/><rect x="4" y="14" width="8" height="1" fill="#3B2A20"/>' +
+      '<rect x="5" y="2" width="2" height="2" fill="#FFF3B0"/></svg>',
+    star: '<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="7" y="1" width="2" height="2" fill="#FFB020"/><rect x="6" y="3" width="4" height="2" fill="#FFB020"/>' +
+      '<rect x="5" y="5" width="6" height="2" fill="#FFB020"/><rect x="2" y="6" width="12" height="2" fill="#FFB020"/>' +
+      '<rect x="3" y="8" width="10" height="1" fill="#FFB020"/><rect x="4" y="9" width="8" height="1" fill="#F0A000"/>' +
+      '<rect x="4" y="10" width="2" height="2" fill="#FFB020"/><rect x="10" y="10" width="2" height="2" fill="#FFB020"/>' +
+      '<rect x="3" y="12" width="2" height="2" fill="#F0A000"/><rect x="11" y="12" width="2" height="2" fill="#F0A000"/>' +
+      '<rect x="7" y="6" width="2" height="2" fill="#FFE36B"/><rect x="7" y="3" width="2" height="1" fill="#FFE36B"/></svg>',
+    gift: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="2" y="6" width="12" height="9" fill="#FF7FA8"/><rect x="1" y="4" width="14" height="3" fill="#E5484D"/>' +
+      '<rect x="7" y="4" width="2" height="11" fill="#FFE36B"/><rect x="4" y="1" width="3" height="3" fill="#E5484D"/>' +
+      '<rect x="9" y="1" width="3" height="3" fill="#E5484D"/><rect x="6" y="3" width="4" height="1" fill="#FFE36B"/></svg>'
+  };
+
+  /* ---------- state -------------------------------------------------------- */
+  var params = new URLSearchParams(location.search);
+  var state = {
+    bookId: 'SD1', unitIds: [], len: 18, urlLocked: false,
+    roster: [], rosterEditIdx: -1, draft: { name: '', conny: null },
+    inGame: false, players: [], turnIdx: 0, turnMode: 'random', active: null,
+    busy: false, modalOpen: false, winner: null,
+    pool: [], recent: [], cellEls: [], tokenEls: []
+  };
+  var pickLen = [12, 18, 24];
+
+  function getBook(id) {
+    return WORDS.books.filter(function (b) { return b.id === id; })[0] || WORDS.books[0];
+  }
+  function allUnitIds(bookId) { return getBook(bookId).units.map(function (u) { return u.id; }); }
+  function resolveUnits(bookId, unitParam) {
+    var all = allUnitIds(bookId);
+    if (!unitParam || unitParam === 'ALL') return all.slice();
+    var sel = String(unitParam).split(',').map(function (s) { return s.trim().toUpperCase(); })
+      .filter(function (u) { return all.indexOf(u) >= 0; });
+    // de-dupe preserving book order
+    return all.filter(function (u) { return sel.indexOf(u) >= 0; });
+  }
+  function buildPool(bookId, unitIds) {
+    var book = getBook(bookId), pool = [];
+    book.units.forEach(function (u) {
+      if (unitIds.indexOf(u.id) < 0) return;
+      u.words.forEach(function (w) { pool.push(Object.assign({}, w, { unit: u.id, unitLabel: u.label })); });
+    });
+    return pool;
+  }
+  function poolLabel(bookId, unitIds) {
+    var book = getBook(bookId);
+    if (unitIds.length >= book.units.length) return book.name + ' · 전체 유닛';
+    if (unitIds.length === 1) {
+      var u = book.units.filter(function (x) { return x.id === unitIds[0]; })[0];
+      return book.name + ' · ' + u.label;
+    }
+    return book.name + ' · ' + unitIds.length + '개 유닛';
+  }
+  function cellTypeAt(pos) {
+    if (pos === 0) return 'start';
+    if (pos === state.len) return 'finish';
+    var b = CFG.bonus[state.len] || {};
+    return b[pos] || 'num';
+  }
+
+  /* ======================================================================
+     JOIN SCREEN
+     ====================================================================== */
+  function fillBookSelect(sel) {
+    sel.innerHTML = '';
+    WORDS.books.forEach(function (b) {
+      var n = b.units.reduce(function (a, u) { return a + u.words.length; }, 0);
+      var o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name + ' (' + n + '단어)';
+      sel.appendChild(o);
+    });
+  }
+  function fillUnitSelect(bookId, sel) {
+    var book = getBook(bookId);
+    var tot = book.units.reduce(function (a, u) { return a + u.words.length; }, 0);
+    sel.innerHTML = '';
+    var o = document.createElement('option');
+    o.value = 'ALL'; o.textContent = '전체 유닛 (' + tot + '단어)';
+    sel.appendChild(o);
+    book.units.forEach(function (u) {
+      var op = document.createElement('option');
+      op.value = u.id; op.textContent = u.label + ' · ' + u.title + ' (' + u.words.length + ')';
+      sel.appendChild(op);
+    });
+    if (state.unitIds.length > 1 && state.unitIds.length < book.units.length) {
+      var oc = document.createElement('option');
+      oc.value = 'CUSTOM'; oc.textContent = '직접 고른 유닛 (' + state.unitIds.length + '개)';
+      sel.appendChild(oc);
+    }
+  }
+  function syncJoinSelectors() {
+    $('#joinBook').value = state.bookId;
+    fillUnitSelect(state.bookId, $('#joinUnit'));
+    var all = allUnitIds(state.bookId);
+    if (state.unitIds.length >= all.length) $('#joinUnit').value = 'ALL';
+    else if (state.unitIds.length === 1) $('#joinUnit').value = state.unitIds[0];
+    else $('#joinUnit').value = 'CUSTOM';
+    $('#joinLen').value = String(state.len);
+  }
+  function updateBookPill() {
+    var t = poolLabel(state.bookId, state.unitIds) + ' · ' + state.len + '칸';
+    $('#bookPill').textContent = t;
+  }
+  function nextFreeConny(exceptIdx) {
+    var used = {};
+    state.roster.forEach(function (p, i) { if (i !== exceptIdx) used[p.conny] = true; });
+    for (var i = 0; i < CFG.connies.length; i++) if (!used[CFG.connies[i].id]) return CFG.connies[i].id;
+    return null;
+  }
+  function showJoinError(msg) { $('#joinError').textContent = msg || ''; }
+
+  function renderRoster() {
+    var wrap = $('#roster');
+    wrap.innerHTML = '';
+    wrap.hidden = state.roster.length === 0;
+    state.roster.forEach(function (p, i) {
+      var c = connyById(p.conny);
+      var chip = document.createElement('div');
+      chip.className = 'roster-chip' + (state.rosterEditIdx === i ? ' editing' : '');
+      chip.style.setProperty('--cbg', c.bg);
+      chip.style.setProperty('--cc', c.color);
+      chip.title = '눌러서 코니 바꾸기';
+      chip.innerHTML = '<span class="rc-dot"></span><span>' + esc(p.name) + ' · ' + esc(c.name) + '</span>' +
+        '<button type="button" class="rc-x" aria-label="' + esc(p.name) + ' 빼기">✕</button>';
+      chip.addEventListener('click', function (e) {
+        if (e.target.closest('.rc-x')) return;
+        state.rosterEditIdx = state.rosterEditIdx === i ? -1 : i;
+        renderRoster(); renderConnyGrid();
+      });
+      chip.querySelector('.rc-x').addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.roster.splice(i, 1);
+        if (state.rosterEditIdx === i) state.rosterEditIdx = -1;
+        else if (state.rosterEditIdx > i) state.rosterEditIdx--;
+        if (state.draft.conny == null) state.draft.conny = nextFreeConny();
+        renderRoster(); renderConnyGrid();
+      });
+      wrap.appendChild(chip);
+    });
+  }
+
+  function renderConnyGrid() {
+    var grid = $('#connyGrid');
+    grid.innerHTML = '';
+    var editing = state.rosterEditIdx >= 0 ? state.roster[state.rosterEditIdx] : null;
+    CFG.connies.forEach(function (c) {
+      var ownerIdx = -1;
+      state.roster.forEach(function (p, i) { if (p.conny === c.id) ownerIdx = i; });
+      var isSel = editing ? editing.conny === c.id : (ownerIdx < 0 && state.draft.conny === c.id);
+      var usedByOther = ownerIdx >= 0 && (!editing || ownerIdx !== state.rosterEditIdx);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'conny-opt' + (isSel ? ' selected' : '') + (usedByOther ? ' used' : '');
+      btn.style.setProperty('--cbg', c.bg);
+      btn.style.setProperty('--cc', c.color);
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+      btn.setAttribute('aria-label', c.name + (usedByOther ? ' (' + state.roster[ownerIdx].name + ' 사용 중)' : ''));
+      if (usedByOther) btn.disabled = true;
+      btn.innerHTML = (usedByOther ? '<span class="used-tag">' + esc(state.roster[ownerIdx].name) + '</span>' : '') +
+        '<span class="art"><img src="assets/conny/conny' + c.id + '.png" alt="" width="' + c.w + '" height="' + c.h + '"></span>' +
+        '<span class="cname">' + c.name + '</span>';
+      btn.addEventListener('click', function () { onPickConny(c.id); });
+      grid.appendChild(btn);
+    });
+  }
+  function onPickConny(id) {
+    if (state.rosterEditIdx >= 0) {
+      var cur = state.roster[state.rosterEditIdx];
+      var taken = state.roster.some(function (p, i) { return i !== state.rosterEditIdx && p.conny === id; });
+      if (taken) return;
+      cur.conny = id;
+      state.rosterEditIdx = -1;
+      renderRoster(); renderConnyGrid();
+      return;
+    }
+    state.draft.conny = id;
+    renderConnyGrid();
+  }
+
+  function onAddFriend() {
+    var input = $('#nameInput');
+    var name = (input.value || '').trim();
+    if (!name) { showJoinError('이름이나 별명을 먼저 입력해 주세요!'); input.focus(); return; }
+    if (state.roster.length >= 8) { showJoinError('최대 8명까지 함께 할 수 있어요!'); return; }
+    if (state.draft.conny == null) state.draft.conny = nextFreeConny();
+    state.roster.push({ name: name.slice(0, 10), conny: state.draft.conny });
+    state.rosterEditIdx = -1;
+    state.draft.name = ''; input.value = '';
+    state.draft.conny = nextFreeConny();
+    showJoinError('');
+    renderRoster(); renderConnyGrid();
+    input.focus();
+  }
+  function onEnter() {
+    var input = $('#nameInput');
+    var name = (input.value || '').trim();
+    var roster = state.roster.slice();
+    if (name) {
+      if (roster.length >= 8) { showJoinError('최대 8명까지 함께 할 수 있어요!'); return; }
+      if (state.draft.conny == null) state.draft.conny = nextFreeConny();
+      roster.push({ name: name.slice(0, 10), conny: state.draft.conny });
+    }
+    if (!roster.length) { showJoinError('이름이나 별명을 입력해 주세요!'); input.focus(); return; }
+    showJoinError('');
+    startGame(roster);
+  }
+
+  /* ======================================================================
+     GAME BOARD
+     ====================================================================== */
+  function startGame(roster) {
+    state.players = roster.map(function (p, i) {
+      return { idx: i, name: p.name, conny: p.conny, pos: 0, prevPos: 0 };
+    });
+    state.roster = roster.slice();
+    state.turnIdx = 0; state.active = null; state.winner = null;
+    state.recent = [];
+    state.pool = buildPool(state.bookId, state.unitIds);
+    state.inGame = true; state.modalOpen = false; state.busy = false;
+    $('#bookSm').textContent = poolLabel(state.bookId, state.unitIds);
+    $('#joinScreen').hidden = true;
+    $('#gameScreen').hidden = false;
+    window.scrollTo(0, 0);
+    buildBoard();
+    updateTurnBarIdle();
+    updateControls();
+  }
+
+  function buildBoard() {
+    var board = $('#board');
+    var total = state.len + 1;
+    var cols = window.innerWidth < 620 ? 5 : 7;
+    board.style.setProperty('--cols', cols);
+    board.innerHTML = '';
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'board-path');
+    svg.setAttribute('aria-hidden', 'true');
+    board.appendChild(svg);
+    state.cellEls = [];
+    for (var k = 0; k < total; k++) {
+      var row = Math.floor(k / cols);
+      var col = (row % 2 === 0) ? (k % cols) : (cols - 1 - (k % cols));
+      var type = cellTypeAt(k);
+      var cell = document.createElement('div');
+      cell.className = 'cell t' + ((k + row * 2) % 6) + ' c-' + type;
+      cell.style.gridRow = String(row + 1);
+      cell.style.gridColumn = String(col + 1);
+      cell.dataset.pos = String(k);
+      if (type === 'start') cell.innerHTML = SVG.flag + '<span class="lbl">START</span>';
+      else if (type === 'finish') cell.innerHTML = SVG.trophy + '<span class="lbl">FINISH</span>';
+      else if (type === 'star') cell.innerHTML = SVG.star + '<span class="lbl">한 번 더</span>';
+      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">단어 패스</span>';
+      else cell.innerHTML = '<span class="num">' + k + '</span>';
+      board.appendChild(cell);
+      state.cellEls.push(cell);
+    }
+    var layer = document.createElement('div');
+    layer.className = 'token-layer';
+    board.appendChild(layer);
+    state.tokenEls = state.players.map(function (p) { return createToken(p, layer); });
+    // wait a frame for grid layout
+    requestAnimationFrame(function () {
+      drawPath();
+      placeAllTokens(true);
+      if (state.active) highlightActiveCell(state.active);
+    });
+  }
+
+  function createToken(p, layer) {
+    var c = connyById(p.conny);
+    var el = document.createElement('div');
+    el.className = 'token no-trans';
+    el.dataset.idx = String(p.idx);
+    el.style.width = c.w + 'px';
+    el.style.height = c.h + 'px';
+    el.style.setProperty('--cc', c.color);
+    el.innerHTML = '<div class="tok-inner" style="--cc:' + c.color + '">' +
+      '<span class="tok-shadow"></span>' +
+      '<img src="assets/conny/conny' + c.id + '.png" alt="' + c.name + '" width="' + c.w + '" height="' + c.h + '" draggable="false">' +
+      '<span class="tok-badge">' + esc(p.name.slice(0, 1)) + '</span></div>';
+    layer.appendChild(el);
+    return el;
+  }
+
+  function cellFootPos(pos, p, spread, dy) {
+    var cell = state.cellEls[pos];
+    var c = connyById(p.conny);
+    var cx = cell.offsetLeft + cell.offsetWidth / 2 + (spread || 0);
+    var bottom = cell.offsetTop + cell.offsetHeight - 3 + (dy || 0);
+    return { x: cx - c.w / 2, y: bottom - c.h };
+  }
+  function moveTokenEl(p, x, y, dur) {
+    var el = state.tokenEls[p.idx];
+    el.style.transitionDuration = (dur == null ? 160 : dur) + 'ms';
+    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+  }
+  function placeAllTokens(instant) {
+    var groups = {};
+    state.players.forEach(function (p) { (groups[p.pos] = groups[p.pos] || []).push(p); });
+    Object.keys(groups).forEach(function (posStr) {
+      var pos = +posStr, arr = groups[posStr], cell = state.cellEls[pos];
+      if (!cell) return;
+      var n = arr.length;
+      arr.forEach(function (p, i) {
+        var spread = n > 1 ? Math.min(cell.offsetWidth * 0.32, 17) * (i - (n - 1) / 2) : 0;
+        var dy = n > 1 ? ((i % 3) - 1) * 4 : 0;
+        var fp = cellFootPos(pos, p, spread, dy);
+        var el = state.tokenEls[p.idx];
+        if (instant) {
+          el.classList.add('no-trans');
+          moveTokenEl(p, fp.x, fp.y, 0);
+          void el.offsetWidth;
+          requestAnimationFrame(function () { el.classList.remove('no-trans'); });
+        } else {
+          moveTokenEl(p, fp.x, fp.y, 180);
+        }
+      });
+    });
+  }
+
+  function drawPath() {
+    var board = $('#board');
+    var svg = board.querySelector('.board-path');
+    if (!svg || !state.cellEls.length) return;
+    var W = board.clientWidth, H = board.clientHeight;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var pts = [];
+    for (var k = 0; k <= state.len; k++) {
+      var c = state.cellEls[k];
+      pts.push((c.offsetLeft + c.offsetWidth / 2).toFixed(1) + ',' + (c.offsetTop + c.offsetHeight / 2).toFixed(1));
+    }
+    var d = 'M' + pts.join(' L');
+    var cw = state.cellEls[0].offsetWidth || 60;
+    var w1 = Math.max(14, cw * 0.56);
+    svg.innerHTML =
+      '<path d="' + d + '" fill="none" stroke="#3B2A20" stroke-width="' + (w1 + 9) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>' +
+      '<path d="' + d + '" fill="none" stroke="#F1D9A6" stroke-width="' + w1 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="#C9A36B" stroke-width="' + Math.max(2, cw * 0.075) + '" stroke-dasharray="' + Math.max(4, cw * 0.11) + ' ' + Math.max(6, cw * 0.17) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+
+  function highlightActiveCell(p) {
+    state.cellEls.forEach(function (el) { el.classList.remove('lit'); el.style.removeProperty('--cc'); });
+    var cell = state.cellEls[p.pos];
+    if (!cell) return;
+    var c = connyById(p.conny);
+    cell.style.setProperty('--cc', c.color);
+    cell.classList.add('lit');
+  }
+
+  function celebrateCell(pos) {
+    var cell = state.cellEls[pos];
+    if (!cell) return;
+    cell.classList.remove('celebrate');
+    void cell.offsetWidth;
+    cell.classList.add('celebrate');
+    setTimeout(function () { cell.classList.remove('celebrate'); }, 620);
+  }
+
+  /* ======================================================================
+     TURN FLOW
+     ====================================================================== */
+  function setActive(p) {
+    state.active = p;
+    state.turnIdx = p.idx;
+    state.players.forEach(function (pl) {
+      var el = state.tokenEls[pl.idx];
+      if (el) el.classList.toggle('active', pl === p);
+    });
+    var c = connyById(p.conny);
+    $('#turnAvatar').innerHTML = '<img src="assets/conny/conny' + c.id + '.png" alt="" width="' + c.w + '" height="' + c.h + '">';
+    $('#turnWho').textContent = p.name + '님 차례!';
+    $('#turnSub').textContent = '주사위를 던져요!';
+    highlightActiveCell(p);
+  }
+  function updateTurnBarIdle() {
+    state.cellEls.forEach(function (el) { el.classList.remove('lit'); el.style.removeProperty('--cc'); });
+    state.players.forEach(function (pl) {
+      var el = state.tokenEls[pl.idx];
+      if (el) el.classList.remove('active');
+    });
+    state.active = null;
+    if (state.players.length === 1) { setActive(state.players[0]); return; }
+    if (state.turnMode === 'seq') { setActive(state.players[state.turnIdx]); return; }
+    $('#turnAvatar').innerHTML = '<div class="qmark">🎲</div>';
+    $('#turnWho').textContent = '누가 나올까요?';
+    $('#turnSub').textContent = '주사위를 던져 차례를 뽑아요!';
+  }
+  function endTurn() {
+    if (state.players.length > 1) state.turnIdx = (state.turnIdx + 1) % state.players.length;
+    updateTurnBarIdle();
+  }
+  function updateControls() {
+    var lock = state.busy || state.modalOpen || !!state.winner || !state.inGame;
+    $('#rollBtn').disabled = lock;
+    $('#rollBtn').textContent = state.busy ? '🎲 굴리는 중...' : '🎲 주사위 던지기';
+  }
+
+  async function roulette() {
+    var players = state.players;
+    var bar = $('#turnBar');
+    bar.classList.add('roulette');
+    var idx = Math.floor(Math.random() * players.length);
+    var steps = 12 + Math.floor(Math.random() * 7);
+    for (var s = 0; s < steps; s++) {
+      idx = (idx + 1) % players.length;
+      var p = players[idx];
+      var c = connyById(p.conny);
+      $('#turnAvatar').innerHTML = '<img src="assets/conny/conny' + c.id + '.png" alt="" width="' + c.w + '" height="' + c.h + '">';
+      $('#turnWho').textContent = p.name + '님...?';
+      $('#turnSub').textContent = '두구두구 두구두구...';
+      sfx.tick();
+      await wait(60 + s * 7);
+    }
+    bar.classList.remove('roulette');
+    var win = players[idx];
+    setActive(win);
+    sfx.tick();
+    await wait(180);
+    return win;
+  }
+
+  var DICE_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function buildDice() {
+    var d = $('#dice');
+    d.innerHTML = '';
+    for (var i = 0; i < 9; i++) d.appendChild(document.createElement('i'));
+    showDie(1);
+  }
+  function showDie(n) {
+    var pips = DICE_PIPS[n] || [];
+    var kids = $('#dice').children;
+    for (var i = 0; i < kids.length; i++) kids[i].classList.toggle('on', pips.indexOf(i) >= 0);
+  }
+  async function animateDice(finalFace) {
+    var d = $('#dice');
+    d.classList.remove('landed');
+    d.classList.add('rolling');
+    sfx.dice();
+    var t0 = performance.now();
+    while (performance.now() - t0 < 640) {
+      showDie(1 + Math.floor(Math.random() * 6));
+      await wait(65);
+    }
+    d.classList.remove('rolling');
+    showDie(finalFace);
+    d.classList.add('landed');
+    sfx.land();
+    setTimeout(function () { d.classList.remove('landed'); }, 420);
+    await wait(250);
+  }
+
+  async function hopTo(p, target) {
+    for (var k = p.pos + 1; k <= target; k++) {
+      var fp = cellFootPos(k, p);
+      moveTokenEl(p, fp.x, fp.y, 150);
+      sfx.hop();
+      await wait(165);
+    }
+    p.pos = target;
+    placeAllTokens(false);
+  }
+  function rollbackToken(p, toPos) {
+    var fp = cellFootPos(toPos, p);
+    var el = state.tokenEls[p.idx];
+    el.classList.add('rollback', 'slideback');
+    el.style.transitionDuration = '520ms';
+    el.style.transform = 'translate3d(' + fp.x.toFixed(1) + 'px,' + fp.y.toFixed(1) + 'px,0)';
+    p.pos = toPos;
+    setTimeout(function () { el.classList.remove('rollback', 'slideback'); }, 560);
+    setTimeout(function () { placeAllTokens(false); if (state.active === p) highlightActiveCell(p); }, 570);
+  }
+
+  async function doRoll() {
+    if (state.busy || state.modalOpen || state.winner || !state.inGame) return;
+    state.busy = true;
+    updateControls();
+    var p = state.active;
+    if (state.players.length > 1 && state.turnMode === 'random') {
+      p = await roulette();
+    } else {
+      if (!p) p = state.players[state.turnIdx];
+      setActive(p);
+    }
+    var roll = 1 + Math.floor(Math.random() * 6);
+    await animateDice(roll);
+    var prev = p.pos;
+    var target = Math.min(state.len, prev + roll);
+    p.prevPos = prev;
+    await hopTo(p, target);
+    var type = cellTypeAt(target);
+    state.busy = false;
+    if (type === 'gift') {
+      sfx.bonus();
+      toast('🎁 단어 패스! 읽지 않고 통과했어요!');
+      celebrateCell(target);
+      await wait(1100);
+      endTurn();
+      updateControls();
+      return;
+    }
+    openChallenge(p, { prev: prev, target: target, type: type, roll: roll });
+    updateControls();
+  }
+
+  /* ======================================================================
+     WORD CHALLENGE
+     ====================================================================== */
+  var cur = null;
+
+  function pickWord() {
+    var pool = state.pool;
+    var cands = pool.filter(function (w) { return state.recent.indexOf(w.w) < 0; });
+    if (!cands.length) cands = pool;
+    var w = cands[Math.floor(Math.random() * cands.length)];
+    state.recent.push(w.w);
+    if (state.recent.length > 3) state.recent.shift();
+    return w;
+  }
+
+  function renderWord(word) {
+    var el = $('#wordText');
+    el.innerHTML = '';
+    var w = word.w, hi = word.hi;
+    if (hi && hi[0] >= 0) {
+      el.appendChild(document.createTextNode(w.slice(0, hi[0])));
+      var s = document.createElement('span');
+      s.className = 'hl';
+      s.textContent = w.slice(hi[0], hi[1]);
+      el.appendChild(s);
+      el.appendChild(document.createTextNode(w.slice(hi[1])));
+    } else {
+      el.textContent = w;
+    }
+  }
+
+  function openChallenge(p, info) {
+    var word = pickWord();
+    cur = { p: p, word: word, prev: info.prev, target: info.target, type: info.type, retryUsed: false, stage: 'ask', result: null, isRetryAttempt: false };
+    state.modalOpen = true;
+    var c = connyById(p.conny);
+    var av = $('#chImg');
+    av.src = 'assets/conny/conny' + c.id + '.png'; av.width = c.w; av.height = c.h; av.alt = c.name;
+    $('.ch-avatar').style.setProperty('--pbg', c.bg);
+    $('#chName').textContent = p.name;
+    var bonusTxt = info.type === 'star' ? ' · 🌟 한 번 더' : (info.type === 'finish' ? ' · 🏁 결승선!' : '');
+    $('#chCell').textContent = info.target + '번 칸' + bonusTxt;
+    var sb = $('#chSound');
+    if (word.grp && word.ipa) {
+      sb.hidden = false;
+      sb.textContent = word.grp.replace('-', '') + ' · ' + word.ipa;
+    } else { sb.hidden = true; }
+    renderWord(word);
+    $('#chAsk').hidden = false;
+    $('#chResult').hidden = true;
+    $('#judgeRow').hidden = false;
+    $('#heardLine').textContent = '';
+    $('#micNote').textContent = '';
+    $('#retryBtn').hidden = true;
+    $('#nextBtn').textContent = '다음 차례 ▶';
+    stopMic();
+    $('#challengeModal').hidden = false;
+  }
+
+  function showResult(ok, title, sub, nextLabel, icon) {
+    $('#chAsk').hidden = true;
+    $('#chResult').hidden = false;
+    $('#judgeRow').hidden = true;
+    $('#resIcon').textContent = icon || (ok ? '✅' : '❌');
+    var rt = $('#resTitle');
+    rt.textContent = title;
+    rt.className = 'res-title ' + (ok ? 'ok' : 'ng');
+    $('#resSub').textContent = sub || '';
+    $('#nextBtn').textContent = nextLabel;
+  }
+
+  function judge(ok, heard) {
+    if (!cur || cur.stage !== 'ask') return;
+    stopMic();
+    cur.result = !!ok;
+    cur.stage = 'done';
+    var p = cur.p, word = cur.word;
+    var isRetry = cur.isRetryAttempt;
+    if (ok) {
+      sfx.correct();
+      celebrateCell(p.pos);
+      burstAtToken(p, 46);
+      if (isRetry) {
+        showResult(true, '👍 좋아요!', '이제 다음 차례에 다시 도전!', '다음 차례 ▶');
+      } else if (cur.target === state.len) {
+        showResult(true, '정답! 결승선 통과!', word.w + ' — 완벽해요!', '🏆 우승 확인!', '🏆');
+      } else if (cur.type === 'star') {
+        showResult(true, '정답! 통과!', '🌟 한 번 더! ' + p.name + '님이 주사위를 한 번 더!', '🌟 한 번 더 던지기');
+      } else {
+        showResult(true, '정답! 통과!', word.w + ' — 잘 읽었어요!', '다음 차례 ▶');
+      }
+    } else {
+      sfx.wrong();
+      rollbackToken(p, cur.prev);
+      showResult(false, '아쉬워요!', '말이 제자리로 슝~ 돌아갔어요!', '다음 차례 ▶');
+      if (!isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
+    }
+  }
+
+  function onRetry() {
+    if (!cur || cur.retryUsed) return;
+    cur.retryUsed = true;
+    cur.isRetryAttempt = true;
+    cur.stage = 'ask';
+    cur.result = null;
+    $('#chAsk').hidden = false;
+    $('#chResult').hidden = true;
+    $('#judgeRow').hidden = false;
+    $('#heardLine').textContent = '';
+    $('#micNote').textContent = '한 번 더! ' + cur.word.w + '을(를) 읽어 보세요.';
+    $('#retryBtn').hidden = true;
+    stopMic();
+  }
+
+  function closeChallenge() {
+    state.modalOpen = false;
+    $('#challengeModal').hidden = true;
+    $('#chResult').hidden = true;
+    stopMic();
+    var c = cur; cur = null;
+    return c;
+  }
+
+  function onNext() {
+    if (!cur) return;
+    var info = cur;
+    closeChallenge();
+    var p = info.p;
+    if (info.result && !info.isRetryAttempt && info.target === state.len) { showWinner(p); updateControls(); return; }
+    if (info.result && !info.isRetryAttempt && info.type === 'star' && info.target !== state.len) {
+      setActive(p);
+      toast('🌟 한 번 더! 다시 주사위를 던져요!');
+      updateControls();
+      return;
+    }
+    endTurn();
+    updateControls();
+  }
+
+  /* ======================================================================
+     WINNER
+     ====================================================================== */
+  function showWinner(p) {
+    state.winner = p;
+    sfx.win();
+    confetti.rain(90);
+    var c = connyById(p.conny);
+    var img = $('#winImg');
+    img.src = 'assets/conny/conny' + c.id + '.png'; img.width = c.w; img.height = c.h; img.alt = c.name;
+    $('#winName').textContent = p.name + ' · ' + c.name;
+    var rest = state.players.filter(function (x) { return x !== p; })
+      .sort(function (a, b) { return b.pos - a.pos || a.idx - b.idx; });
+    var order = [p].concat(rest);
+    var ol = $('#rankList');
+    ol.innerHTML = '';
+    order.forEach(function (pl, i) {
+      var cc = connyById(pl.conny);
+      var li = document.createElement('li');
+      if (i === 0) li.className = 'first';
+      li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span>' +
+        '<img src="assets/conny/conny' + cc.id + '.png" alt="" width="' + cc.w + '" height="' + cc.h + '">' +
+        '<span class="rk-name">' + esc(pl.name) + ' · ' + cc.name + '</span>' +
+        '<span class="rk-pos-val">' + (pl.pos === state.len ? '🏁 완주!' : pl.pos + '번 칸') + '</span>';
+      ol.appendChild(li);
+    });
+    $('#winnerModal').hidden = false;
+    setTimeout(function () { burstAtToken(p, 60, 1.3); }, 220);
+  }
+  function onAgain() {
+    state.winner = null;
+    $('#winnerModal').hidden = true;
+    state.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    state.turnIdx = 0; state.active = null;
+    buildBoard();
+    updateTurnBarIdle();
+    updateControls();
+  }
+  function onOtherBook() {
+    state.winner = null;
+    $('#winnerModal').hidden = true;
+    state.inGame = false;
+    state.roster = state.players.map(function (p) { return { name: p.name, conny: p.conny }; });
+    state.rosterEditIdx = -1;
+    state.draft = { name: '', conny: nextFreeConny() };
+    $('#gameScreen').hidden = true;
+    $('#joinScreen').hidden = false;
+    renderRoster(); renderConnyGrid();
+    $('#bookPicker').hidden = false;
+    $('#changeBookBtn').setAttribute('aria-expanded', 'true');
+    updateControls();
+    window.scrollTo(0, 0);
+  }
+
+  /* ======================================================================
+     TOAST + CONFETTI
+     ====================================================================== */
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, ms || 1800);
+  }
+
+  var confetti = (function () {
+    var cv = $('#confetti');
+    var ctx = cv.getContext('2d');
+    var parts = [], raf = null;
+    var COLORS = ['#E5484D', '#FFC93C', '#2FC3A4', '#3E6BFF', '#FF6FA5', '#FF8A2B', '#8A5CF6', '#FFF7E3'];
+    function resize() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.floor(innerWidth * dpr);
+      cv.height = Math.floor(innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    function spawn(x, y, n, power) {
+      for (var i = 0; i < n; i++) {
+        var ang = Math.random() * Math.PI * 2, sp = (2 + Math.random() * 7) * (power || 1);
+        parts.push({
+          x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 4,
+          w: 5 + Math.random() * 6, h: 5 + Math.random() * 6,
+          c: COLORS[(Math.random() * COLORS.length) | 0],
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+          life: 70 + Math.random() * 40
+        });
+      }
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+    function loop() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.vy += 0.28; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.rot += p.vr; p.life--;
+        if (p.life <= 0 || p.y > innerHeight + 20) { parts.splice(i, 1); continue; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (parts.length) raf = requestAnimationFrame(loop);
+      else { raf = null; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+    return {
+      burst: function (x, y, n, power) { spawn(x, y, n || 40, power || 1); },
+      rain: function (n) {
+        for (var i = 0; i < (n || 80); i++) {
+          spawn(Math.random() * innerWidth, -10, 1, 0.5);
+          var p = parts[parts.length - 1];
+          p.vy = 2 + Math.random() * 3; p.vx = (Math.random() - 0.5) * 2.4;
+        }
+        if (!raf) raf = requestAnimationFrame(loop);
+      }
+    };
+  })();
+
+  function burstAtToken(p, n, power) {
+    var el = state.tokenEls[p.idx];
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    confetti.burst(r.left + r.width / 2, r.top + r.height * 0.45, n || 40, power || 1);
+  }
+
+  /* ======================================================================
+     CHIPTUNE SFX (Web Audio, guarded)
+     ====================================================================== */
+  var sfx = (function () {
+    var ctx = null;
+    function getCtx() {
+      try {
+        if (!ctx) {
+          var C = window.AudioContext || window.webkitAudioContext;
+          if (!C) return null;
+          ctx = new C();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      } catch (e) { return null; }
+    }
+    function tone(freq, dur, opt) {
+      opt = opt || {};
+      var c = getCtx(); if (!c) return;
+      var t0 = c.currentTime + (opt.delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = opt.type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      if (opt.slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, opt.slideTo), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(opt.vol || 0.05, t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }
+    return {
+      warm: function () { getCtx(); },
+      tick: function () { tone(920, 0.04, { type: 'square', vol: 0.028 }); },
+      hop: function () { tone(520, 0.085, { type: 'triangle', vol: 0.07, slideTo: 820 }); },
+      land: function () { tone(240, 0.07, { type: 'square', vol: 0.05 }); tone(380, 0.07, { type: 'square', vol: 0.045, delay: 0.055 }); },
+      dice: function () { for (var i = 0; i < 5; i++) tone(170 + Math.random() * 150, 0.05, { type: 'square', vol: 0.04, delay: i * 0.09 }); },
+      correct: function () {
+        [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.11, { type: 'square', vol: 0.05, delay: i * 0.085 }); });
+        tone(1318, 0.24, { type: 'triangle', vol: 0.055, delay: 0.35 });
+      },
+      wrong: function () { tone(420, 0.42, { type: 'sawtooth', vol: 0.045, slideTo: 110 }); tone(210, 0.42, { type: 'square', vol: 0.03, slideTo: 85 }); },
+      bonus: function () { [880, 1174, 1568].forEach(function (f, i) { tone(f, 0.09, { type: 'triangle', vol: 0.06, delay: i * 0.07 }); }); },
+      win: function () {
+        var seq = [523, 523, 659, 784, 880, 1046, 1318];
+        seq.forEach(function (f, i) { tone(f, 0.16, { type: 'square', vol: 0.05, delay: i * 0.13 }); });
+        tone(1568, 0.5, { type: 'triangle', vol: 0.055, delay: seq.length * 0.13 });
+      }
+    };
+  })();
+
+  /* ======================================================================
+     SPEECH SYNTHESIS + RECOGNITION + FORGIVING MATCH
+     ====================================================================== */
+  var voices = [];
+  function loadVoices() { try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { }
+  }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) { $('#micNote').textContent = '이 브라우저는 소리를 지원하지 않아요.'; return; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = 0.82; u.pitch = 1.05;
+      var v = voices.filter(function (x) { return /en[-_]US/i.test(x.lang) && /Samantha|Google US|Aria|Jenny|Zira|Michelle|Alex/i.test(x.name); })[0] ||
+        voices.filter(function (x) { return /en[-_]US/i.test(x.lang); })[0] ||
+        voices.filter(function (x) { return /^en/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, micOn = false;
+
+  function resetMicButton() {
+    micOn = false;
+    var b = $('#micBtn');
+    b.classList.remove('listening');
+    $('#micLabel').textContent = '마이크 켜고 읽기';
+  }
+  function stopMic() {
+    try { if (rec) { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.abort(); } } catch (e) { }
+    rec = null;
+    resetMicButton();
+  }
+  function toggleMic() {
+    if (!cur || cur.stage !== 'ask') return;
+    if (micOn) { stopMic(); $('#micNote').textContent = ''; return; }
+    if (!SR) {
+      $('#micNote').textContent = '이 브라우저는 마이크 읽기를 지원하지 않아요. 선생님 판정 버튼을 눌러 주세요!';
+      return;
+    }
+    $('#micNote').textContent = '';
+    $('#heardLine').textContent = '';
+    try { rec = new SR(); } catch (e) { $('#micNote').textContent = '마이크를 켤 수 없어요. 선생님 판정을 눌러 주세요.'; return; }
+    rec.lang = 'en-US';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 5;
+    micOn = true;
+    var btn = $('#micBtn');
+    btn.classList.add('listening');
+    $('#micLabel').textContent = '듣고 있어요... 읽어 보세요!';
+    var resolved = false;
+    rec.onresult = function (e) {
+      var interim = '', finals = [];
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i];
+        if (res.isFinal) {
+          for (var a = 0; a < res.length; a++) finals.push(res[a].transcript);
+        } else if (res[0] && res[0].transcript) {
+          interim += res[0].transcript;
+        }
+      }
+      var shown = finals[0] || interim;
+      if (shown) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shown.trim()) + '”</b>';
+      if (finals.length && !resolved && cur && cur.stage === 'ask') {
+        resolved = true;
+        var ok = finals.some(function (t) { return matchWord(t, cur.word); });
+        stopMic();
+        judge(ok, finals[0]);
+      }
+    };
+    rec.onerror = function (ev) {
+      var err = ev && ev.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed') $('#micNote').textContent = '마이크 권한을 허용해 주세요. (주소창의 🎤 아이콘)';
+      else if (err === 'no-speech') $('#micNote').textContent = '잘 안 들렸어요. 한 번 더 눌러 보세요!';
+      else if (err === 'network') $('#micNote').textContent = '음성 인식을 쓸 수 없어요. 선생님 판정을 눌러 주세요.';
+      else if (err !== 'aborted') $('#micNote').textContent = '잘 안 들렸어요. 다시 눌러 보세요.';
+    };
+    rec.onend = function () { if (micOn) resetMicButton(); };
+    try { rec.start(); } catch (e) { resetMicButton(); $('#micNote').textContent = '마이크를 다시 켜 주세요.'; }
+  }
+
+  var ALL_SAY = (function () {
+    var s = {};
+    WORDS.books.forEach(function (b) { b.units.forEach(function (u) { u.words.forEach(function (w) { s[w.say.toLowerCase()] = 1; s[w.w.toLowerCase()] = 1; }); }); });
+    return s;
+  })();
+  var ALIAS_RAW = {
+    night: ['knight', 'nite'], knight: ['night'], blue: ['blew', 'bloo'], sun: ['son'], son: ['sun'],
+    see: ['sea', 'c'], sea: ['see'], bee: ['be'], meat: ['meet'], meet: ['meat'], read: ['reed', 'red'],
+    red: ['read'], right: ['write', 'rite'], whale: ['wail'], white: ['wight'], wheel: ['weal'],
+    new: ['gnu', 'knew'], mail: ['male'], rain: ['reign', 'rein'], owl: ['all', 'owel', 'howl'],
+    oil: ['oyl'], flower: ['flour'], flour: ['flower'], week: ['weak'], wood: ['would'],
+    piece: ['peace'], plain: ['plane'], plane: ['plain'], pair: ['pear'], tail: ['tale'], tale: ['tail'],
+    sail: ['sale'], sale: ['sail'], hole: ['whole'], whole: ['hole'], eight: ['ate'],
+    two: ['to', 'too'], four: ['for', 'fore'], one: ['won']
+  };
+  var ALIAS = {};
+  Object.keys(ALIAS_RAW).forEach(function (k) {
+    ALIAS[k] = ALIAS_RAW[k].filter(function (a) { return a === k || !ALL_SAY[a]; });
+  });
+
+  function norm(s) {
+    return String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function stripFillers(s) {
+    var t = s, guard = 0;
+    var fill = ['it is ', 'its ', 'this is ', 'that is ', 'i see a ', 'i see ', 'a ', 'an ', 'the ', 'uh ', 'um ', 'ah ', 'and ', 'is '];
+    while (guard++ < 6) {
+      var hit = false;
+      for (var i = 0; i < fill.length; i++) {
+        if (t.indexOf(fill[i]) === 0) { t = t.slice(fill[i].length); hit = true; break; }
+      }
+      if (!hit) break;
+    }
+    return t.trim();
+  }
+  function lev(a, b) {
+    var m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    var prev = [];
+    for (var j = 0; j <= n; j++) prev[j] = j;
+    for (var i = 1; i <= m; i++) {
+      var cur = [i];
+      for (var j2 = 1; j2 <= n; j2++) {
+        cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + (a[i - 1] === b[j2 - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function matchWord(heard, word) {
+    var tset = {};
+    tset[norm(word.w)] = 1; tset[norm(word.say)] = 1;
+    var targets = Object.keys(tset).filter(Boolean);
+    var h0 = stripFillers(norm(heard));
+    if (!h0) return false;
+    var cands = [h0];
+    if (/s$/.test(h0)) cands.push(h0.slice(0, -1));
+    if (/es$/.test(h0)) cands.push(h0.slice(0, -2));
+    var toks = h0.split(' ');
+    for (var ti = 0; ti < targets.length; ti++) {
+      var t = targets[ti];
+      for (var ci = 0; ci < cands.length; ci++) {
+        var c = cands[ci];
+        if (c === t) return true;
+        if (c === t + 's' || c === t + 'es') return true;
+        if (toks.indexOf(t) >= 0) return true;
+        var als = ALIAS[t] || [];
+        for (var ai = 0; ai < als.length; ai++) if (c === als[ai]) return true;
+        var maxd = t.length >= 7 ? 2 : (t.length >= 4 ? 1 : 0);
+        if (maxd > 0 && lev(c, t) <= maxd) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ======================================================================
+     SHAKE TO ROLL (DeviceMotion)
+     ====================================================================== */
+  function setupShake() {
+    var btn = $('#shakeBtn');
+    if (!('DeviceMotionEvent' in window)) { btn.hidden = true; return; }
+    btn.hidden = false;
+    var listening = false, lastShake = 0, lx = null, ly = null, lz = null;
+    function onMotion(e) {
+      var a = e.accelerationIncludingGravity || e.acceleration;
+      if (!a) return;
+      var x = a.x || 0, y = a.y || 0, z = a.z || 0;
+      if (lx !== null) {
+        var delta = Math.abs(x - lx) + Math.abs(y - ly) + Math.abs(z - lz);
+        var now = Date.now();
+        if (delta > 26 && now - lastShake > 900) {
+          lastShake = now;
+          if (state.busy || state.modalOpen || state.winner || !state.inGame) return;
+          var p = state.active || (state.players.length ? state.players[state.turnIdx] : null);
+          if (p && state.tokenEls[p.idx]) {
+            var el = state.tokenEls[p.idx];
+            el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump');
+            setTimeout(function () { el.classList.remove('jump'); }, 480);
+          }
+          sfx.hop();
+          doRoll();
+        }
+      }
+      lx = x; ly = y; lz = z;
+    }
+    btn.addEventListener('click', function () {
+      if (listening) {
+        window.removeEventListener('devicemotion', onMotion);
+        listening = false; lx = ly = lz = null;
+        btn.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      var attach = function () {
+        window.addEventListener('devicemotion', onMotion);
+        listening = true; lx = ly = lz = null;
+        btn.setAttribute('aria-pressed', 'true');
+        toast('📳 휴대폰을 흔들어 주사위를 던져요!');
+      };
+      try {
+        if (typeof window.DeviceMotionEvent.requestPermission === 'function') {
+          window.DeviceMotionEvent.requestPermission().then(function (res) {
+            if (res === 'granted') attach();
+            else toast('흔들기 권한이 없어요. 주사위 버튼을 눌러 주세요!');
+          }).catch(function () { toast('흔들기를 켤 수 없어요. 주사위 버튼을 눌러 주세요!'); });
+        } else {
+          attach();
+        }
+      } catch (err) { toast('이 기기에서는 흔들기를 쓸 수 없어요.'); }
+    });
+  }
+
+  /* ======================================================================
+     EVENTS + INIT
+     ====================================================================== */
+  var resizeTimer = null;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (state.inGame) {
+        buildBoard();
+      }
+    }, 160);
+  }
+
+  function bindEvents() {
+    var input = $('#nameInput');
+    input.addEventListener('input', function () {
+      state.draft.name = input.value;
+      if (input.value.trim()) showJoinError('');
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); onEnter(); }
+    });
+    $('#addFriendBtn').addEventListener('click', onAddFriend);
+    $('#enterBtn').addEventListener('click', onEnter);
+
+    $('#changeBookBtn').addEventListener('click', function () {
+      var p = $('#bookPicker');
+      p.hidden = !p.hidden;
+      this.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+    });
+    $('#joinBook').addEventListener('change', function () {
+      state.bookId = this.value;
+      state.unitIds = allUnitIds(state.bookId);
+      state.rosterEditIdx = -1;
+      syncJoinSelectors();
+      updateBookPill();
+    });
+    $('#joinUnit').addEventListener('change', function () {
+      var v = this.value;
+      if (v === 'CUSTOM') return;
+      state.unitIds = (v === 'ALL') ? allUnitIds(state.bookId) : [v];
+      updateBookPill();
+    });
+    $('#joinLen').addEventListener('change', function () {
+      state.len = +this.value;
+      updateBookPill();
+    });
+
+    $('#rollBtn').addEventListener('click', doRoll);
+    $('#turnModeWrap').addEventListener('click', function (e) {
+      var b = e.target.closest('.mode-btn');
+      if (!b || state.busy || state.modalOpen) return;
+      state.turnMode = b.dataset.mode;
+      syncModeButtons();
+      updateTurnBarIdle();
+    });
+
+    $('#ttsBtn').addEventListener('click', function () { if (cur) speak(cur.word.say); });
+    $('#micBtn').addEventListener('click', toggleMic);
+    $('#passBtn').addEventListener('click', function () { judge(true); });
+    $('#failBtn').addEventListener('click', function () { judge(false); });
+    $('#retryBtn').addEventListener('click', onRetry);
+    $('#nextBtn').addEventListener('click', onNext);
+
+    $('#againBtn').addEventListener('click', onAgain);
+    $('#otherBookBtn').addEventListener('click', onOtherBook);
+
+    window.addEventListener('resize', onResize);
+    document.addEventListener('pointerdown', function () { try { sfx.warm(); } catch (e) { } }, { once: true });
+  }
+  function syncModeButtons() {
+    var btns = document.querySelectorAll('#turnModeWrap .mode-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.mode === state.turnMode);
+  }
+
+  function init() {
+    // URL params
+    var pBook = params.get('book');
+    if (pBook && WORDS.books.some(function (b) { return b.id === pBook; })) state.bookId = pBook;
+    var pLen = +params.get('len');
+    if (pickLen.indexOf(pLen) >= 0) state.len = pLen;
+    state.unitIds = resolveUnits(state.bookId, params.get('unit'));
+    state.urlLocked = !!(pBook || params.get('len') || params.get('unit'));
+
+    var pNames = params.get('p');
+    if (pNames) {
+      var names = pNames.split('.').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 8);
+      state.roster = names.map(function (n, i) { return { name: n.slice(0, 10), conny: CFG.connies[i].id }; });
+    }
+    state.draft.conny = nextFreeConny();
+
+    // join selects
+    fillBookSelect($('#joinBook'));
+    var lenSel = $('#joinLen');
+    CFG.lengths.forEach(function (l) {
+      var o = document.createElement('option');
+      o.value = String(l.v); o.textContent = l.label + ' (' + l.sub + ')';
+      lenSel.appendChild(o);
+    });
+    syncJoinSelectors();
+    updateBookPill();
+    if (state.urlLocked) {
+      $('#bookPicker').hidden = true;
+      $('#changeBookBtn').setAttribute('aria-expanded', 'false');
+    } else {
+      $('#bookPicker').hidden = false;
+      $('#changeBookBtn').setAttribute('aria-expanded', 'true');
+    }
+
+    syncModeButtons();
+    renderRoster();
+    renderConnyGrid();
+    bindEvents();
+    setupShake();
+    buildDice();
+    updateControls();
+
+    // debug hooks for QA (harmless)
+    window.__game = { state: state, matchWord: matchWord, judge: judge, doRoll: doRoll, onNext: onNext };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
