@@ -387,6 +387,14 @@ img.px, .px img, img.pix { image-rendering: pixelated; image-rendering: crisp-ed
   letter-spacing: 1px; color: var(--ink); word-break: break-word;
 }
 .word .hl { color: #E5484D; text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 3px; text-decoration-color: #FFB020; }
+/* VOCA Basic 1·2: no phonics highlight → word + small Korean meaning chip */
+.word.voca { font-size: clamp(34px, 10.5vw, 60px); line-height: 1.08; letter-spacing: .5px; white-space: normal; }
+.word-mean {
+  display: inline-block; margin: 8px auto 0; max-width: 96%;
+  font-family: var(--f-ko); font-size: clamp(17px, 4.8vw, 23px); line-height: 1.25; color: var(--ink-soft);
+  background: var(--paper-2); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 5px 15px 4px; box-shadow: 0 2px 0 var(--sand);
+}
 
 .ch-ask { display: flex; flex-direction: column; gap: 8px; }
 .ask-row { display: flex; align-items: center; justify-content: center; gap: 10px; }

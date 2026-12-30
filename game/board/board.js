@@ -61,8 +61,10 @@
     pool: [], recent: [],
     rt: null, cellEls: [], tokenEls: {}, // tokenEls: playerId -> el
     rosterSeen: {}, qrKey: '', prevPos: {},
-    toastTimer: null
+    toastTimer: null,
+    paused: false, autoNextTimer: null, autoPending: false
   };
+  var AUTO_NEXT_MS = 1300;   // 정답(발음 일치) → 자동으로 다음 차례로 넘어가는 시간
   var LENGTHS = [12, 18, 24];
 
   function getBook(id) {
@@ -210,8 +212,14 @@
       btns[i].classList.toggle('on', btns[i].dataset.mode === B.turnMode);
       btns[i].disabled = !editable;
     }
-    $('#skipBtn').disabled = !(B.phase === 'playing' && B.activeId && !B.busy);
+    $('#skipBtn').disabled = !(B.phase === 'playing' && B.activeId && !B.busy) || B.paused;
     $('#toLobbyBtn').disabled = B.busy;
+    var pb = $('#pauseBtn');
+    if (pb) {
+      pb.textContent = B.paused ? '▶ 계속' : '⏸ 정지';
+      pb.classList.toggle('on', !!B.paused);
+      pb.disabled = B.phase === 'lobby';
+    }
   }
 
   /* ======================================================================
@@ -267,6 +275,7 @@
       room: B.room, phase: B.phase, round: B.round,
       settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len },
       turnMode: B.turnMode,
+      paused: !!B.paused,
       players: B.players.map(function (p) {
         return { id: p.id, name: p.name, conny: p.conny, pos: p.pos, connected: p.connected };
       }),
@@ -356,6 +365,8 @@
 
   function startGame() {
     if (B.phase !== 'lobby' || B.busy) return;
+    cancelAutoNext();
+    if (B.paused) setPaused(false);
     var ready = B.players.filter(function (p) { return p.connected; });
     if (!ready.length) { toast('먼저 학생 폰이 들어와야 해요!'); return; }
     B.pool = buildPool();
@@ -425,7 +436,7 @@
   function setTurnSub(txt) { $('#turnSub').textContent = txt; }
 
   async function handleRoll(msg) {
-    if (B.phase !== 'playing' || B.busy) return;
+    if (B.phase !== 'playing' || B.busy || B.paused) return;
     if (!msg.playerId || msg.playerId !== B.activeId) return;
     var p = findPlayer(msg.playerId);
     if (!p) return;
@@ -433,7 +444,7 @@
     B.busy = true; B.lastEvent = null;
     syncSettingsUI();
     $('#turnSub').textContent = '🎲 ' + dice + '! 주사위가 굴러가요...';
-    await animateDice(dice);
+    await playGiantDice(p, dice);
     var prev = p.pos;
     var target = Math.min(B.len, prev + dice);
     p.prevPos = prev;
@@ -465,14 +476,14 @@
 
   function handleHeard(msg) {
     var ch = B.challenge;
-    if (!ch || ch.stage !== 'ask' || msg.playerId !== ch.playerId) return;
+    if (!ch || ch.stage !== 'ask' || msg.playerId !== ch.playerId || B.paused) return;
     ch.heardLast = String(msg.text || '').slice(0, 80);
     var el = $('#heardLine');
     if (ch.heardLast) el.innerHTML = '🎤 학생이 읽은 말: <b>“' + esc(ch.heardLast) + '”</b>';
   }
   function handleStudentResult(msg) {
     var ch = B.challenge;
-    if (!ch || ch.stage !== 'ask' || B.busy) return;
+    if (!ch || ch.stage !== 'ask' || B.busy || B.paused) return;
     if (msg.playerId !== ch.playerId) return;
     judge(!!msg.pass, msg.heard);
   }
@@ -511,9 +522,27 @@
     showResultUI();
     broadcastState();
     renderAll();
+    if (pass) scheduleAutoNext(ch);
+  }
+
+  /* ---------- 정답 → 자동으로 다음 차례 (선생님이 다음 차례를 안 눌러도!) -- */
+  function cancelAutoNext(keepPending) {
+    if (B.autoNextTimer) { clearTimeout(B.autoNextTimer); B.autoNextTimer = null; }
+    if (!keepPending) B.autoPending = false;
+  }
+  function scheduleAutoNext(ch) {
+    cancelAutoNext();
+    if (B.paused) { B.autoPending = true; return; }
+    B.autoNextTimer = setTimeout(function () {
+      B.autoNextTimer = null;
+      if (B.paused) { B.autoPending = true; return; }
+      if (B.challenge !== ch || ch.stage !== 'result' || B.busy) return;
+      onNext();
+    }, AUTO_NEXT_MS);
   }
 
   function onNext() {
+    cancelAutoNext();
     if (!B.challenge || B.challenge.stage !== 'result' || B.busy) return;
     var ch = B.challenge, res = B.result;
     $('#challengeModal').hidden = true;
@@ -552,7 +581,7 @@
   }
 
   function skipTurn() {
-    if (B.phase !== 'playing' || !B.activeId || B.busy) return;
+    if (B.phase !== 'playing' || !B.activeId || B.busy || B.paused) return;
     B.lastEvent = null;
     toast('⏭ 다음 차례로 넘어가요!');
     advanceTurn();
@@ -588,6 +617,9 @@
   }
 
   function onAgain() {
+    cancelAutoNext();
+    if (B.paused) setPaused(false);
+    hideGiantDice();
     $('#winnerModal').hidden = true;
     if (!B.players.length) { toLobby(); return; }
     B.winnerId = null; B.phase = 'playing'; B.round++;
@@ -611,6 +643,9 @@
 
   function toLobby() {
     if (B.busy) return;
+    cancelAutoNext();
+    if (B.paused) setPaused(false);
+    hideGiantDice();
     $('#winnerModal').hidden = true;
     $('#challengeModal').hidden = true;
     B.phase = 'lobby'; B.challenge = null; B.result = null; B.lastEvent = null;
@@ -623,11 +658,71 @@
   }
 
   /* ======================================================================
+     TEACHER PAUSE (선생님 화면 전용 · ⏸ 정지 / ▶ 계속)
+     ====================================================================== */
+  function updatePauseUI() {
+    var ov = $('#pauseOverlay');
+    if (ov) ov.hidden = !B.paused;
+    syncSettingsUI();
+  }
+  function setPaused(on) {
+    on = !!on;
+    if (B.paused === on) { updatePauseUI(); return; }
+    B.paused = on;
+    if (B.paused) {
+      // 대기 중인 자동 넘김 타이머는 멈춰 두고, 계속할 때 이어서 넘깁니다
+      if (B.autoNextTimer) { clearTimeout(B.autoNextTimer); B.autoNextTimer = null; B.autoPending = true; }
+    }
+    updatePauseUI();
+    broadcastState();
+    if (B.rt) B.rt.send({ type: 'pause', paused: B.paused });
+    if (!B.paused && B.autoPending) {
+      B.autoPending = false;
+      // 정답 축하 중에 멈춰 있었다면 → 계속 누르자마자 다음 차례로!
+      if (B.challenge && B.challenge.stage === 'result' && B.result && B.result.pass && !B.busy) {
+        onNext();
+      }
+    }
+  }
+  function togglePause() { setPaused(!B.paused); }
+
+  /* ======================================================================
+     NEW ROOM (새 방 만들기) — 새 방 코드 + 로비/키운 초기화
+     ====================================================================== */
+  function askNewRoom() {
+    var old = $('#newRoomOld');
+    if (old) old.textContent = B.room || '----';
+    $('#newRoomModal').hidden = false;
+  }
+  function newRoom() {
+    $('#newRoomModal').hidden = true;
+    cancelAutoNext();
+    hideGiantDice();
+    if (B.paused) { B.paused = false; updatePauseUI(); }
+    $('#challengeModal').hidden = true;
+    $('#winnerModal').hidden = true;
+    B.pool = []; B.recent = []; B.challenge = null; B.result = null; B.lastEvent = null;
+    B.activeId = null; B.winnerId = null; B.busy = false;
+    B.players = []; B.rosterSeen = {}; B.prevPos = {}; B.tokenEls = {}; B.cellEls = [];
+    B.phase = 'lobby';
+    B.autoPending = false;
+    B.room = RT.newRoomCode();
+    B.qrKey = '';
+    connectRt();
+    syncUrl();
+    showView('lobby');
+    renderAll();
+    SFX.pop();
+    toast('🔄 새 방 ' + B.room + ' 이 만들어졌어요! 새 QR을 찍어 주세요!', 2600);
+  }
+
+  /* ======================================================================
      CHALLENGE MODAL (board)
      ====================================================================== */
   function renderWord(word) {
     var el = $('#wordText');
     el.innerHTML = '';
+    el.className = 'word' + (word.m ? ' voca' : '');
     var w = word.w, hi = word.hi;
     if (hi && hi[0] >= 0) {
       el.appendChild(document.createTextNode(w.slice(0, hi[0])));
@@ -650,8 +745,17 @@
     $('#chCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#chSound');
     if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ' · ' + ch.word.ipa; }
+    else if (ch.word.m) {
+      sb.hidden = false;
+      sb.textContent = getBook(B.bookId).name + (ch.word.unitLabel ? ' · ' + ch.word.unitLabel : '');
+    }
     else sb.hidden = true;
     renderWord(ch.word);
+    var wm = $('#wordMean');
+    if (wm) {
+      if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
+      else { wm.hidden = true; wm.textContent = ''; }
+    }
     $('#chAsk').hidden = false;
     $('#chResult').hidden = true;
     $('#judgeRow').hidden = false;
@@ -877,22 +981,76 @@
     var kids = $('#bDice').children;
     for (var i = 0; i < kids.length; i++) kids[i].classList.toggle('on', pips.indexOf(i) >= 0);
   }
-  async function animateDice(finalFace) {
+  /* ---------- giant center-screen dice throw (student roll) ---------------- */
+  function showGiantDie(n) {
+    var pips = DICE_PIPS[n] || [];
+    var kids = $('#giantDice').children;
+    for (var i = 0; i < kids.length; i++) kids[i].classList.toggle('on', pips.indexOf(i) >= 0);
+  }
+  var giantTimers = [];
+  function giantLater(fn, ms) {
+    var t = setTimeout(fn, ms); giantTimers.push(t); return t;
+  }
+  function hideGiantDice() {
+    giantTimers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    giantTimers = [];
+    var ov = $('#diceOverlay'); if (!ov) return;
+    ov.classList.remove('out');
+    ov.hidden = true;
+    var g = $('#giantDice'); if (g) g.className = 'b-dice-giant';
+    var num = $('#diceNum'); if (num) num.className = 'b-dice-num';
+    var ring = $('#diceRing'); if (ring) ring.className = 'b-dice-ring';
+    var d = $('#bDice'); if (d) d.classList.remove('rolling');
+  }
+  async function playGiantDice(p, finalFace) {
+    var ov = $('#diceOverlay'), g = $('#giantDice'), num = $('#diceNum'), ring = $('#diceRing');
+    if (!ov || !g) return;
+    var c = connyById(p.conny);
+    var img = $('#diceWhoImg');
+    if (img) { img.src = CONNY_SRC + c.id + '.png'; img.alt = c.name; }
+    var nm = $('#diceWhoName');
+    if (nm) nm.textContent = '🎲 ' + p.name + '님이 주사위를 던졌어요!';
+    hideGiantDice();
+    var who = $('.b-dice-who');
+    if (who) { who.style.animation = 'none'; void who.offsetWidth; who.style.animation = ''; }
+    ov.hidden = false;
+    showGiantDie(1 + Math.floor(Math.random() * 6));
+    g.className = 'b-dice-giant fly';
+    num.className = 'b-dice-num';
+    ring.className = 'b-dice-ring';
+    // 작은 턴바 주사위도 같이 굴러가요
     var d = $('#bDice');
-    d.classList.remove('landed');
-    d.classList.add('rolling');
-    SFX.dice();
-    var t0 = performance.now();
-    while (performance.now() - t0 < 560) {
-      showDie(1 + Math.floor(Math.random() * 6));
-      await wait(60);
-    }
-    d.classList.remove('rolling');
-    showDie(finalFace);
-    d.classList.add('landed');
+    d.classList.remove('landed'); d.classList.add('rolling');
+    SFX.diceRattle();
+    // ~750ms: 아래에서 솟구쳐 올라와 통통 튀며 면이 마구 바뀌어요
+    var spin = setInterval(function () {
+      var n = 1 + Math.floor(Math.random() * 6);
+      showGiantDie(n); showDie(n);
+    }, 62);
+    giantTimers.push(spin);
+    // 탭이 숨겨져도 절대 보드를 못 막게: 6초 뒤 강제로 내려요
+    giantLater(hideGiantDice, 6000);
+    await wait(520);
+    g.classList.remove('fly');
+    void g.offsetWidth;
+    g.classList.add('rattle');
+    await wait(230);
+    clearInterval(spin);
+    showGiantDie(finalFace); showDie(finalFace);
+    g.classList.remove('rattle');
+    void g.offsetWidth;
+    g.classList.add('land');
+    d.classList.remove('rolling'); d.classList.add('landed');
+    giantLater(function () { d.classList.remove('landed'); }, 460);
+    num.textContent = '🎉 ' + finalFace + '!';
+    num.classList.add('go');
+    ring.classList.add('go');
     SFX.land();
-    setTimeout(function () { d.classList.remove('landed'); }, 420);
-    await wait(220);
+    confetti.burst(window.innerWidth / 2, window.innerHeight * 0.46, 54, 1.15);
+    await wait(900);
+    ov.classList.add('out');
+    await wait(240);
+    hideGiantDice();
   }
 
   /* ======================================================================
@@ -1107,6 +1265,11 @@
     $('#lobbyBtn').addEventListener('click', toLobby);
     $('#skipBtn').addEventListener('click', skipTurn);
     $('#toLobbyBtn').addEventListener('click', toLobby);
+    $('#pauseBtn').addEventListener('click', togglePause);
+    $('#resumeBtn').addEventListener('click', function () { setPaused(false); });
+    $('#newRoomBtn').addEventListener('click', askNewRoom);
+    $('#newRoomNo').addEventListener('click', function () { $('#newRoomModal').hidden = true; });
+    $('#newRoomYes').addEventListener('click', newRoom);
     window.addEventListener('resize', onResize);
     document.addEventListener('pointerdown', function () { try { SFX.warm(); } catch (e) { } }, { once: true });
   }
@@ -1126,6 +1289,7 @@
     window.__board = {
       B: B, publicState: publicState, judge: judge, onNext: onNext,
       startGame: startGame, onAgain: onAgain, toLobby: toLobby,
+      setPaused: setPaused, togglePause: togglePause, newRoom: newRoom,
       joinUrl: joinUrl, getTransport: function () { return B.rt; }
     };
   }

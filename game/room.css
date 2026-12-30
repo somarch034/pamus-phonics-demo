@@ -179,3 +179,34 @@
   .rm-stage { height: min(40vh, 290px); }
   .rd-dice { width: min(48vw, 200px); }
 }
+
+/* ---------- TEACHER PAUSE overlay (student phone locked) ------------------ */
+.rm-pause {
+  position: fixed; inset: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(59, 42, 32, .74);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  touch-action: none;
+}
+.rm-pause-card {
+  width: min(340px, 88vw);
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 22px;
+  box-shadow: 0 9px 0 var(--ink), inset 0 0 0 4px var(--cream);
+  padding: 22px 18px 24px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  animation: rmPauseIn .28s cubic-bezier(.2,1.4,.4,1) both;
+}
+.rm-pause-ico {
+  width: 76px; height: 76px; border-radius: 50%;
+  background: var(--gold-2); border: 4px solid var(--ink); box-shadow: 0 4px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1;
+}
+.rm-pause-title {
+  font-family: var(--f-ko); font-weight: 400; font-size: 32px; line-height: 1.1; color: var(--ink);
+}
+.rm-pause-sub { margin: 0; font-family: var(--f-ko); font-size: 19px; line-height: 1.35; color: var(--ink-soft); }
+@keyframes rmPauseIn {
+  0% { transform: scale(.85) translateY(12px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}

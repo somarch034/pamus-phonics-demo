@@ -43,6 +43,10 @@
     hop: function () { tone(520, 0.085, { type: 'triangle', vol: 0.07, slideTo: 820 }); },
     land: function () { tone(240, 0.07, { type: 'square', vol: 0.05 }); tone(380, 0.07, { type: 'square', vol: 0.045, delay: 0.055 }); },
     dice: function () { for (var i = 0; i < 5; i++) tone(170 + Math.random() * 150, 0.05, { type: 'square', vol: 0.04, delay: i * 0.09 }); },
+    diceRattle: function () {
+      for (var i = 0; i < 13; i++) tone(150 + Math.random() * 230, 0.045, { type: 'square', vol: 0.042, delay: i * 0.058 });
+      for (var j = 0; j < 4; j++) tone(90 + Math.random() * 60, 0.07, { type: 'triangle', vol: 0.05, delay: i * 0.058 + j * 0.19 });
+    },
     whoosh: function () {
       tone(240, 0.26, { type: 'sawtooth', vol: 0.045, slideTo: 1500 });
       tone(520, 0.2, { type: 'triangle', vol: 0.05, slideTo: 1900, delay: 0.04 });

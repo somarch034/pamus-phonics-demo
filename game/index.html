@@ -8,8 +8,8 @@
 <meta name="description" content="채움 게임관 1호 — 사운드닥터 SD 1~6 교재 단어로 즐기는 파닉스 주사위 레이스! 코니와 함께 주사위를 굴리고, 단어를 읽고, 결승선까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="game.css?v=2">
-<link rel="stylesheet" href="room.css?v=1">
+<link rel="stylesheet" href="game.css?v=3">
+<link rel="stylesheet" href="room.css?v=2">
 </head>
 <body class="page-join">
 
@@ -20,7 +20,6 @@
 <section id="joinScreen" class="screen join-screen">
   <header class="join-head">
     <div class="top-links">
-      <a class="pix-link" href="../">← 체험관</a>
       <a class="pix-link" href="teacher/">⚙ 선생님 설정</a>
     </div>
     <p class="kicker">CHAEUM GAME HALL · 1호</p>
@@ -60,7 +59,6 @@
 <!-- ================================================================ GAME -->
 <section id="gameScreen" class="screen game-screen" hidden>
   <header class="game-head">
-    <a class="pix-link" href="../">← 체험관</a>
     <span class="game-tag" id="bookSm">SD 1 · 전체 유닛</span>
     <a class="pix-link" href="teacher/">⚙ 선생님 설정</a>
   </header>
@@ -108,6 +106,7 @@
 
     <div class="word-box">
       <div class="word" id="wordText">cake</div>
+      <div class="word-mean" id="wordMean" hidden></div>
     </div>
 
     <div class="ch-ask" id="chAsk">
@@ -155,12 +154,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="words_data.js?v=1"></script>
+<script src="words_data.js?v=2"></script>
 <script src="config.js?v=2"></script>
 <script src="qr.js?v=1"></script>
-<script src="sfx.js?v=1"></script>
+<script src="sfx.js?v=2"></script>
 <script src="realtime.js?v=1"></script>
 <script src="game.js?v=1"></script>
-<script src="room.js?v=1"></script>
+<script src="room.js?v=2"></script>
 </body>
 </html>

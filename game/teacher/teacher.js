@@ -255,6 +255,12 @@
       refresh();
     });
     $('#copyBtn').addEventListener('click', copyUrl);
+    var back = $('#backLink');
+    if (back) back.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (window.history.length > 1) window.history.back();
+      else location.href = '../';
+    });
     $('#startBtn').addEventListener('click', function () { location.href = buildUrl(); });
     $('#openLink').addEventListener('click', function (e) {
       e.preventDefault(); location.href = buildUrl();

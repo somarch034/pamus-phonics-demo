@@ -44,7 +44,6 @@
     '<section id="rmJoin" class="screen join-screen rm-join" hidden>' +
     '  <header class="join-head">' +
     '    <div class="top-links">' +
-    '      <a class="pix-link" href="../">← 체험관</a>' +
     '      <span class="rm-room-pill" id="rmJoinRoom">📱 방 코드 ----</span>' +
     '    </div>' +
     '    <p class="kicker">CHAEUM GAME HALL · 1호 · 실시간</p>' +
@@ -88,7 +87,7 @@
     '    <h2 class="rm-me-name" id="rmWaitName">민수</h2>' +
     '    <p class="rm-wait-who" id="rmWaitWho">차례를 기다리는 중...</p>' +
     '    <p class="rm-wait-hint" id="rmWaitHint">조금만 기다려요~</p>' +
-    '    <div class="rm-pos-chip" id="rmWaitPos">📍 지금 0번 칸</div>' +
+    '    <div class="rm-pos-chip" id="rmWaitPos">📍 지금 출발선</div>' +
     '    <div class="rm-mini-roster" id="rmWaitRoster"></div>' +
     '  </div>' +
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
@@ -122,7 +121,7 @@
     '      <div class="ch-who"><strong id="rmChName">민수</strong><span id="rmChCell">8번 칸</span></div>' +
     '      <span class="sound-badge" id="rmChSound">a_e · /eɪ/</span>' +
     '    </div>' +
-    '    <div class="word-box"><div class="word" id="rmChWord">cake</div></div>' +
+    '    <div class="word-box"><div class="word" id="rmChWord">cake</div><div class="word-mean" id="rmChMean" hidden></div></div>' +
     '    <div id="rmChAsk">' +
     '      <p class="rm-ch-say">큰 소리로 읽어 보세요!</p>' +
     '      <div class="ask-row">' +
@@ -156,7 +155,16 @@
     '</section>' +
 
     '<div class="toast rm-toast" id="rmToast" role="status" aria-live="polite" hidden></div>' +
-    '<div class="rm-flash" id="rmFlash" hidden></div>';
+    '<div class="rm-flash" id="rmFlash" hidden></div>' +
+
+    '<!-- TEACHER PAUSE (선생님 화면에서만 누름 · 학생 폰은 잠겨요) -->' +
+    '<div class="rm-pause" id="rmPause" role="dialog" aria-modal="true" aria-label="게임 잠깐 멈춤" hidden>' +
+    '  <div class="rm-pause-card">' +
+    '    <div class="rm-pause-ico" aria-hidden="true">⏸</div>' +
+    '    <strong class="rm-pause-title">잠깐 멈춤!</strong>' +
+    '    <p class="rm-pause-sub">선생님을 봐 주세요~</p>' +
+    '  </div>' +
+    '</div>';
   document.body.appendChild(root);
 
   /* ---------- state -------------------------------------------------------- */
@@ -173,6 +181,7 @@
       thrown: false, dice: 0, chKey: '', resultSent: false,
       micOn: false, rec: null, micWord: null
     },
+    paused: false,
     rt: null
   };
 
@@ -252,10 +261,20 @@
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
         render();
         break;
+      case 'pause':
+        R.paused = !!msg.paused;
+        if (R.paused) { try { stopMic(); } catch (e) { } }
+        renderPause();
+        break;
     }
+  }
+  function renderPause() {
+    var el = $('#rmPause');
+    if (el) el.hidden = !(R.joined && R.paused);
   }
   function afterState() {
     var st = R.state;
+    R.paused = !!(st && st.paused);
     if (st && st.challenge) {
       var key = (st.round || 0) + '|' + st.challenge.playerId + '|' + st.challenge.word.w + '|' + st.challenge.target + '|' + st.challenge.dice;
       if (R.local.chKey !== key) {
@@ -405,6 +424,7 @@
       case 'winner': renderWinner(); break;
     }
     updateConnUI();
+    renderPause();
   }
 
   function updateConnUI() {
@@ -498,8 +518,12 @@
       }
     }
     var len = st.settings ? st.settings.len : 18;
-    var posTxt = me.pos === len ? '🏁 결승선!' : (me.pos === 0 ? '출발!' : me.pos + '번 칸');
-    $('#rmWaitPos').textContent = '📍 지금 ' + me.pos + '번 칸 · ' + posTxt;
+    var rank = 1;
+    (st.players || []).forEach(function (p) { if (p.pos > me.pos) rank++; });
+    var pillTxt;
+    if (me.pos === 0) pillTxt = '📍 지금 출발선';
+    else pillTxt = '📍 현재 ' + rank + '위 · ' + (me.pos === len ? '🏁 결승선!' : me.pos + '번 칸');
+    $('#rmWaitPos').textContent = pillTxt;
     renderMiniRoster($('#rmWaitRoster'));
   }
 
@@ -541,7 +565,7 @@
     }
   }
   function toss() {
-    if (R.view !== 'dice' || R.local.thrown || !R.joined) return;
+    if (R.view !== 'dice' || R.local.thrown || !R.joined || R.paused) return;
     R.local.thrown = true;
     var dice = 1 + Math.floor(Math.random() * 6);
     R.local.dice = dice;
@@ -582,7 +606,7 @@
     var stage = $('#rmStage');
     var sx = 0, sy = 0, st = 0, active = false;
     stage.addEventListener('pointerdown', function (e) {
-      if (R.view !== 'dice' || R.local.thrown) return;
+      if (R.view !== 'dice' || R.local.thrown || R.paused) return;
       active = true;
       sx = e.clientX; sy = e.clientY; st = performance.now();
       stage.classList.add('dragging');
@@ -670,6 +694,7 @@
      ====================================================================== */
   function renderWordTo(el, word) {
     el.innerHTML = '';
+    el.className = 'word' + (word.m ? ' voca' : '');
     var w = word.w, hi = word.hi;
     if (hi && hi[0] >= 0) {
       el.appendChild(document.createTextNode(w.slice(0, hi[0])));
@@ -703,8 +728,18 @@
     $('#rmChCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#rmChSound');
     if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ' · ' + ch.word.ipa; }
+    else if (ch.word.m) {
+      sb.hidden = false;
+      var bkN = (st.settings && st.settings.label) ? String(st.settings.label).split(' · ')[0] : '';
+      sb.textContent = bkN + (ch.word.unitLabel ? ' · ' + ch.word.unitLabel : '');
+    }
     else sb.hidden = true;
     renderWordTo($('#rmChWord'), ch.word);
+    var wm = $('#rmChMean');
+    if (wm) {
+      if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
+      else { wm.hidden = true; wm.textContent = ''; }
+    }
     if (st.result) {
       stopMic();
       $('#rmChAsk').hidden = true;
@@ -715,7 +750,7 @@
       rt.textContent = pass ? (st.result.finish ? '정답! 결승선 통과!' : '정답! 통과!') : '아쉬워요!';
       rt.className = 'res-title ' + (pass ? 'ok' : 'ng');
       $('#rmResSub').textContent = pass
-        ? ch.word.w + ' — 잘 읽었어요! 선생님 화면을 봐요!'
+        ? ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!'
         : '말이 제자리로 슝~ 돌아가요! 선생님 화면을 봐요!';
       if (!R.local.cued || R.local.cued !== R.local.chKey + '|r') {
         R.local.cued = R.local.chKey + '|r';
@@ -768,7 +803,7 @@
     resetMicButton();
   }
   function sendResult(pass, heard) {
-    if (R.local.resultSent) return;
+    if (R.local.resultSent || R.paused) return;
     R.local.resultSent = true;
     R.rt.send({ type: 'result', pass: !!pass, heard: heard || '' });
     $('#rmNote').textContent = pass ? '통과! 선생님 화면에서 확인해요...' : '아쉬워요... 선생님 화면에서 확인해요...';
@@ -776,7 +811,7 @@
   }
   function toggleMic() {
     var st = R.state, ch = st && st.challenge;
-    if (R.view !== 'challenge' || !ch || st.result) return;
+    if (R.view !== 'challenge' || !ch || st.result || R.paused) return;
     if (R.local.micOn) { stopMic(); $('#rmNote').textContent = ''; return; }
     if (R.local.resultSent) return;
     if (!SR) {

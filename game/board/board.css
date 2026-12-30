@@ -181,6 +181,8 @@
 .b-ch-card .sound-badge { font-size: clamp(17px, 1.5vw, 24px); padding: 9px 12px 8px; }
 .b-ch-card .word-box { margin: 12px 0; padding: 16px 10px 14px; }
 .b-ch-card .word { font-size: clamp(72px, 9.5vw, 138px); }
+.b-ch-card .word.voca { font-size: clamp(46px, 6.2vw, 96px); }
+.b-ch-card .word-mean { font-size: clamp(20px, 1.9vw, 30px); padding: 6px 20px 5px; border-width: 3px; }
 .b-ch-card .word .hl { text-decoration-thickness: 8px; }
 .b-ch-card .ask-hint { font-size: clamp(15px, 1.3vw, 20px); }
 .b-heard { font-family: var(--f-ko); font-size: clamp(19px, 1.7vw, 26px); min-height: 30px; }
@@ -231,3 +233,130 @@
   .b-brand h1 small { display: none; }
   .b-set select { max-width: 150px; font-size: 13.5px; }
 }
+
+/* ---------- GIANT CENTER DICE THROW OVERLAY (student roll) ---------------- */
+.b-dice-ov {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(ellipse at center, rgba(255,247,227,.88) 0%, rgba(255,247,227,.58) 42%, rgba(59,42,32,.30) 100%);
+  opacity: 1; transition: opacity .24s ease;
+}
+.b-dice-ov.out { opacity: 0; }
+.b-dice-scene {
+  display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 3.2vh, 34px);
+  transition: transform .24s cubic-bezier(.4,0,.9,.5), opacity .24s ease;
+}
+.b-dice-ov.out .b-dice-scene { transform: scale(.72) translateY(-8vh); opacity: 0; }
+.b-dice-who {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 999px;
+  padding: 5px 24px 5px 8px; box-shadow: 0 6px 0 var(--sand), 0 9px 0 var(--ink);
+  font-family: var(--f-ko); font-size: clamp(19px, 2vw, 31px); line-height: 1.1; color: var(--ink);
+  animation: bDiceWhoIn .3s cubic-bezier(.2,1.4,.4,1) both;
+}
+.b-dice-ava {
+  width: clamp(42px, 4.2vw, 64px); height: clamp(42px, 4.2vw, 64px);
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  background: var(--gold-2); border: 3px solid var(--ink); border-radius: 50%; overflow: hidden;
+}
+.b-dice-ava img { height: 108%; width: auto; image-rendering: pixelated; display: block; }
+.b-dice-wrap { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; }
+.b-dice-ring { position: absolute; inset: -32%; border-radius: 50%; opacity: 0; pointer-events: none; z-index: 0; }
+.b-dice-ring.go { animation: bDiceRing .64s ease-out both; }
+.b-dice-giant {
+  position: relative; z-index: 1;
+  width: clamp(160px, 16.5vw, 220px); height: clamp(160px, 16.5vw, 220px);
+  padding: clamp(11px, 1.2vw, 17px); display: grid;
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  gap: clamp(5px, .52vw, 8px);
+  background: var(--cream); border: clamp(6px, .62vw, 9px) solid var(--ink); border-radius: clamp(20px, 2vw, 30px);
+  box-shadow: 0 12px 0 #C9A36B, 0 16px 0 var(--ink), inset 0 -10px 0 rgba(59,42,32,.08);
+  opacity: 0;
+}
+.b-dice-giant i { display: block; border-radius: 50%; }
+.b-dice-giant i.on { background: var(--ink); box-shadow: inset 0 -2px 0 rgba(255,255,255,.22); }
+.b-dice-giant.fly { animation: bDiceFly .52s cubic-bezier(.18,.86,.3,1) both; }
+.b-dice-giant.rattle { opacity: 1; animation: bDiceTumble .12s linear infinite; }
+.b-dice-giant.land { opacity: 1; animation: bDiceLand .42s cubic-bezier(.2,1.5,.4,1) both; }
+.b-dice-num {
+  font-family: var(--f-en); font-weight: 800; letter-spacing: 1px;
+  font-size: clamp(46px, 5.8vw, 94px); line-height: 1; color: var(--gold);
+  -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--ink);
+  opacity: 0; transform: scale(.4) rotate(-6deg);
+}
+.b-dice-num.go { animation: bDiceNum .46s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes bDiceFly {
+  0% { transform: translateY(62vh) scale(.4) rotate(-170deg); opacity: 0; }
+  14% { opacity: 1; }
+  72% { transform: translateY(3vh) scale(1.05) rotate(8deg); opacity: 1; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes bDiceTumble {
+  0%, 100% { transform: translate(0,0) rotate(-5deg) scale(1); }
+  25% { transform: translate(-9px,-8px) rotate(6deg) scale(1.03); }
+  50% { transform: translate(8px,2px) rotate(-4deg) scale(.98); }
+  75% { transform: translate(-5px,4px) rotate(4deg) scale(1.02); }
+}
+@keyframes bDiceLand {
+  0% { transform: translateY(-10vh) scale(1.24) rotate(-4deg); }
+  55% { transform: translateY(0) scale(.93) rotate(1deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes bDiceNum {
+  0% { opacity: 0; transform: scale(.4) rotate(-6deg); }
+  70% { opacity: 1; transform: scale(1.16) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes bDiceWhoIn {
+  0% { transform: translateY(14px) scale(.8); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes bDiceRing {
+  0% { opacity: 1; transform: scale(.55); border: 6px solid #FFC93C; box-shadow: 0 0 0 0 rgba(255,201,60,.95), 0 0 0 0 rgba(255,227,154,.8); }
+  60% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.55); border: 6px solid #FFE36B; box-shadow: 0 0 0 28px rgba(255,201,60,0), 0 0 0 50px rgba(255,227,154,0); }
+}
+
+/* ---------- TEACHER PAUSE (board only · ⏸ 정지 / ▶ 계속) ----------------- */
+.b-turnbar .b-turn-btns { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 230px; gap: 4px; }
+.b-turnbar .b-skip-btn, .b-turnbar .b-pause-btn, .b-turnbar .b-lobby-btn {
+  font-size: 12.5px; padding: 6px 9px; min-height: 32px; white-space: nowrap;
+}
+.b-turnbar .b-pause-btn.on { background: var(--gold); }
+.b-pause-ov {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(59,42,32,.64);
+}
+.b-pause-card {
+  background: var(--paper); border: 5px solid var(--ink); border-radius: 24px;
+  box-shadow: 0 12px 0 var(--ink), inset 0 0 0 5px var(--cream);
+  padding: clamp(20px, 3vh, 36px) clamp(26px, 4vw, 56px); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  animation: bPauseIn .28s cubic-bezier(.2,1.4,.4,1) both;
+}
+.b-pause-ico {
+  width: clamp(64px, 7vw, 96px); height: clamp(64px, 7vw, 96px); border-radius: 50%;
+  background: var(--gold-2); border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(34px, 4vw, 52px); line-height: 1;
+}
+.b-pause-card h2 {
+  margin: 4px 0 0; font-family: var(--f-ko); font-weight: 400;
+  font-size: clamp(32px, 3.6vw, 54px); color: var(--ink); line-height: 1.05;
+}
+.b-pause-sub { margin: 0; font-size: clamp(16px, 1.5vw, 22px); color: var(--ink-soft); line-height: 1.35; }
+.b-resume-btn { margin-top: 8px; min-height: 72px; font-size: clamp(24px, 2.4vw, 34px); padding: 10px 34px; }
+@keyframes bPauseIn {
+  0% { transform: scale(.85) translateY(12px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* ---------- NEW ROOM button + confirm modal ------------------------------ */
+.b-newroom-btn { flex: 0 0 auto; white-space: nowrap; font-size: 14px; padding: 8px 12px; min-height: 40px; }
+.b-newroom-card { max-width: min(520px, 92vw); text-align: center; }
+.b-newroom-sub { margin: 4px 0 16px; font-size: clamp(16px, 1.5vw, 21px); color: var(--ink-soft); line-height: 1.4; }
+.b-newroom-sub b { font-family: var(--f-en); font-size: 1.15em; color: #E5484D; letter-spacing: 2px; }

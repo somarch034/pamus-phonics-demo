@@ -550,6 +550,7 @@
   function renderWord(word) {
     var el = $('#wordText');
     el.innerHTML = '';
+    el.className = 'word' + (word.m ? ' voca' : '');
     var w = word.w, hi = word.hi;
     if (hi && hi[0] >= 0) {
       el.appendChild(document.createTextNode(w.slice(0, hi[0])));
@@ -578,8 +579,16 @@
     if (word.grp && word.ipa) {
       sb.hidden = false;
       sb.textContent = word.grp.replace('-', '') + ' · ' + word.ipa;
+    } else if (word.m) {
+      sb.hidden = false;
+      sb.textContent = getBook(state.bookId).name + (word.unitLabel ? ' · ' + word.unitLabel : '');
     } else { sb.hidden = true; }
     renderWord(word);
+    var wm = $('#wordMean');
+    if (wm) {
+      if (word.m) { wm.hidden = false; wm.textContent = word.m; }
+      else { wm.hidden = true; wm.textContent = ''; }
+    }
     $('#chAsk').hidden = false;
     $('#chResult').hidden = true;
     $('#judgeRow').hidden = false;
