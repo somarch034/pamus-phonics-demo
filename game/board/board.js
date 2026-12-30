@@ -1,0 +1,1135 @@
+/* ==========================================================================
+   채움 게임관 1호 · 실시간 칠판 보드 (HOST)
+   학생 폰(/game/?room=XXXX)은 주사위 컨트롤러, 이 화면은 교실 프로젝터 보드.
+   전송 계층: ../realtime.js (BroadcastChannel + PeerJS, anon key 넣으면 Supabase)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var WORDS = window.CHAEUM_GAME_WORDS;
+  var CFG = window.CHAEUM_GAME;
+  var SFX = window.ChaeumSfx;
+  var RT = window.ChaeumRealtime;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0] || CFG.connies[0]; }
+
+  var params = new URLSearchParams(location.search);
+  var LS_KEY = 'chaeum_game_board_v1';
+  var MAX_PLAYERS = 8;
+  var CONNY_SRC = '../assets/conny/conny';
+
+  /* ---------- tiny pixel SVG icons (same as solo game.js) ------------------ */
+  var SVG = {
+    flag: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="3" y="1" width="2" height="14" fill="#3B2A20"/><rect x="5" y="2" width="8" height="2" fill="#E5484D"/>' +
+      '<rect x="5" y="4" width="6" height="2" fill="#E5484D"/><rect x="5" y="6" width="4" height="1" fill="#E5484D"/>' +
+      '<rect x="2" y="14" width="5" height="1" fill="#3B2A20"/></svg>',
+    trophy: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="4" y="1" width="8" height="2" fill="#FFC93C"/><rect x="3" y="3" width="10" height="4" fill="#FFC93C"/>' +
+      '<rect x="2" y="2" width="1" height="4" fill="#E5A100"/><rect x="13" y="2" width="1" height="4" fill="#E5A100"/>' +
+      '<rect x="4" y="7" width="8" height="2" fill="#FFC93C"/><rect x="7" y="9" width="2" height="3" fill="#E5A100"/>' +
+      '<rect x="5" y="12" width="6" height="2" fill="#B5762F"/><rect x="4" y="14" width="8" height="1" fill="#3B2A20"/>' +
+      '<rect x="5" y="2" width="2" height="2" fill="#FFF3B0"/></svg>',
+    star: '<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="7" y="1" width="2" height="2" fill="#FFB020"/><rect x="6" y="3" width="4" height="2" fill="#FFB020"/>' +
+      '<rect x="5" y="5" width="6" height="2" fill="#FFB020"/><rect x="2" y="6" width="12" height="2" fill="#FFB020"/>' +
+      '<rect x="3" y="8" width="10" height="1" fill="#FFB020"/><rect x="4" y="9" width="8" height="1" fill="#F0A000"/>' +
+      '<rect x="4" y="10" width="2" height="2" fill="#FFB020"/><rect x="10" y="10" width="2" height="2" fill="#FFB020"/>' +
+      '<rect x="3" y="12" width="2" height="2" fill="#F0A000"/><rect x="11" y="12" width="2" height="2" fill="#F0A000"/>' +
+      '<rect x="7" y="6" width="2" height="2" fill="#FFE36B"/><rect x="7" y="3" width="2" height="1" fill="#FFE36B"/></svg>',
+    gift: '<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<rect x="2" y="6" width="12" height="9" fill="#FF7FA8"/><rect x="1" y="4" width="14" height="3" fill="#E5484D"/>' +
+      '<rect x="7" y="4" width="2" height="11" fill="#FFE36B"/><rect x="4" y="1" width="3" height="3" fill="#E5484D"/>' +
+      '<rect x="9" y="1" width="3" height="3" fill="#E5484D"/><rect x="6" y="3" width="4" height="1" fill="#FFE36B"/></svg>'
+  };
+
+  /* ---------- state -------------------------------------------------------- */
+  var B = {
+    room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random',
+    phase: 'lobby',                      // lobby | playing | challenge | winner
+    players: [],                         // {id, name, conny, pos, prevPos, connected}
+    activeId: null, winnerId: null,
+    challenge: null,                     // {playerId, word, prev, target, type, dice, stage, pass, heardLast}
+    result: null, lastEvent: null,
+    busy: false, round: 0,
+    pool: [], recent: [],
+    rt: null, cellEls: [], tokenEls: {}, // tokenEls: playerId -> el
+    rosterSeen: {}, qrKey: '', prevPos: {},
+    toastTimer: null
+  };
+  var LENGTHS = [12, 18, 24];
+
+  function getBook(id) {
+    return WORDS.books.filter(function (b) { return b.id === id; })[0] || WORDS.books[0];
+  }
+  function allUnitIds(bookId) { return getBook(bookId).units.map(function (u) { return u.id; }); }
+  function resolveUnitIds() {
+    var all = allUnitIds(B.bookId);
+    if (B.unitMode === 'ALL') return all.slice();
+    return all.indexOf(B.unitMode) >= 0 ? [B.unitMode] : all.slice();
+  }
+  function currentUnitParam() {
+    var ids = resolveUnitIds();
+    return ids.length >= allUnitIds(B.bookId).length ? 'ALL' : ids.join(',');
+  }
+  function buildPool() {
+    var book = getBook(B.bookId), pool = [];
+    var ids = resolveUnitIds();
+    book.units.forEach(function (u) {
+      if (ids.indexOf(u.id) < 0) return;
+      u.words.forEach(function (w) { pool.push(Object.assign({}, w, { unit: u.id, unitLabel: u.label })); });
+    });
+    return pool;
+  }
+  function poolLabel() {
+    var book = getBook(B.bookId), ids = resolveUnitIds();
+    if (ids.length >= book.units.length) return book.name + ' · 전체 유닛';
+    if (ids.length === 1) {
+      var u = book.units.filter(function (x) { return x.id === ids[0]; })[0];
+      return book.name + ' · ' + u.label + ' (' + u.title + ')';
+    }
+    return book.name + ' · ' + ids.length + '개 유닛';
+  }
+  function cellTypeAt(pos) {
+    if (pos === 0) return 'start';
+    if (pos === B.len) return 'finish';
+    var b = CFG.bonus[B.len] || {};
+    return b[pos] || 'num';
+  }
+  function findPlayer(id) { return B.players.filter(function (p) { return p.id === id; })[0] || null; }
+  function connyTaken(conny, exceptId) {
+    return B.players.some(function (p) { return p.conny === conny && p.id !== exceptId; });
+  }
+  function nextFreeConny() {
+    for (var i = 0; i < CFG.connies.length; i++) if (!connyTaken(CFG.connies[i].id)) return CFG.connies[i].id;
+    return null;
+  }
+
+  /* ======================================================================
+     SETTINGS + URL
+     ====================================================================== */
+  function loadSettings() {
+    var ls = {};
+    try { ls = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { ls = {}; }
+    var pRoom = RT.cleanRoom(params.get('room'));
+    B.room = (pRoom && pRoom.length === 4) ? pRoom : RT.newRoomCode();
+    var pBook = params.get('book');
+    if (pBook && WORDS.books.some(function (b) { return b.id === pBook; })) B.bookId = pBook;
+    else if (ls.bookId && WORDS.books.some(function (b) { return b.id === ls.bookId; })) B.bookId = ls.bookId;
+    else B.bookId = 'SD1';
+    var book = getBook(B.bookId);
+    var unitCand = params.get('unit') != null ? params.get('unit') : ls.unitMode;
+    if (!unitCand || unitCand === 'ALL' || unitCand === 'CUSTOM') B.unitMode = 'ALL';
+    else {
+      var first = String(unitCand).split(',')[0].trim().toUpperCase();
+      B.unitMode = book.units.some(function (u) { return u.id === first; }) ? first : 'ALL';
+    }
+    var pLen = +(params.get('len') != null ? params.get('len') : ls.len);
+    B.len = LENGTHS.indexOf(pLen) >= 0 ? pLen : 18;
+    var mode = params.get('mode') || ls.turnMode;
+    B.turnMode = mode === 'seq' ? 'seq' : 'random';
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        bookId: B.bookId, unitMode: B.unitMode, len: B.len, turnMode: B.turnMode
+      }));
+    } catch (e) { }
+  }
+  function syncUrl() {
+    var q = '?room=' + encodeURIComponent(B.room) +
+      '&book=' + encodeURIComponent(B.bookId) +
+      '&unit=' + encodeURIComponent(currentUnitParam()) +
+      '&len=' + B.len +
+      (B.turnMode === 'seq' ? '&mode=seq' : '');
+    try { history.replaceState(null, '', location.pathname + q); } catch (e) { }
+  }
+  function joinUrl() {
+    var base = new URL('../', location.href).href;
+    return base + '?room=' + encodeURIComponent(B.room) +
+      '&book=' + encodeURIComponent(B.bookId) +
+      '&unit=' + encodeURIComponent(currentUnitParam()) +
+      '&len=' + B.len;
+  }
+  function renderQR() {
+    var url = joinUrl();
+    if (B.qrKey !== url) {
+      try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 520, quiet: 4, dark: '#3B2A20', light: '#FFFDF4' }); }
+      catch (e) { console.error('QR error', e); }
+      B.qrKey = url;
+    }
+    $('#joinUrlText').textContent = url;
+    $('#joinUrlText').title = url;
+  }
+
+  function fillBookSelect() {
+    var sel = $('#selBook'); sel.innerHTML = '';
+    WORDS.books.forEach(function (b) {
+      var n = b.units.reduce(function (a, u) { return a + u.words.length; }, 0);
+      var o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name + ' · ' + b.sub + ' (' + n + ')';
+      sel.appendChild(o);
+    });
+    sel.value = B.bookId;
+  }
+  function fillUnitSelect() {
+    var book = getBook(B.bookId), sel = $('#selUnit'); sel.innerHTML = '';
+    var tot = book.units.reduce(function (a, u) { return a + u.words.length; }, 0);
+    var oAll = document.createElement('option');
+    oAll.value = 'ALL'; oAll.textContent = '전체 유닛 (' + tot + '단어)';
+    sel.appendChild(oAll);
+    book.units.forEach(function (u) {
+      var o = document.createElement('option');
+      o.value = u.id; o.textContent = u.label + ' · ' + u.title + ' (' + u.words.length + ')';
+      sel.appendChild(o);
+    });
+    sel.value = B.unitMode;
+  }
+  function fillLenSelect() {
+    var sel = $('#selLen'); sel.innerHTML = '';
+    CFG.lengths.forEach(function (l) {
+      var o = document.createElement('option');
+      o.value = String(l.v); o.textContent = l.label + ' (' + l.sub + ')';
+      sel.appendChild(o);
+    });
+    sel.value = String(B.len);
+  }
+  function syncSettingsUI() {
+    var editable = B.phase === 'lobby' && !B.busy;
+    $('#selBook').disabled = !editable;
+    $('#selUnit').disabled = !editable;
+    $('#selLen').disabled = !editable;
+    var btns = document.querySelectorAll('.b-mode-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].dataset.mode === B.turnMode);
+      btns[i].disabled = !editable;
+    }
+    $('#skipBtn').disabled = !(B.phase === 'playing' && B.activeId && !B.busy);
+    $('#toLobbyBtn').disabled = B.busy;
+  }
+
+  /* ======================================================================
+     REALTIME (host)
+     ====================================================================== */
+  function onStatus(st) {
+    var el = $('#connBadge');
+    if (!el) return;
+    var cls = 'connecting', txt = '🟡 연결 중...';
+    if (st.state === 'ready') { cls = 'ready'; txt = '🟢 실시간 연결됨'; }
+    else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기만 연결'; }
+    else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    el.className = 'conn-badge ' + cls;
+    el.textContent = txt;
+    el.title = (st.detail || '') + (st.direct ? ' · 직접 연결 ' + st.direct + '대' : '');
+  }
+  function connectRt() {
+    if (B.rt) { try { B.rt.close(); } catch (e) { } }
+    B.rt = RT.create({
+      role: 'host',
+      room: B.room,
+      onMessage: onRtMessage,
+      onStatus: onStatus,
+      onPeerDisconnect: function (pid) { handleGone(pid); },
+      onRoomTaken: onRoomTaken
+    });
+  }
+  function onRoomTaken(oldRoom) {
+    if (B.room !== oldRoom || B.phase !== 'lobby') return;
+    B.room = RT.newRoomCode();
+    B.qrKey = '';
+    syncUrl();
+    connectRt();
+    renderAll();
+    toast('방 코드가 새 코드로 바뀌었어요: ' + B.room);
+  }
+  function onRtMessage(msg) {
+    switch (msg.type) {
+      case 'hello': handleHello(msg); break;
+      case 'roll': handleRoll(msg); break;
+      case 'heard': handleHeard(msg); break;
+      case 'result': handleStudentResult(msg); break;
+      case 'bye': handleGone(msg.playerId); break;
+      case 'peek': broadcastState(); break;
+    }
+  }
+  function broadcastState() {
+    if (!B.rt) return;
+    B.rt.send({ type: 'state', state: publicState() });
+  }
+  function publicState() {
+    return {
+      room: B.room, phase: B.phase, round: B.round,
+      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len },
+      turnMode: B.turnMode,
+      players: B.players.map(function (p) {
+        return { id: p.id, name: p.name, conny: p.conny, pos: p.pos, connected: p.connected };
+      }),
+      activeId: B.activeId, winnerId: B.winnerId,
+      challenge: B.challenge ? {
+        playerId: B.challenge.playerId, word: B.challenge.word,
+        prev: B.challenge.prev, target: B.challenge.target, type: B.challenge.type,
+        dice: B.challenge.dice, stage: B.challenge.stage, pass: B.challenge.pass
+      } : null,
+      result: B.result,
+      lastEvent: B.lastEvent
+    };
+  }
+
+  /* ---------- incoming messages ------------------------------------------- */
+  function handleHello(msg) {
+    var pid = String(msg.playerId || '').slice(0, 32);
+    if (!pid) return;
+    var name = String(msg.name || '').trim().slice(0, 10) || '친구';
+    var conny = +msg.conny;
+    if (!(conny >= 1 && conny <= 8)) conny = 0;
+    var p = findPlayer(pid);
+    if (p) {
+      p.name = name; p.connected = true;
+      if (conny && p.conny !== conny && !connyTaken(conny, pid)) p.conny = conny;
+      sendWelcome(p);
+      broadcastState();
+      renderAll();
+      return;
+    }
+    if (B.players.length >= MAX_PLAYERS) {
+      B.rt.send({ type: 'full', _to: pid });
+      return;
+    }
+    if (!conny || connyTaken(conny)) conny = nextFreeConny();
+    if (!conny) { B.rt.send({ type: 'full', _to: pid }); return; }
+    p = { id: pid, name: name, conny: conny, pos: 0, prevPos: 0, connected: true };
+    B.players.push(p);
+    SFX.blip();
+    sendWelcome(p);
+    broadcastState();
+    renderAll();
+  }
+  function sendWelcome(p) {
+    B.rt.send({ type: 'welcome', _to: p.id, playerId: p.id, conny: p.conny, state: publicState() });
+  }
+  function handleGone(pid) {
+    var i = -1;
+    for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { i = k; break; }
+    if (i < 0) return;
+    if (B.phase === 'lobby') {
+      B.players.splice(i, 1);
+      delete B.rosterSeen[pid];
+    } else {
+      B.players[i].connected = false;
+    }
+    broadcastState();
+    renderAll();
+  }
+  function kickPlayer(pid) {
+    var i = -1;
+    for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { i = k; break; }
+    if (i < 0) return;
+    B.players.splice(i, 1);
+    delete B.rosterSeen[pid];
+    B.rt.send({ type: 'kicked', _to: pid });
+    if (B.activeId === pid && B.phase === 'playing') {
+      B.activeId = null;
+    }
+    broadcastState();
+    renderAll();
+    if (B.phase !== 'lobby') { rebuildTokens(); }
+  }
+
+  /* ======================================================================
+     GAME FLOW (host authoritative)
+     ====================================================================== */
+  function pickWord() {
+    var pool = B.pool;
+    var cands = pool.filter(function (w) { return B.recent.indexOf(w.w) < 0; });
+    if (!cands.length) cands = pool;
+    var w = cands[Math.floor(Math.random() * cands.length)];
+    B.recent.push(w.w);
+    if (B.recent.length > 3) B.recent.shift();
+    return w;
+  }
+
+  function startGame() {
+    if (B.phase !== 'lobby' || B.busy) return;
+    var ready = B.players.filter(function (p) { return p.connected; });
+    if (!ready.length) { toast('먼저 학생 폰이 들어와야 해요!'); return; }
+    B.pool = buildPool();
+    if (!B.pool.length) { toast('이 교재에 단어가 없어요!'); return; }
+    SFX.warm();
+    B.players = ready;
+    B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    B.recent = []; B.challenge = null; B.result = null; B.winnerId = null; B.lastEvent = null;
+    B.activeId = null;
+    B.round++;
+    B.phase = 'playing';
+    $('#winnerModal').hidden = true;
+    $('#challengeModal').hidden = true;
+    showView('game');
+    buildBoard();
+    syncSettingsUI();
+    var first = B.players[0];
+    if (B.turnMode === 'random' && B.players.length > 1) {
+      B.busy = true; syncSettingsUI();
+      roulette().then(function (p) {
+        B.busy = false;
+        setActive(p);
+        broadcastState();
+        renderAll();
+      });
+    } else {
+      setActive(first);
+      broadcastState();
+      renderAll();
+    }
+    SFX.blip();
+  }
+
+  async function roulette() {
+    var players = B.players;
+    if (players.length <= 1) return players[0];
+    var bar = $('#turnBar');
+    bar.classList.add('roulette');
+    var idx = Math.floor(Math.random() * players.length);
+    var steps = 12 + Math.floor(Math.random() * 7);
+    for (var s = 0; s < steps; s++) {
+      idx = (idx + 1) % players.length;
+      var p = players[idx], c = connyById(p.conny);
+      $('#turnAvatar').innerHTML = '<img src="' + CONNY_SRC + c.id + '.png" alt="" class="px">';
+      $('#turnWho').textContent = p.name + '님...?';
+      $('#turnSub').textContent = '두구두구 두구두구...';
+      SFX.tick();
+      await wait(55 + s * 6);
+    }
+    bar.classList.remove('roulette');
+    return players[idx];
+  }
+
+  function setActive(p) {
+    B.activeId = p.id;
+    Object.keys(B.tokenEls).forEach(function (id) {
+      B.tokenEls[id].classList.toggle('active', id === p.id);
+    });
+    var c = connyById(p.conny);
+    $('#turnAvatar').innerHTML = '<img src="' + CONNY_SRC + c.id + '.png" alt="' + c.name + '" class="px">';
+    $('#turnWho').textContent = p.name + '님 차례!';
+    $('#turnSub').textContent = '📱 폰에서 주사위를 위로 휙! 던져요!';
+    if (p.connected === false) $('#turnSub').textContent = '⚠ 연결이 끊겼어요 — ⏭ 차례 넘기기를 눌러요';
+    highlightActiveCell(p);
+    syncSettingsUI();
+  }
+  function setTurnSub(txt) { $('#turnSub').textContent = txt; }
+
+  async function handleRoll(msg) {
+    if (B.phase !== 'playing' || B.busy) return;
+    if (!msg.playerId || msg.playerId !== B.activeId) return;
+    var p = findPlayer(msg.playerId);
+    if (!p) return;
+    var dice = Math.max(1, Math.min(6, Math.floor(+msg.dice || 1)));
+    B.busy = true; B.lastEvent = null;
+    syncSettingsUI();
+    $('#turnSub').textContent = '🎲 ' + dice + '! 주사위가 굴러가요...';
+    await animateDice(dice);
+    var prev = p.pos;
+    var target = Math.min(B.len, prev + dice);
+    p.prevPos = prev;
+    $('#turnSub').textContent = '🎲 ' + dice + ' → ' + target + '번 칸으로!';
+    await hopTo(p, target);
+    highlightActiveCell(p);
+    var type = cellTypeAt(target);
+    if (type === 'gift') {
+      SFX.bonus();
+      toast('🎁 단어 패스! 읽지 않고 통과했어요!');
+      celebrateCell(target);
+      B.busy = false;
+      await wait(1100);
+      B.lastEvent = { kind: 'gift', playerId: p.id, dice: dice, target: target };
+      await advanceTurn();
+      return;
+    }
+    var word = pickWord();
+    B.challenge = {
+      playerId: p.id, word: word, prev: prev, target: target, type: type, dice: dice,
+      stage: 'ask', pass: null, heardLast: ''
+    };
+    B.phase = 'challenge';
+    B.busy = false;
+    openChallengeUI();
+    broadcastState();
+    renderAll();
+  }
+
+  function handleHeard(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask' || msg.playerId !== ch.playerId) return;
+    ch.heardLast = String(msg.text || '').slice(0, 80);
+    var el = $('#heardLine');
+    if (ch.heardLast) el.innerHTML = '🎤 학생이 읽은 말: <b>“' + esc(ch.heardLast) + '”</b>';
+  }
+  function handleStudentResult(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask' || B.busy) return;
+    if (msg.playerId !== ch.playerId) return;
+    judge(!!msg.pass, msg.heard);
+  }
+
+  function judge(pass, heard) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask') return;
+    var p = findPlayer(ch.playerId);
+    if (!p) return;
+    var word = ch.word;
+    ch.stage = 'result';
+    ch.pass = !!pass;
+    if (heard) ch.heardLast = String(heard).slice(0, 80);
+    var icon, title, sub, nextLabel;
+    if (pass) {
+      SFX.correct();
+      celebrateCell(p.pos);
+      burstAtToken(p, 62);
+      if (ch.target === B.len) {
+        icon = '🏆'; title = '정답! 결승선 통과!'; sub = word.w + ' — 완벽해요!'; nextLabel = '🏆 우승 확인!';
+      } else if (ch.type === 'star') {
+        icon = '✅'; title = '정답! 통과!'; sub = '🌟 한 번 더! ' + p.name + '님이 주사위를 한 번 더!'; nextLabel = '🌟 한 번 더 던지기';
+      } else {
+        icon = '✅'; title = '정답! 통과!'; sub = word.w + ' — 잘 읽었어요!'; nextLabel = '다음 차례 ▶';
+      }
+    } else {
+      SFX.wrong();
+      rollbackToken(p, ch.prev);
+      icon = '❌'; title = '아쉬워요!'; sub = '말이 제자리로 슝~ 돌아갔어요!'; nextLabel = '다음 차례 ▶';
+    }
+    B.result = {
+      playerId: p.id, pass: !!pass, word: word.w, icon: icon, title: title, sub: sub, nextLabel: nextLabel,
+      finish: !!(pass && ch.target === B.len),
+      star: !!(pass && ch.type === 'star' && ch.target !== B.len)
+    };
+    showResultUI();
+    broadcastState();
+    renderAll();
+  }
+
+  function onNext() {
+    if (!B.challenge || B.challenge.stage !== 'result' || B.busy) return;
+    var ch = B.challenge, res = B.result;
+    $('#challengeModal').hidden = true;
+    B.challenge = null; B.result = null;
+    var p = findPlayer(ch.playerId);
+    if (res && res.finish && p) { showWinner(p); return; }
+    if (res && res.star && p) {
+      B.phase = 'playing'; B.lastEvent = null;
+      setActive(p);
+      toast('🌟 한 번 더! 다시 주사위를 던져요!');
+      broadcastState();
+      renderAll();
+      return;
+    }
+    advanceTurn();
+  }
+
+  async function advanceTurn() {
+    if (B.players.length === 0) return;
+    B.phase = 'playing';
+    B.challenge = null; B.result = null;
+    var next = null;
+    if (B.players.length === 1) next = B.players[0];
+    else if (B.turnMode === 'seq') {
+      var curIdx = -1;
+      for (var i = 0; i < B.players.length; i++) if (B.players[i].id === B.activeId) curIdx = i;
+      next = B.players[(curIdx + 1) % B.players.length];
+    } else {
+      B.busy = true; syncSettingsUI();
+      next = await roulette();
+      B.busy = false;
+    }
+    setActive(next);
+    broadcastState();
+    renderAll();
+  }
+
+  function skipTurn() {
+    if (B.phase !== 'playing' || !B.activeId || B.busy) return;
+    B.lastEvent = null;
+    toast('⏭ 다음 차례로 넘어가요!');
+    advanceTurn();
+  }
+
+  function showWinner(p) {
+    B.winnerId = p.id;
+    B.phase = 'winner';
+    SFX.win();
+    confettiRain(90);
+    var c = connyById(p.conny);
+    var img = $('#winImg');
+    img.src = CONNY_SRC + c.id + '.png'; img.alt = c.name;
+    $('#winName').textContent = p.name + ' · ' + c.name;
+    var rest = B.players.filter(function (x) { return x !== p; })
+      .sort(function (a, b) { return b.pos - a.pos; });
+    var order = [p].concat(rest);
+    var ol = $('#rankList'); ol.innerHTML = '';
+    order.forEach(function (pl, i) {
+      var cc = connyById(pl.conny);
+      var li = document.createElement('li');
+      if (i === 0) li.className = 'first';
+      li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span>' +
+        '<img src="' + CONNY_SRC + cc.id + '.png" alt="" width="' + cc.w + '" height="' + cc.h + '">' +
+        '<span class="rk-name">' + esc(pl.name) + ' · ' + cc.name + '</span>' +
+        '<span class="rk-pos-val">' + (pl.pos === B.len ? '🏁 완주!' : pl.pos + '번 칸') + '</span>';
+      ol.appendChild(li);
+    });
+    $('#winnerModal').hidden = false;
+    broadcastState();
+    renderAll();
+    setTimeout(function () { burstAtToken(p, 70, 1.3); }, 220);
+  }
+
+  function onAgain() {
+    $('#winnerModal').hidden = true;
+    if (!B.players.length) { toLobby(); return; }
+    B.winnerId = null; B.phase = 'playing'; B.round++;
+    B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    B.pool = buildPool();
+    B.recent = []; B.challenge = null; B.result = null; B.lastEvent = null; B.activeId = null;
+    buildBoard();
+    var first = B.players[0];
+    if (B.turnMode === 'random' && B.players.length > 1) {
+      B.busy = true; syncSettingsUI();
+      roulette().then(function (p) {
+        B.busy = false; setActive(p); broadcastState(); renderAll();
+      });
+    } else {
+      setActive(first);
+      broadcastState();
+      renderAll();
+    }
+    SFX.blip();
+  }
+
+  function toLobby() {
+    if (B.busy) return;
+    $('#winnerModal').hidden = true;
+    $('#challengeModal').hidden = true;
+    B.phase = 'lobby'; B.challenge = null; B.result = null; B.lastEvent = null;
+    B.activeId = null; B.winnerId = null;
+    B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    showView('lobby');
+    syncSettingsUI();
+    renderAll();
+    broadcastState();
+  }
+
+  /* ======================================================================
+     CHALLENGE MODAL (board)
+     ====================================================================== */
+  function renderWord(word) {
+    var el = $('#wordText');
+    el.innerHTML = '';
+    var w = word.w, hi = word.hi;
+    if (hi && hi[0] >= 0) {
+      el.appendChild(document.createTextNode(w.slice(0, hi[0])));
+      var s = document.createElement('span');
+      s.className = 'hl';
+      s.textContent = w.slice(hi[0], hi[1]);
+      el.appendChild(s);
+      el.appendChild(document.createTextNode(w.slice(hi[1])));
+    } else el.textContent = w;
+  }
+  function openChallengeUI() {
+    var ch = B.challenge, p = findPlayer(ch.playerId);
+    if (!ch || !p) return;
+    var c = connyById(p.conny);
+    var av = $('#chImg');
+    av.src = CONNY_SRC + c.id + '.png'; av.alt = c.name;
+    $('.ch-avatar').style.setProperty('--pbg', c.bg);
+    $('#chName').textContent = p.name;
+    var bonusTxt = ch.type === 'star' ? ' · 🌟 한 번 더' : (ch.type === 'finish' ? ' · 🏁 결승선!' : '');
+    $('#chCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
+    var sb = $('#chSound');
+    if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ' · ' + ch.word.ipa; }
+    else sb.hidden = true;
+    renderWord(ch.word);
+    $('#chAsk').hidden = false;
+    $('#chResult').hidden = true;
+    $('#judgeRow').hidden = false;
+    $('#heardLine').textContent = '';
+    $('#challengeModal').hidden = false;
+  }
+  function showResultUI() {
+    var r = B.result;
+    $('#chAsk').hidden = true;
+    $('#chResult').hidden = false;
+    $('#judgeRow').hidden = true;
+    $('#resIcon').textContent = r.icon;
+    var rt = $('#resTitle');
+    rt.textContent = r.title;
+    rt.className = 'res-title ' + (r.pass ? 'ok' : 'ng');
+    $('#resSub').textContent = r.sub;
+    $('#nextBtn').textContent = r.nextLabel;
+  }
+
+  /* ======================================================================
+     BOARD RENDERING (adapted from solo game.js — larger projector tokens)
+     ====================================================================== */
+  function tokScale() {
+    var w = window.innerWidth;
+    return w >= 1100 ? 1.7 : (w >= 760 ? 1.45 : 1.15);
+  }
+  function tokenSize(p) {
+    var c = connyById(p.conny), s = tokScale();
+    return { w: Math.round(c.w * s), h: Math.round(c.h * s) };
+  }
+  function createToken(p, layer) {
+    var c = connyById(p.conny), ts = tokenSize(p);
+    var el = document.createElement('div');
+    el.className = 'token no-trans';
+    el.dataset.pid = p.id;
+    el.style.width = ts.w + 'px';
+    el.style.height = ts.h + 'px';
+    el.style.setProperty('--cc', c.color);
+    el.innerHTML = '<div class="tok-inner" style="--cc:' + c.color + '">' +
+      '<span class="tok-shadow"></span>' +
+      '<img src="' + CONNY_SRC + c.id + '.png" alt="' + c.name + '" style="width:' + ts.w + 'px;height:' + ts.h + 'px" draggable="false">' +
+      '<span class="tok-badge">' + esc(p.name.slice(0, 1)) + '</span></div>';
+    layer.appendChild(el);
+    return el;
+  }
+  function buildBoard() {
+    var board = $('#board');
+    var total = B.len + 1;
+    var cols = window.innerWidth < 760 ? 5 : 7;
+    board.style.setProperty('--cols', cols);
+    board.innerHTML = '';
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'board-path');
+    svg.setAttribute('aria-hidden', 'true');
+    board.appendChild(svg);
+    B.cellEls = [];
+    for (var k = 0; k < total; k++) {
+      var row = Math.floor(k / cols);
+      var col = (row % 2 === 0) ? (k % cols) : (cols - 1 - (k % cols));
+      var type = cellTypeAt(k);
+      var cell = document.createElement('div');
+      cell.className = 'cell t' + ((k + row * 2) % 6) + ' c-' + type;
+      cell.style.gridRow = String(row + 1);
+      cell.style.gridColumn = String(col + 1);
+      cell.dataset.pos = String(k);
+      if (type === 'start') cell.innerHTML = SVG.flag + '<span class="lbl">START</span>';
+      else if (type === 'finish') cell.innerHTML = SVG.trophy + '<span class="lbl">FINISH</span>';
+      else if (type === 'star') cell.innerHTML = SVG.star + '<span class="lbl">한 번 더</span>';
+      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">단어 패스</span>';
+      else cell.innerHTML = '<span class="num">' + k + '</span>';
+      board.appendChild(cell);
+      B.cellEls.push(cell);
+    }
+    var layer = document.createElement('div');
+    layer.className = 'token-layer';
+    layer.id = 'tokenLayer';
+    board.appendChild(layer);
+    B.tokenEls = {};
+    B.players.forEach(function (p) { B.tokenEls[p.id] = createToken(p, layer); });
+    requestAnimationFrame(function () {
+      drawPath();
+      placeAllTokens(true);
+      var act = B.activeId && findPlayer(B.activeId);
+      if (act) {
+        highlightActiveCell(act);
+        if (B.tokenEls[act.id]) B.tokenEls[act.id].classList.add('active');
+      }
+    });
+  }
+  function syncTokens() {
+    var layer = $('#tokenLayer');
+    if (!layer) return;
+    var needRebuild = false;
+    if (Object.keys(B.tokenEls).length !== B.players.length) needRebuild = true;
+    if (!needRebuild) {
+      for (var i = 0; i < B.players.length; i++) if (!B.tokenEls[B.players[i].id]) { needRebuild = true; break; }
+    }
+    if (needRebuild) {
+      layer.innerHTML = '';
+      B.tokenEls = {};
+      B.players.forEach(function (p) { B.tokenEls[p.id] = createToken(p, layer); });
+      requestAnimationFrame(function () { drawPath(); placeAllTokens(true); });
+    }
+  }
+  function rebuildTokens() {
+    var layer = $('#tokenLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    B.tokenEls = {};
+    B.players.forEach(function (p) { B.tokenEls[p.id] = createToken(p, layer); });
+    requestAnimationFrame(function () { drawPath(); placeAllTokens(true); });
+  }
+
+  function cellFootPos(pos, p, spread, dy) {
+    var cell = B.cellEls[pos];
+    if (!cell) return { x: 0, y: 0 };
+    var ts = tokenSize(p);
+    var cx = cell.offsetLeft + cell.offsetWidth / 2 + (spread || 0);
+    var bottom = cell.offsetTop + cell.offsetHeight - 3 + (dy || 0);
+    return { x: cx - ts.w / 2, y: bottom - ts.h };
+  }
+  function moveTokenEl(p, x, y, dur) {
+    var el = B.tokenEls[p.id];
+    if (!el) return;
+    el.style.transitionDuration = (dur == null ? 160 : dur) + 'ms';
+    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+  }
+  function placeAllTokens(instant) {
+    var groups = {};
+    B.players.forEach(function (p) { (groups[p.pos] = groups[p.pos] || []).push(p); });
+    Object.keys(groups).forEach(function (posStr) {
+      var pos = +posStr, arr = groups[posStr], cell = B.cellEls[pos];
+      if (!cell) return;
+      var n = arr.length;
+      arr.forEach(function (p, i) {
+        var spread = n > 1 ? Math.min(cell.offsetWidth * 0.3, 26) * (i - (n - 1) / 2) : 0;
+        var dy = n > 1 ? ((i % 3) - 1) * 5 : 0;
+        var fp = cellFootPos(pos, p, spread, dy);
+        var el = B.tokenEls[p.id];
+        if (!el) return;
+        if (instant) {
+          el.classList.add('no-trans');
+          moveTokenEl(p, fp.x, fp.y, 0);
+          void el.offsetWidth;
+          requestAnimationFrame(function () { el.classList.remove('no-trans'); });
+        } else {
+          moveTokenEl(p, fp.x, fp.y, 180);
+        }
+      });
+    });
+  }
+  function drawPath() {
+    var board = $('#board');
+    var svg = board.querySelector('.board-path');
+    if (!svg || !B.cellEls.length) return;
+    var W = board.clientWidth, H = board.clientHeight;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var pts = [];
+    for (var k = 0; k <= B.len; k++) {
+      var c = B.cellEls[k];
+      pts.push((c.offsetLeft + c.offsetWidth / 2).toFixed(1) + ',' + (c.offsetTop + c.offsetHeight / 2).toFixed(1));
+    }
+    var d = 'M' + pts.join(' L');
+    var cw = B.cellEls[0].offsetWidth || 60;
+    var w1 = Math.max(14, cw * 0.56);
+    svg.innerHTML =
+      '<path d="' + d + '" fill="none" stroke="#3B2A20" stroke-width="' + (w1 + 9) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>' +
+      '<path d="' + d + '" fill="none" stroke="#F1D9A6" stroke-width="' + w1 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="#C9A36B" stroke-width="' + Math.max(2, cw * 0.075) + '" stroke-dasharray="' + Math.max(4, cw * 0.11) + ' ' + Math.max(6, cw * 0.17) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  function highlightActiveCell(p) {
+    B.cellEls.forEach(function (el) { el.classList.remove('lit'); el.style.removeProperty('--cc'); });
+    var cell = B.cellEls[p.pos];
+    if (!cell) return;
+    var c = connyById(p.conny);
+    cell.style.setProperty('--cc', c.color);
+    cell.classList.add('lit');
+  }
+  function celebrateCell(pos) {
+    var cell = B.cellEls[pos];
+    if (!cell) return;
+    cell.classList.remove('celebrate');
+    void cell.offsetWidth;
+    cell.classList.add('celebrate');
+    setTimeout(function () { cell.classList.remove('celebrate'); }, 620);
+  }
+
+  async function hopTo(p, target) {
+    for (var k = p.pos + 1; k <= target; k++) {
+      var fp = cellFootPos(k, p);
+      moveTokenEl(p, fp.x, fp.y, 150);
+      SFX.hop();
+      await wait(170);
+    }
+    p.pos = target;
+    placeAllTokens(false);
+  }
+  function rollbackToken(p, toPos) {
+    var fp = cellFootPos(toPos, p);
+    var el = B.tokenEls[p.id];
+    p.pos = toPos;
+    if (!el) return;
+    el.classList.add('rollback', 'slideback');
+    el.style.transitionDuration = '520ms';
+    el.style.transform = 'translate3d(' + fp.x.toFixed(1) + 'px,' + fp.y.toFixed(1) + 'px,0)';
+    setTimeout(function () { el.classList.remove('rollback', 'slideback'); }, 560);
+    setTimeout(function () {
+      placeAllTokens(false);
+      if (B.activeId === p.id) highlightActiveCell(p);
+    }, 570);
+  }
+
+  /* ---------- dice on the turn bar ---------------------------------------- */
+  var DICE_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function buildDice() {
+    var d = $('#bDice');
+    d.innerHTML = '';
+    for (var i = 0; i < 9; i++) d.appendChild(document.createElement('i'));
+    showDie(1);
+  }
+  function showDie(n) {
+    var pips = DICE_PIPS[n] || [];
+    var kids = $('#bDice').children;
+    for (var i = 0; i < kids.length; i++) kids[i].classList.toggle('on', pips.indexOf(i) >= 0);
+  }
+  async function animateDice(finalFace) {
+    var d = $('#bDice');
+    d.classList.remove('landed');
+    d.classList.add('rolling');
+    SFX.dice();
+    var t0 = performance.now();
+    while (performance.now() - t0 < 560) {
+      showDie(1 + Math.floor(Math.random() * 6));
+      await wait(60);
+    }
+    d.classList.remove('rolling');
+    showDie(finalFace);
+    d.classList.add('landed');
+    SFX.land();
+    setTimeout(function () { d.classList.remove('landed'); }, 420);
+    await wait(220);
+  }
+
+  /* ======================================================================
+     RENDER
+     ====================================================================== */
+  function showView(which) {
+    $('#lobbyView').hidden = which !== 'lobby';
+    $('#gameView').hidden = which !== 'game';
+  }
+  function renderAll() {
+    syncSettingsUI();
+    if (B.phase === 'lobby') {
+      showView('lobby');
+      renderLobby();
+    } else {
+      showView('game');
+      renderGame();
+    }
+  }
+  function renderLobby() {
+    renderQR();
+    $('#roomCode').textContent = B.room;
+    var list = $('#rosterList');
+    list.innerHTML = '';
+    var aliveSeen = {};
+    B.players.forEach(function (p) {
+      aliveSeen[p.id] = true;
+      var c = connyById(p.conny);
+      var isNew = !B.rosterSeen[p.id];
+      B.rosterSeen[p.id] = true;
+      var el = document.createElement('div');
+      el.className = 'b-player' + (isNew ? ' pop' : '') + (p.connected ? '' : ' offline');
+      el.style.setProperty('--cbg', c.bg);
+      el.style.setProperty('--cc', c.color);
+      el.innerHTML = '<img src="' + CONNY_SRC + c.id + '.png" alt="' + c.name + '">' +
+        '<div class="bp-text"><span class="bp-name">' + esc(p.name) + '</span>' +
+        '<span class="bp-sub">' + c.name + ' · ' + (p.connected ? '연결됨' : '연결 끊김') + '</span></div>' +
+        '<button type="button" class="bp-x" aria-label="' + esc(p.name) + ' 내보내기" title="내보내기">✕</button>';
+      el.querySelector('.bp-x').addEventListener('click', function () { kickPlayer(p.id); });
+      list.appendChild(el);
+    });
+    for (var k in B.rosterSeen) if (!aliveSeen[k]) delete B.rosterSeen[k];
+    $('#rosterEmpty').hidden = B.players.length > 0;
+    $('#rosterCount').textContent = B.players.length + '/' + MAX_PLAYERS;
+    var connectedN = B.players.filter(function (p) { return p.connected; }).length;
+    $('#startBtn').disabled = connectedN === 0;
+    $('#startHint').textContent = connectedN === 0
+      ? '학생 폰에서 QR을 찍어 들어오세요!'
+      : '준비 완료! ' + connectedN + '명과 게임을 시작해요!';
+  }
+  function renderGame() {
+    syncTokens();
+    var act = B.activeId && findPlayer(B.activeId);
+    if (!act && B.phase === 'playing' && !B.busy) {
+      $('#turnWho').textContent = '차례를 정하는 중...';
+      $('#turnSub').textContent = '두구두구 두구두구...';
+    }
+  }
+
+  /* ======================================================================
+     TOAST + CONFETTI + TTS (same as solo)
+     ====================================================================== */
+  function toast(msg, ms) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(B.toastTimer);
+    B.toastTimer = setTimeout(function () { t.hidden = true; }, ms || 1900);
+  }
+
+  var confetti = (function () {
+    var cv = $('#confetti');
+    var ctx = cv.getContext('2d');
+    var parts = [], raf = null;
+    var COLORS = ['#E5484D', '#FFC93C', '#2FC3A4', '#3E6BFF', '#FF6FA5', '#FF8A2B', '#8A5CF6', '#FFF7E3'];
+    function resize() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.floor(innerWidth * dpr);
+      cv.height = Math.floor(innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    function spawn(x, y, n, power) {
+      for (var i = 0; i < n; i++) {
+        var ang = Math.random() * Math.PI * 2, sp = (2 + Math.random() * 7) * (power || 1);
+        parts.push({
+          x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 4,
+          w: 6 + Math.random() * 7, h: 6 + Math.random() * 7,
+          c: COLORS[(Math.random() * COLORS.length) | 0],
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+          life: 80 + Math.random() * 45
+        });
+      }
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+    function loop() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.vy += 0.28; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.rot += p.vr; p.life--;
+        if (p.life <= 0 || p.y > innerHeight + 20) { parts.splice(i, 1); continue; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (parts.length) raf = requestAnimationFrame(loop);
+      else { raf = null; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+    return {
+      burst: function (x, y, n, power) { spawn(x, y, n || 40, power || 1); },
+      rain: function (n) {
+        for (var i = 0; i < (n || 80); i++) {
+          spawn(Math.random() * innerWidth, -10, 1, 0.5);
+          var p = parts[parts.length - 1];
+          p.vy = 2 + Math.random() * 3; p.vx = (Math.random() - 0.5) * 2.4;
+        }
+        if (!raf) raf = requestAnimationFrame(loop);
+      }
+    };
+  })();
+  function confettiRain(n) { confetti.rain(n); }
+  function burstAtToken(p, n, power) {
+    var el = B.tokenEls[p.id];
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    confetti.burst(r.left + r.width / 2, r.top + r.height * 0.45, n || 40, power || 1);
+  }
+
+  var voices = [];
+  function loadVoices() { try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { }
+  }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = 0.82; u.pitch = 1.05;
+      var v = voices.filter(function (x) { return /en[-_]US/i.test(x.lang) && /Samantha|Google US|Aria|Jenny|Zira|Michelle|Alex/i.test(x.name); })[0] ||
+        voices.filter(function (x) { return /en[-_]US/i.test(x.lang); })[0] ||
+        voices.filter(function (x) { return /^en/i.test(x.lang); })[0];
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+
+  /* ======================================================================
+     EVENTS + INIT
+     ====================================================================== */
+  function copyLink() {
+    var url = joinUrl();
+    var done = function () { toast('🔗 학생 참가 링크가 복사됐어요!'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url, done); });
+    } else fallbackCopy(url, done);
+  }
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); cb();
+    } catch (e) { toast('복사가 안 돼요. 링크를 길게 눌러 복사해 주세요.'); }
+  }
+
+  var resizeTimer = null;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (B.phase === 'lobby') return;
+      var act = B.activeId && findPlayer(B.activeId);
+      buildBoard();
+      if (act) highlightActiveCell(act);
+      if (B.challenge && B.challenge.stage === 'ask') { /* modal unchanged */ }
+    }, 180);
+  }
+
+  function bindEvents() {
+    $('#selBook').addEventListener('change', function () {
+      if (B.phase !== 'lobby') return;
+      B.bookId = this.value; B.unitMode = 'ALL';
+      fillUnitSelect();
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+    });
+    $('#selUnit').addEventListener('change', function () {
+      if (B.phase !== 'lobby') return;
+      B.unitMode = this.value;
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+    });
+    $('#selLen').addEventListener('change', function () {
+      if (B.phase !== 'lobby') return;
+      B.len = +this.value;
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+    });
+    $('#modeWrap').addEventListener('click', function (e) {
+      var b = e.target.closest('.b-mode-btn');
+      if (!b || B.phase !== 'lobby') return;
+      B.turnMode = b.dataset.mode;
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+      SFX.pop();
+    });
+    $('#startBtn').addEventListener('click', startGame);
+    $('#copyLinkBtn').addEventListener('click', copyLink);
+    $('#passBtn').addEventListener('click', function () { judge(true); });
+    $('#failBtn').addEventListener('click', function () { judge(false); });
+    $('#ttsBtn').addEventListener('click', function () { if (B.challenge) speak(B.challenge.word.say); });
+    $('#nextBtn').addEventListener('click', onNext);
+    $('#againBtn').addEventListener('click', onAgain);
+    $('#lobbyBtn').addEventListener('click', toLobby);
+    $('#skipBtn').addEventListener('click', skipTurn);
+    $('#toLobbyBtn').addEventListener('click', toLobby);
+    window.addEventListener('resize', onResize);
+    document.addEventListener('pointerdown', function () { try { SFX.warm(); } catch (e) { } }, { once: true });
+  }
+
+  function init() {
+    loadSettings();
+    fillBookSelect();
+    fillUnitSelect();
+    fillLenSelect();
+    buildDice();
+    bindEvents();
+    syncUrl();
+    connectRt();
+    renderAll();
+
+    // debug / QA hooks
+    window.__board = {
+      B: B, publicState: publicState, judge: judge, onNext: onNext,
+      startGame: startGame, onAgain: onAgain, toLobby: toLobby,
+      joinUrl: joinUrl, getTransport: function () { return B.rt; }
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

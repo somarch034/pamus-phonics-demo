@@ -1,0 +1,233 @@
+/* ==========================================================================
+   채움 게임관 1호 · 실시간 칠판 보드 (board/) — projector-first pixel UI
+   game.css 의 변수·컴포넌트(.pix-btn, .cell, .token, .modal, .word…)를 덮어써 확대
+   ========================================================================== */
+.board-page {
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+  user-select: none; -webkit-user-select: none;
+}
+
+/* ---------- TOP BAR ------------------------------------------------------ */
+.b-top {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 18px;
+  background: var(--paper);
+  border-bottom: 4px solid var(--ink);
+  box-shadow: 0 4px 0 var(--sand);
+  position: sticky; top: 0; z-index: 30;
+}
+.b-brand { flex: 1; text-align: center; min-width: 0; }
+.b-brand .kicker { margin: 0 0 1px; font-size: 12px; letter-spacing: 2px; }
+.b-brand h1 {
+  margin: 0; font-family: var(--f-ko); font-weight: 400;
+  font-size: clamp(20px, 2.3vw, 30px); line-height: 1.05;
+  color: #FF6B45; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.b-brand h1 small { font-family: var(--f-en); font-size: .62em; letter-spacing: 2px; color: var(--gold); -webkit-text-stroke: 0; }
+.b-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.b-set { display: flex; gap: 6px; }
+.b-set select {
+  font-family: var(--f-ko); font-size: 15px; color: var(--ink);
+  border: 3px solid var(--ink); border-radius: 8px; background: var(--cream);
+  padding: 6px 6px; min-height: 40px; box-shadow: 0 3px 0 var(--sand);
+  max-width: 190px; outline: none; cursor: pointer;
+}
+.b-set select:disabled { opacity: .55; cursor: not-allowed; }
+.conn-badge {
+  font-family: var(--f-ko); font-size: 14px; line-height: 1; white-space: nowrap;
+  padding: 8px 11px; border-radius: 999px; border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink); background: var(--gold-2);
+}
+.conn-badge.ready { background: #B6EFD0; }
+.conn-badge.connecting { background: var(--gold-2); }
+.conn-badge.local { background: #FFD3A1; }
+.conn-badge.offline { background: #FFB3B3; }
+
+/* ---------- MAIN --------------------------------------------------------- */
+.b-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.b-foot { margin: 6px 0 6px; }
+
+/* ---------- LOBBY -------------------------------------------------------- */
+.b-lobby {
+  flex: 1; width: 100%; max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(360px, 470px) minmax(0, 1fr);
+  gap: 18px; padding: 16px 20px 8px; align-items: start;
+}
+.b-qr-card {
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 8px 0 var(--sand), inset 0 0 0 4px var(--cream);
+  padding: 14px 16px 16px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+}
+.b-qr-card h2 { margin: 0; font-family: var(--f-ko); font-weight: 400; font-size: clamp(21px, 2vw, 27px); color: var(--ink); }
+.b-qr-frame {
+  background: var(--cream); border: 4px solid var(--ink); border-radius: 16px;
+  padding: 12px; box-shadow: 0 6px 0 var(--sand); line-height: 0;
+}
+.b-qr-frame canvas {
+  display: block; width: clamp(230px, 27vw, 360px); height: auto; aspect-ratio: 1 / 1;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.b-room { font-family: var(--f-ko); font-size: clamp(20px, 2vw, 27px); color: var(--ink); line-height: 1; display: flex; align-items: baseline; gap: 10px; }
+.b-room b {
+  font-family: var(--f-en); font-size: clamp(38px, 4.4vw, 58px); letter-spacing: 5px; line-height: .9;
+  color: #E5484D; -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+.b-qr-card .url-row { width: 100%; }
+.b-qr-card .url-pill {
+  flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 9px; padding: 8px 9px;
+  color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3;
+  display: flex; align-items: center;
+}
+.b-hint { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.35; }
+.b-hint b { color: #C9564A; }
+
+.b-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.b-panel {
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 8px 0 var(--sand), inset 0 0 0 4px var(--cream);
+  padding: 12px 14px 14px;
+}
+.b-panel h2 {
+  margin: 0 0 10px; font-family: var(--f-ko); font-weight: 400; font-size: clamp(20px, 1.9vw, 26px);
+  color: var(--ink); display: flex; align-items: center; gap: 8px;
+}
+.b-count {
+  font-family: var(--f-en); font-size: .72em; background: var(--gold-2);
+  border: 3px solid var(--ink); border-radius: 999px; padding: 3px 10px; box-shadow: 0 2px 0 var(--ink);
+}
+.b-roster {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px;
+}
+.b-roster:empty { display: none; }
+.b-player {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  background: var(--cbg, var(--paper-2)); border: 3px solid var(--ink); border-radius: 12px;
+  padding: 4px 6px 4px 8px; box-shadow: 0 4px 0 var(--ink); min-height: 60px;
+}
+.b-player.pop { animation: bPop .42s cubic-bezier(.2,1.5,.4,1); }
+.b-player img { width: auto; height: 48px; image-rendering: pixelated; display: block; flex: 0 0 auto; filter: drop-shadow(0 2px 0 rgba(59,42,32,.28)); }
+.b-player .bp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
+.b-player .bp-name { font-family: var(--f-ko); font-size: 20px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-player .bp-sub { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-player .bp-x {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; border: 3px solid var(--ink);
+  background: var(--cream); font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
+  box-shadow: 0 2px 0 var(--ink); font-family: var(--f-ko);
+}
+.b-player .bp-x:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+.b-player.offline { filter: grayscale(.85) opacity(.6); }
+@keyframes bPop {
+  0% { transform: scale(.55) translateY(14px) rotate(-4deg); opacity: 0; }
+  70% { transform: scale(1.06) translateY(-2px) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1) translateY(0) rotate(0); }
+}
+.b-empty { margin: 8px 0 2px; text-align: center; font-size: 17px; color: var(--ink-faint); line-height: 1.5; }
+.b-empty[hidden] { display: none; }
+
+.b-start-panel { display: flex; flex-direction: column; gap: 10px; }
+.b-mode-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.b-mode-label { font-size: 15px; color: var(--ink-soft); }
+.b-mode-btns { display: flex; gap: 6px; }
+.b-mode-btn { font-size: 16px; padding: 9px 14px; min-height: 42px; }
+.b-mode-btn.on { background: var(--gold); box-shadow: inset 0 -3px 0 rgba(0,0,0,.14), 0 3px 0 var(--ink); }
+.b-start-btn { width: 100%; min-height: 84px; font-size: clamp(28px, 3vw, 40px); }
+.b-start-panel .b-hint { text-align: center; }
+
+/* ---------- GAME VIEW ---------------------------------------------------- */
+.b-game {
+  flex: 1; width: 100%; max-width: 1440px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px 18px 2px; min-height: 0;
+}
+.b-game[hidden] { display: none; }
+.b-turnbar { min-height: 88px; padding: 6px 14px; gap: 12px; flex: 0 0 auto; }
+.b-turnbar.roulette { background: var(--gold-2); }
+.b-turnbar .turn-avatar { min-width: 72px; height: 84px; }
+.b-turnbar .turn-avatar img { height: 84px; width: auto; }
+.b-turnbar .turn-text strong { font-size: clamp(23px, 2.5vw, 38px); }
+.b-turnbar .turn-text span { font-size: clamp(14px, 1.35vw, 20px); }
+.b-dice { width: 70px; height: 70px; padding: 6px; gap: 2px; border-width: 4px; flex: 0 0 auto; }
+.b-turn-btns { display: flex; flex-direction: column; gap: 5px; flex: 0 0 auto; }
+.b-skip-btn, .b-lobby-btn { font-size: 13px; padding: 7px 9px; min-height: 34px; }
+.b-skip-btn:disabled, .b-lobby-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.b-board-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.b-board {
+  max-width: min(1320px, 100%);
+  gap: clamp(6px, .8vw, 11px);
+  padding: clamp(8px, 1vw, 15px);
+  border-radius: 18px;
+}
+.b-board .cell { aspect-ratio: 1 / 0.9; border-radius: 10px; border-width: 3px; }
+.b-board .cell .num { font-size: clamp(22px, 2.9vw, 44px); }
+.b-board .cell .lbl { font-size: clamp(11px, 1.05vw, 17px); margin-top: 3px; }
+.b-board .cell svg { width: clamp(24px, 2.3vw, 40px); height: auto; }
+.b-board .token .tok-badge {
+  width: clamp(20px, 1.8vw, 30px); height: clamp(20px, 1.8vw, 30px);
+  font-size: clamp(12px, 1.15vw, 19px); right: -4px; bottom: 2px;
+}
+
+/* ---------- CHALLENGE MODAL (projector size) ----------------------------- */
+.b-ch-card { max-width: min(900px, 94vw); padding: 16px 22px 20px; }
+.b-ch-card .ch-avatar { min-width: 78px; height: 112px; }
+.b-ch-card .ch-avatar img { max-height: 112px; height: 112px; width: auto; }
+.b-ch-card .ch-who strong { font-size: clamp(24px, 2.2vw, 34px); max-width: none; }
+.b-ch-card .ch-who span { font-size: clamp(14px, 1.2vw, 19px); }
+.b-ch-card .sound-badge { font-size: clamp(17px, 1.5vw, 24px); padding: 9px 12px 8px; }
+.b-ch-card .word-box { margin: 12px 0; padding: 16px 10px 14px; }
+.b-ch-card .word { font-size: clamp(72px, 9.5vw, 138px); }
+.b-ch-card .word .hl { text-decoration-thickness: 8px; }
+.b-ch-card .ask-hint { font-size: clamp(15px, 1.3vw, 20px); }
+.b-heard { font-family: var(--f-ko); font-size: clamp(19px, 1.7vw, 26px); min-height: 30px; }
+.b-ch-card .res-icon { font-size: clamp(52px, 5vw, 76px); }
+.b-ch-card .res-title { font-size: clamp(30px, 3vw, 46px); }
+.b-ch-card .res-sub { font-size: clamp(16px, 1.5vw, 23px); }
+.b-ch-card .res-actions .pix-btn { font-size: clamp(20px, 1.8vw, 28px); min-height: 60px; }
+.b-ch-card .teacher-judge { margin-top: 14px; padding-top: 12px; gap: 12px; }
+.b-ch-card .tj-label { font-size: clamp(14px, 1.2vw, 18px); }
+.b-ch-card .pix-btn.pass, .b-ch-card .pix-btn.fail { font-size: clamp(19px, 1.7vw, 26px); min-height: 56px; padding: 10px 22px; }
+.b-ch-card .pix-btn.ghost.small { font-size: clamp(16px, 1.4vw, 21px); min-height: 48px; }
+
+/* ---------- WINNER MODAL ------------------------------------------------- */
+.b-win-card { max-width: min(680px, 94vw); }
+.b-win-card .win-title { font-size: clamp(44px, 5vw, 66px); }
+.b-win-card .win-avatar { height: 190px; }
+.b-win-card .win-avatar img { transform: scale(2.2); }
+.b-win-card .win-name { font-size: clamp(24px, 2.2vw, 34px); }
+.b-win-card .rank-list li { font-size: clamp(17px, 1.5vw, 23px); }
+.b-win-card .win-actions .pix-btn { font-size: clamp(18px, 1.6vw, 24px); min-height: 56px; }
+
+/* ---------- responsive (narrow board window) ----------------------------- */
+@media (max-width: 980px) {
+  .b-lobby { grid-template-columns: 1fr; padding: 12px 12px 8px; }
+  .b-top { flex-wrap: wrap; padding: 8px 10px; }
+  .b-brand { order: -1; flex-basis: 100%; }
+  .b-top-right { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .b-ask-hint { display: none; }
+  .b-turn-btns { flex-direction: row; }
+  .b-game { padding: 8px 8px 2px; }
+}
+@media (max-height: 780px) {
+  .b-turnbar { min-height: 72px; }
+  .b-turnbar .turn-avatar { height: 64px; min-width: 58px; }
+  .b-turnbar .turn-avatar img { height: 64px; }
+  .b-dice { width: 56px; height: 56px; padding: 5px; }
+}
+/* 짧은 교실 프로젝터(768px 등)에서 24칸 보드가 한 화면에 들어오게 */
+@media (max-height: 860px) and (min-width: 700px) {
+  .b-board .cell { aspect-ratio: 1 / 0.72; }
+  .b-game { gap: 6px; padding-top: 8px; }
+  .b-foot { margin: 2px 0 2px; }
+}
+@media (max-height: 720px) and (min-width: 700px) {
+  .b-board .cell { aspect-ratio: 1 / 0.66; }
+}
+@media (max-width: 1150px) {
+  .b-brand h1 small { display: none; }
+  .b-set select { max-width: 150px; font-size: 13.5px; }
+}

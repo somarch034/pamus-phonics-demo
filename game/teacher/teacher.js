@@ -177,8 +177,14 @@
       box.appendChild(more);
     }
   }
+  function buildBoardUrl() {
+    return '../board/?book=' + encodeURIComponent(st.bookId) +
+      '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len;
+  }
   function renderQR() {
     var url = buildUrl();
+    var link = $('#boardLink');
+    if (link) link.href = buildBoardUrl();
     var cv = $('#qrCanvas');
     try {
       window.ChaeumQR.draw(cv, url, { target: 248, quiet: 4, dark: '#3B2A20', light: '#FFFDF4' });

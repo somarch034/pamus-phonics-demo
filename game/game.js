@@ -1139,6 +1139,8 @@
   }
 
   function init() {
+    // 실시간 방 모드(?room=XXXX)는 room.js 가 전담 — 솔로/같은 기기 모드는 그대로 동작
+    if (params.get('room')) return;
     // URL params
     var pBook = params.get('book');
     if (pBook && WORDS.books.some(function (b) { return b.id === pBook; })) state.bookId = pBook;

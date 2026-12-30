@@ -96,6 +96,9 @@
     display: flex; align-items: center;
   }
   .qr-actions { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
+  .board-link {
+    background: #7BDC8A; font-size: 19px; text-decoration: none;
+  }
   .t-toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90;
     background: var(--ink); color: var(--gold-2); font-size: 18px; padding: 9px 16px;
@@ -163,9 +166,11 @@
         <button type="button" class="pix-btn ghost small" id="copyBtn">복사</button>
       </div>
       <div class="qr-actions">
+        <a class="pix-btn board-link" id="boardLink" href="../board/">🖥️ 실시간 칠판 보드 열기</a>
         <button type="button" class="pix-btn primary" id="startBtn">🎮 바로 게임 시작</button>
         <a class="pix-btn ghost" href="../" id="openLink" style="text-decoration:none">학생 화면 열기</a>
       </div>
+      <p class="hint" style="text-align:center">🖥️ 칠판 보드: 학생 폰이 <b>실시간 주사위 컨트롤러</b> (0원)</p>
       <p class="hint" style="text-align:center">학생이 QR을 찍으면 이 교재·유닛·보드가 그대로 열려요!</p>
     </section>
   </div>
@@ -175,8 +180,8 @@
 <div class="t-toast" id="tToast" hidden role="status"></div>
 
 <script src="../words_data.js?v=1"></script>
-<script src="../config.js?v=1"></script>
+<script src="../config.js?v=2"></script>
 <script src="../qr.js?v=1"></script>
-<script src="teacher.js?v=1"></script>
+<script src="teacher.js?v=2"></script>
 </body>
 </html>
