@@ -17,6 +17,7 @@
   var CFG = window.CHAEUM_GAME;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var GM = window.ChaeumGameModes;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -39,6 +40,11 @@
 
   var root = document.createElement('div');
   root.id = 'roomRoot';
+  var RM_LEAVE = '<button type="button" class="rm-leave" data-leave="1" aria-label="방에서 나가기">🚪 나가기</button>';
+  function rmTop(tagId, tagTxt) {
+    return '<header class="rm-top"><span class="rm-tag" id="' + tagId + '">' + tagTxt + '</span>' +
+      '<span class="rm-conn">🟡 연결 중...</span>' + RM_LEAVE + '</header>';
+  }
   root.innerHTML =
     '<!-- JOIN -->' +
     '<section id="rmJoin" class="screen join-screen rm-join" hidden>' +
@@ -60,7 +66,7 @@
     '      <p class="join-error" id="rmJoinError" role="alert"></p>' +
     '    </div>' +
     '    <div class="join-actions">' +
-    '      <button type="button" class="pix-btn primary big" id="rmEnterBtn">🎮 방 입장!</button>' +
+    '      <button type="button" class="pix-btn primary big" id="rmEnterBtn">방 입장!</button>' +
     '    </div>' +
     '  </main>' +
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
@@ -68,7 +74,7 @@
 
     '<!-- LOBBY -->' +
     '<section id="rmLobby" class="rm-screen" hidden>' +
-    '  <header class="rm-top"><span class="rm-tag" id="rmLobbyRoom">방 코드 ----</span><span class="rm-conn">🟡 연결 중...</span></header>' +
+    rmTop('rmLobbyRoom', '방 코드 ----') +
     '  <div class="rm-card rm-me-card">' +
     '    <div class="rm-me-art" id="rmLobbyArt"><img id="rmLobbyImg" alt=""></div>' +
     '    <h2 class="rm-me-name" id="rmLobbyName">민수</h2>' +
@@ -81,7 +87,7 @@
 
     '<!-- WAIT -->' +
     '<section id="rmWait" class="rm-screen" hidden>' +
-    '  <header class="rm-top"><span class="rm-tag" id="rmWaitRoom">방 코드 ----</span><span class="rm-conn">🟡 연결 중...</span></header>' +
+    rmTop('rmWaitRoom', '방 코드 ----') +
     '  <div class="rm-card rm-me-card">' +
     '    <div class="rm-me-art" id="rmWaitArt"><img id="rmWaitImg" alt=""></div>' +
     '    <h2 class="rm-me-name" id="rmWaitName">민수</h2>' +
@@ -95,7 +101,7 @@
 
     '<!-- DICE CONTROLLER -->' +
     '<section id="rmDice" class="rm-screen rm-dice-screen" hidden>' +
-    '  <header class="rm-top"><span class="rm-tag" id="rmDiceRoom">방 코드 ----</span><span class="rm-conn">🟡 연결 중...</span></header>' +
+    rmTop('rmDiceRoom', '방 코드 ----') +
     '  <div class="rm-dice-wrap">' +
     '    <div class="rm-turn-badge">🔥 내 차례!</div>' +
     '    <h2 class="rm-dice-title" id="rmDiceTitle">주사위를 위로 휙!</h2>' +
@@ -106,6 +112,7 @@
     '      <div class="rm-swipe-hint bottom" aria-hidden="true">⬆</div>' +
     '    </div>' +
     '    <div class="rm-dice-result" id="rmDiceResult" hidden></div>' +
+    '    <button type="button" class="pix-btn primary rm-tap-dice" id="rmTapBtn" aria-label="주사위 던지기">🎲 던지기!</button>' +
     '    <button type="button" class="shake-pill" id="rmShakeBtn" aria-pressed="false" hidden>📳 흔들어서 던지기</button>' +
     '    <div class="rm-mini-roster" id="rmDiceRoster"></div>' +
     '  </div>' +
@@ -114,14 +121,18 @@
 
     '<!-- CHALLENGE -->' +
     '<section id="rmChallenge" class="rm-screen" hidden>' +
-    '  <header class="rm-top"><span class="rm-tag" id="rmChRoom">방 코드 ----</span><span class="rm-conn">🟡 연결 중...</span></header>' +
+    rmTop('rmChRoom', '방 코드 ----') +
     '  <div class="rm-card challenge-card rm-ch-card">' +
     '    <div class="ch-head">' +
     '      <div class="ch-avatar"><img id="rmChImg" alt=""></div>' +
     '      <div class="ch-who"><strong id="rmChName">민수</strong><span id="rmChCell">8번 칸</span></div>' +
-    '      <span class="sound-badge" id="rmChSound">a_e · /eɪ/</span>' +
+    '      <div class="ch-badges">' +
+    '        <span class="mode-badge" id="rmChModeBadge">🎤 말하기</span>' +
+    '        <span class="sound-badge" id="rmChSound">a_e · /eɪ/</span>' +
+    '      </div>' +
     '    </div>' +
-    '    <div class="word-box"><div class="word" id="rmChWord">cake</div><div class="word-mean" id="rmChMean" hidden></div></div>' +
+    '    <div class="word-box" id="rmChWordBox"><div class="word" id="rmChWord">cake</div><div class="word-mean" id="rmChMean" hidden></div></div>' +
+    '    <div class="ch-play" id="rmChPlay" hidden></div>' +
     '    <div id="rmChAsk">' +
     '      <p class="rm-ch-say">큰 소리로 읽어 보세요!</p>' +
     '      <div class="ask-row">' +
@@ -143,6 +154,7 @@
 
     '<!-- WINNER -->' +
     '<section id="rmWinner" class="rm-screen" hidden>' +
+    rmTop('rmWinRoom', '방 코드 ----') +
     '  <div class="rm-card rm-me-card rm-win-card">' +
     '    <p class="win-kicker">🏆 FINISH! 🏆</p>' +
     '    <h2 class="win-title" id="rmWinTitle">우승!</h2>' +
@@ -164,10 +176,32 @@
     '    <strong class="rm-pause-title">잠깐 멈춤!</strong>' +
     '    <p class="rm-pause-sub">선생님을 봐 주세요~</p>' +
     '  </div>' +
+    '</div>' +
+
+    '<!-- LEAVE CONFIRM -->' +
+    '<div class="rm-confirm" id="rmLeaveConfirm" role="dialog" aria-modal="true" aria-labelledby="rmLeaveTitle" hidden>' +
+    '  <div class="rm-confirm-card">' +
+    '    <div class="rm-confirm-ico" aria-hidden="true">🚪</div>' +
+    '    <strong id="rmLeaveTitle">방에서 나갈까요?</strong>' +
+    '    <p>나가면 선생님 화면에서 내 자리가 빠지고<br>다시 들어와야 해요!</p>' +
+    '    <div class="rm-confirm-btns">' +
+    '      <button type="button" class="pix-btn ghost" id="rmLeaveNo">취소</button>' +
+    '      <button type="button" class="pix-btn fail" id="rmLeaveYes">🚪 나가기</button>' +
+    '    </div>' +
+    '  </div>' +
     '</div>';
   document.body.appendChild(root);
 
   /* ---------- state -------------------------------------------------------- */
+  function freshLocal() {
+    return {
+      thrown: false, dice: 0, chKey: '', resultSent: false,
+      micOn: false, rec: null, micWord: null,
+      quizKey: '', picked: null, pickedOk: null,
+      spellSf: null, spellPlaced: 0, spellUsed: {}, spellStack: [],
+      turnSig: '', leaving: false
+    };
+  }
   var R = {
     room: roomParam,
     playerId: null, name: '', pickConny: null, myConny: null,
@@ -177,10 +211,7 @@
     gridKey: '',
     joinTimer: null, toastTimer: null, flashTimer: null,
     confettiKey: '',
-    local: {
-      thrown: false, dice: 0, chKey: '', resultSent: false,
-      micOn: false, rec: null, micWord: null
-    },
+    local: freshLocal(),
     paused: false,
     rt: null
   };
@@ -256,7 +287,7 @@
         break;
       case 'kicked':
         R.joined = false; R.joining = false;
-        R.local = { thrown: false, dice: 0, chKey: '', resultSent: false, micOn: false, rec: null, micWord: null };
+        R.local = freshLocal();
         stopMic(); resetDiceVisual();
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
         render();
@@ -276,10 +307,13 @@
     var st = R.state;
     R.paused = !!(st && st.paused);
     if (st && st.challenge) {
-      var key = (st.round || 0) + '|' + st.challenge.playerId + '|' + st.challenge.word.w + '|' + st.challenge.target + '|' + st.challenge.dice;
+      var key = (st.round || 0) + '|' + st.challenge.playerId + '|' + st.challenge.word.w + '|' + st.challenge.target + '|' + st.challenge.dice + '|' + (st.challenge.mode || 'speak');
       if (R.local.chKey !== key) {
         R.local.chKey = key;
         R.local.resultSent = false;
+        R.local.quizKey = '';
+        R.local.picked = null; R.local.pickedOk = null;
+        R.local.spellSf = null; R.local.spellPlaced = 0; R.local.spellUsed = {}; R.local.spellStack = [];
       }
     } else if (!st || !st.challenge) {
       R.local.chKey = '';
@@ -359,7 +393,7 @@
     }
     var btnEnter = $('#rmEnterBtn');
     btnEnter.disabled = R.joining;
-    btnEnter.textContent = R.joining ? '🟡 들어가는 중...' : '🎮 방 입장!';
+    btnEnter.textContent = R.joining ? '🟡 들어가는 중...' : '방 입장!';
   }
   function onEnterClick() {
     if (R.joining) return;
@@ -408,6 +442,7 @@
       var el = document.getElementById(VIEW_IDS[v]);
       if (el) el.hidden = v !== view;
     });
+    document.body.classList.toggle('rm-on-dice', view === 'dice');
     if (view !== prev) {
       if (prev === 'challenge') { stopMic(); }
       if (prev === 'dice') { resetDiceVisual(); }
@@ -466,7 +501,7 @@
   }
 
   function roomTags() {
-    ['#rmLobbyRoom', '#rmWaitRoom', '#rmDiceRoom', '#rmChRoom'].forEach(function (s) {
+    ['#rmLobbyRoom', '#rmWaitRoom', '#rmDiceRoom', '#rmChRoom', '#rmWinRoom'].forEach(function (s) {
       var el = $(s); if (el) el.textContent = '방 코드 ' + R.room;
     });
   }
@@ -543,30 +578,62 @@
     var stage = $('#rmStage'); if (stage) stage.classList.remove('armed', 'dragging');
     var res = $('#rmDiceResult'); if (res) { res.hidden = true; res.innerHTML = ''; }
   }
+  function updateDiceControls() {
+    var btn = $('#rmTapBtn');
+    var can = R.view === 'dice' && !R.local.thrown && R.joined && !R.paused;
+    if (btn) {
+      btn.disabled = !can;
+      btn.textContent = R.local.thrown ? '🎲 날아가는 중...' : '🎲 던지기!';
+    }
+    var disc = document.querySelectorAll('.rm-dice-wrap .rm-turn-badge');
+    for (var i = 0; i < disc.length; i++) disc[i].style.opacity = R.local.thrown ? '.45' : '';
+  }
+  function turnSig(st) {
+    if (!st) return '';
+    return (st.round || 0) + '|' + (st.activeId || '') + '|' + (st.phase || '') + '|' +
+      (st.players || []).map(function (p) { return String(p.id).slice(-4) + ':' + p.pos; }).join(',');
+  }
   function prepareDiceView() {
     R.local.thrown = false; R.local.dice = 0;
     resetDiceVisual();
     showGiantDie(1 + Math.floor(Math.random() * 6));
     $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
-    $('#rmDiceSub').textContent = '화면을 위로 쓸어올려요 (톡 눌러도 OK!)';
+    $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
     var g = $('#gdice'); if (g) g.style.opacity = '';
     SFX.blip();
+    updateDiceControls();
   }
   function updateDiceView() {
     roomTags();
     var st = R.state, me = myPlayer();
     if (!st || !me) return;
     renderMiniRoster($('#rmDiceRoster'));
+    // 새 차례 감지: 굴리기 잠금(thrown)이 어떤 턴 전환에서도 절대 안 풀리는 일이 없게!
+    var sig = turnSig(st);
+    if (R.local.turnSig !== sig) {
+      var first = !R.local.turnSig;
+      R.local.turnSig = sig;
+      var myTurn = st.phase === 'playing' && st.activeId === R.playerId && !st.paused;
+      if (!first && R.local.thrown && myTurn) {
+        R.local.thrown = false; R.local.dice = 0;
+        resetDiceVisual();
+        showGiantDie(1 + Math.floor(Math.random() * 6));
+        $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
+        $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
+      }
+    }
     if (!R.local.thrown) {
       var tp = playerById(st.activeId);
       if (tp && tp.id === R.playerId) {
-        $('#rmDiceSub').textContent = '화면을 위로 쓸어올려요 (톡 눌러도 OK!)';
+        $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
       }
     }
+    updateDiceControls();
   }
   function toss() {
     if (R.view !== 'dice' || R.local.thrown || !R.joined || R.paused) return;
     R.local.thrown = true;
+    updateDiceControls();
     var dice = 1 + Math.floor(Math.random() * 6);
     R.local.dice = dice;
     SFX.warm(); SFX.whoosh();
@@ -598,51 +665,130 @@
         showGiantDie(1 + Math.floor(Math.random() * 6));
         $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
         $('#rmDiceSub').textContent = '응답이 없어요... 한 번 더 던져 보세요!';
+        updateDiceControls();
       }
     }, 7000);
   }
 
+  /* ---------- giant dice gestures (iPhone Safari 하드닝) -------------------
+     · 손가락을 따라 주사위가 위로 딸려 올라가요 (즉각 피드백)
+     · 위로 32px 만 밀어도 / 빠른 플릭도 / 가벼운 톡 탭도 즉시 발사
+     · touchstart·touchmove 는 { passive:false } + preventDefault 로
+       iOS Safari 의 세로 스크롤·고무줄 바운스가 스와이프를 먹지 못하게!
+     · pointer 이벤트와 touch 이벤트가 둘 다 와도 한 번만 처리 (src 잠금)
+  ------------------------------------------------------------------------- */
   function bindDiceGestures() {
     var stage = $('#rmStage');
-    var sx = 0, sy = 0, st = 0, active = false;
-    stage.addEventListener('pointerdown', function (e) {
-      if (R.view !== 'dice' || R.local.thrown || R.paused) return;
-      active = true;
-      sx = e.clientX; sy = e.clientY; st = performance.now();
+    if (!stage) return;
+    var sx = 0, sy = 0, st = 0, active = false, src = null, lastDy = 0, pid = null;
+
+    function canGrab() { return R.view === 'dice' && !R.local.thrown && !R.paused && R.joined; }
+    function begin(x, y, from) {
+      if (active) return;
+      if (!canGrab()) return;
+      active = true; src = from; pid = null;
+      sx = x; sy = y; st = performance.now(); lastDy = 0;
       stage.classList.add('dragging');
-      try { stage.setPointerCapture(e.pointerId); } catch (err) { }
-      e.preventDefault();
-    });
-    stage.addEventListener('pointermove', function (e) {
-      if (!active) return;
-      var dy = e.clientY - sy;
-      if (dy < 0) {
-        var g = $('#gdice');
-        g.style.transform = 'translateY(' + Math.max(dy, -150) + 'px) rotate(' + (dy * 0.35) + 'deg)';
-        stage.classList.toggle('armed', dy <= -60);
-      }
-    });
-    function finish(e) {
-      if (!active) return;
-      active = false;
-      stage.classList.remove('dragging');
-      var g = $('#gdice');
-      if (g && !R.local.thrown) g.style.transform = '';
-      if (R.view !== 'dice' || R.local.thrown) { stage.classList.remove('armed'); return; }
-      var dy = (e && typeof e.clientY === 'number') ? e.clientY - sy : 0;
-      var dx = (e && typeof e.clientX === 'number') ? Math.abs(e.clientX - sx) : 0;
-      var dt = performance.now() - st;
-      var swipe = dy <= -60;
-      var tap = Math.abs(dy) < 16 && dx < 16 && dt < 480;
       stage.classList.remove('armed');
-      if (swipe || tap) toss();
     }
-    stage.addEventListener('pointerup', finish);
-    stage.addEventListener('pointercancel', function () {
+    function drag(x, y) {
+      if (!active) return;
+      var dy = y - sy;
+      lastDy = dy;
+      // 손가락을 따라 즉시 이동 (위로는 그대로, 아래로는 살짝 저항)
+      var pull = dy < 0 ? Math.max(dy, -190) : Math.min(dy * 0.2, 24);
+      var g = $('#gdice');
+      if (g) {
+        g.style.transform = 'translateY(' + pull.toFixed(1) + 'px) rotate(' + (pull * 0.32).toFixed(1) + 'deg) scale(' + (1 + Math.min(0.07, Math.max(0, -pull) / 2400)).toFixed(3) + ')';
+      }
+      stage.classList.toggle('armed', dy <= -32);
+    }
+    function finish(x, y, cancelled) {
+      if (!active) return;
       active = false;
       stage.classList.remove('dragging', 'armed');
-      var g = $('#gdice'); if (g && !R.local.thrown) g.style.transform = '';
-    });
+      var g = $('#gdice');
+      if (!canGrab()) { if (g) g.style.transform = ''; src = null; return; }
+      var now = performance.now();
+      var dy = (typeof y === 'number') ? (y - sy) : lastDy;
+      var dx = (typeof x === 'number') ? Math.abs(x - sx) : 0;
+      var dt = Math.max(1, now - st);
+      var velocity = dy / dt * 1000;                 // px/s (음수 = 위로)
+      var swipe = dy <= -32;                          // 조금만 위로 밀어도 발사!
+      var flick = dy <= -14 && velocity <= -380;      // 짧고 빠른 튕김
+      var tap = Math.abs(dy) < 18 && dx < 18 && dt < 450;   // 톡 눌러도 OK
+      src = null;
+      if (!cancelled && (swipe || flick || tap)) {
+        toss();
+      } else if (g && !R.local.thrown) {
+        g.style.transform = '';
+        try {
+          g.animate([{ transform: 'translateY(' + (dy < 0 ? Math.max(dy, -190) : 0) + 'px)' }, { transform: 'translateY(0px)' }],
+            { duration: 180, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+        } catch (e) { }
+      }
+    }
+
+    if (window.PointerEvent) {
+      stage.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        begin(e.clientX, e.clientY, 'pointer');
+        if (active && src === 'pointer') {
+          pid = e.pointerId;
+          try { stage.setPointerCapture(e.pointerId); } catch (err) { }
+          e.preventDefault();
+        }
+      });
+      stage.addEventListener('pointermove', function (e) {
+        if (!active || src !== 'pointer' || e.pointerId !== pid) return;
+        drag(e.clientX, e.clientY);
+      });
+      stage.addEventListener('pointerup', function (e) {
+        if (!active || src !== 'pointer' || e.pointerId !== pid) return;
+        finish(e.clientX, e.clientY, false);
+        pid = null;
+      });
+      stage.addEventListener('pointercancel', function (e) {
+        if (!active || src !== 'pointer' || e.pointerId !== pid) return;
+        // 브라우저가 끼어들어도 위로 쓸어올린 제스처라면 그대로 발사
+        finish(e.clientX, e.clientY, false);
+        pid = null;
+      });
+    }
+
+    // 터치 이벤트: pointer 가 없던 브라우저 폴백 + iOS Safari 기본 스크롤 차단
+    stage.addEventListener('touchstart', function (e) {
+      if (e.cancelable) e.preventDefault();
+      if (!active) {
+        var t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (t) begin(t.clientX, t.clientY, 'touch');
+      }
+    }, { passive: false });
+    stage.addEventListener('touchmove', function (e) {
+      if (e.cancelable) e.preventDefault();
+      if (active && src === 'touch') {
+        var t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (t) drag(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', function (e) {
+      if (e.cancelable) e.preventDefault();
+      if (active && src === 'touch') {
+        var t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (t) finish(t.clientX, t.clientY, false);
+      }
+    }, { passive: false });
+    stage.addEventListener('touchcancel', function (e) {
+      if (active && src === 'touch') {
+        var t = (e.changedTouches && e.changedTouches[0]) || null;
+        finish(t ? t.clientX : undefined, t ? t.clientY : undefined, true);
+      }
+    }, { passive: false });
+    stage.addEventListener('gesturestart', function (e) { if (e.cancelable) e.preventDefault(); });
+
+    // 아래 🎲 던지기 버튼
+    var tapBtn = $('#rmTapBtn');
+    if (tapBtn) tapBtn.addEventListener('click', function (e) { e.preventDefault(); toss(); });
   }
 
   /* ---------- shake to roll (DeviceMotion) -------------------------------- */
@@ -658,7 +804,7 @@
       if (lx !== null) {
         var delta = Math.abs(x - lx) + Math.abs(y - ly) + Math.abs(z - lz);
         var now = Date.now();
-        if (delta > 24 && now - lastShake > 900) {
+        if (delta > 16 && now - lastShake > 900) {
           lastShake = now;
           if (R.view === 'dice' && !R.local.thrown) toss();
         }
@@ -708,11 +854,177 @@
   function prepareChallengeView() {
     stopMic();
     R.local.resultSent = false;
+    R.local.quizKey = '';
+    R.local.picked = null; R.local.pickedOk = null;
+    R.local.spellSf = null; R.local.spellPlaced = 0; R.local.spellUsed = {}; R.local.spellStack = [];
     $('#rmHeard').innerHTML = '';
     $('#rmNote').textContent = '';
-    $('#rmChAsk').hidden = false;
+    $('#rmChPlay').innerHTML = '';
+    $('#rmChPlay').hidden = true;
     $('#rmChResult').hidden = true;
   }
+
+  /* ---------- 폰 퀴즈 UI (스펠링 타일 · 뜻 카드) -------------------------- */
+  function buildPhoneQuiz(ch, mode) {
+    var play = $('#rmChPlay');
+    if (mode === 'spell') {
+      var sf = GM.spellForm(ch.word.w);
+      R.local.spellSf = sf;
+      R.local.spellPlaced = Math.max(0, Math.min(sf.total, ch.filled || 0));
+      R.local.spellUsed = {}; R.local.spellStack = [];
+      // 이미 채워진 글자가 있으면 같은 글자 타일부터 소진 처리
+      for (var k = 0; k < R.local.spellPlaced; k++) {
+        var want = sf.letters.charAt(k);
+        var tiles0 = ch.tiles || [];
+        for (var ti = 0; ti < tiles0.length; ti++) {
+          if (!R.local.spellUsed[ti] && String(tiles0[ti].c).toLowerCase() === want) {
+            R.local.spellUsed[ti] = true; R.local.spellStack.push({ ti: ti, idx: k }); break;
+          }
+        }
+      }
+      var html = '<div class="sp-hint">';
+      if (ch.word.m) html += '<span class="sp-mean">뜻: ' + esc(ch.word.m) + '</span>';
+      else html += '<span class="sp-mean sd">🔊 듣고 스펠링!</span>';
+      html += '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      html += '<div class="sp-slots" id="rmSpSlots">' + GM.slotsMarkup(sf, R.local.spellPlaced) + '</div>';
+      html += '<div class="sp-tiles" id="rmSpTiles">';
+      (ch.tiles || []).forEach(function (t, i) {
+        html += '<button type="button" class="sp-tile' + (R.local.spellUsed[i] ? ' used' : '') + '" data-tile="' + i + '">' + esc(String(t.c).toUpperCase()) + '</button>';
+      });
+      html += '</div>';
+      html += '<div class="sp-tools"><button type="button" class="pix-btn ghost small" id="rmSpUndo">⌫ 지우기</button>' +
+        '<span class="sp-count" id="rmSpCount">' + R.local.spellPlaced + ' / ' + sf.total + '</span></div>';
+      play.innerHTML = html;
+    } else if (mode === 'meaning') {
+      R.local.picked = null; R.local.pickedOk = null;
+      var html2 = '<div class="sp-hint"><span class="sp-mean sd">뜻을 고르세요!</span>' +
+        '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      html2 += '<div class="mn-grid" id="rmMnGrid">';
+      (ch.choices || []).forEach(function (t, i) {
+        html2 += '<button type="button" class="mn-card" data-i="' + i + '"><span class="mn-num">' + (i + 1) + '</span>' +
+          '<span class="mn-txt">' + esc(t) + '</span><span class="mn-stamp"></span></button>';
+      });
+      html2 += '</div>';
+      play.innerHTML = html2;
+    } else {
+      play.innerHTML = '';
+      play.hidden = true;
+    }
+  }
+  function phoneSlotEl(idx) { return document.querySelector('#rmSpSlots .sp-slot[data-idx="' + idx + '"]'); }
+  function fillPhoneSlot(idx, letter) {
+    var el = phoneSlotEl(idx);
+    if (!el) return;
+    el.textContent = String(letter || '').toUpperCase();
+    el.classList.add('filled');
+  }
+  function phoneSpellCount() {
+    var c = $('#rmSpCount');
+    if (c && R.local.spellSf) c.textContent = R.local.spellPlaced + ' / ' + R.local.spellSf.total;
+  }
+  function onSpellTile(ti) {
+    var st = R.state, ch = st && st.challenge;
+    if (R.view !== 'challenge' || !ch || ch.mode !== 'spell' || st.result || R.paused || R.local.resultSent) return;
+    var sf = R.local.spellSf; if (!sf) return;
+    if (R.local.spellPlaced >= sf.total || R.local.spellUsed[ti]) return;
+    var tile = (ch.tiles || [])[ti]; if (!tile) return;
+    var tileEl = document.querySelector('#rmSpTiles .sp-tile[data-tile="' + ti + '"]');
+    var want = sf.letters.charAt(R.local.spellPlaced);
+    if (String(tile.c).toLowerCase() === want) {
+      var idx = R.local.spellPlaced;
+      R.local.spellUsed[ti] = true; R.local.spellStack.push({ ti: ti, idx: idx });
+      R.local.spellPlaced++;
+      if (tileEl) tileEl.classList.add('used');
+      phoneSpellCount();
+      GM.slamLetter({
+        ch: tile.c, targetEl: phoneSlotEl(idx), size: 'phone', shakeEl: $('#rmChallenge'),
+        onLand: function () { fillPhoneSlot(idx, want); }
+      });
+      R.rt.send({ type: 'letter', ch: want, idx: idx, total: sf.total, progress: R.local.spellPlaced });
+      if (R.local.spellPlaced >= sf.total) {
+        try { SFX.firework(); } catch (e) { }
+        GM.fireworks(4);
+        var keyNow = R.local.chKey;
+        setTimeout(function () {
+          if (R.view !== 'challenge' || R.local.chKey !== keyNow) return;
+          if (!R.state || !R.state.challenge || R.state.result || R.local.resultSent) return;
+          R.local.resultSent = true;
+          R.rt.send({ type: 'result', pass: true, heard: ch.word.w });
+        }, 460);
+      }
+    } else {
+      if (tileEl) {
+        tileEl.classList.remove('wrong'); void tileEl.offsetWidth; tileEl.classList.add('wrong');
+        setTimeout(function () { tileEl.classList.remove('wrong'); }, 380);
+      }
+      SFX.boing();
+    }
+  }
+  function onSpellUndo() {
+    var st = R.state, ch = st && st.challenge;
+    if (R.view !== 'challenge' || !ch || ch.mode !== 'spell' || st.result || R.paused || R.local.resultSent) return;
+    if (!R.local.spellPlaced) return;
+    var last = R.local.spellStack.pop();
+    if (!last) return;
+    delete R.local.spellUsed[last.ti];
+    R.local.spellPlaced--;
+    var tileEl = document.querySelector('#rmSpTiles .sp-tile[data-tile="' + last.ti + '"]');
+    if (tileEl) tileEl.classList.remove('used');
+    var slotEl = phoneSlotEl(last.idx);
+    if (slotEl) { slotEl.textContent = ''; slotEl.classList.remove('filled'); }
+    phoneSpellCount();
+    SFX.pop();
+    R.rt.send({ type: 'spellUndo', idx: last.idx });
+  }
+  function applyPhoneMeaningPicked(ch) {
+    var picked = R.local.picked;
+    if (picked == null && typeof ch.picked === 'number' && ch.picked >= 0) picked = ch.picked;
+    if (picked == null) return;
+    var correct = (R.local.picked != null && R.local.picked === picked)
+      ? !!R.local.pickedOk
+      : (ch.choices && ch.choices[picked] === ch.word.m);
+    var cards = document.querySelectorAll('#rmMnGrid .mn-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].disabled = true;
+      cards[i].classList.add('locked');
+      if (i === picked && !cards[i].classList.contains('stamped')) {
+        cards[i].classList.add('picked', 'stamped', correct ? 'ok' : 'ng');
+        var stEl = cards[i].querySelector('.mn-stamp');
+        if (stEl) stEl.innerHTML = '<span class="st">' + (correct ? '⭕ 정답!' : '❌ 땡!') + '</span>';
+      }
+    }
+  }
+  function jumpAvatar() {
+    var av = document.querySelector('#rmChallenge .ch-avatar');
+    if (!av) return;
+    av.classList.remove('jump'); void av.offsetWidth; av.classList.add('jump');
+    setTimeout(function () { av.classList.remove('jump'); }, 600);
+  }
+  function onMeaningPick(i) {
+    var st = R.state, ch = st && st.challenge;
+    if (R.view !== 'challenge' || !ch || ch.mode !== 'meaning' || st.result || R.paused) return;
+    if (R.local.picked != null) return;
+    if (!ch.choices || i < 0 || i >= ch.choices.length) return;
+    var correct = ch.choices[i] === ch.word.m;
+    R.local.picked = i; R.local.pickedOk = correct;
+    applyPhoneMeaningPicked(ch);
+    var cardEl = document.querySelector('#rmMnGrid .mn-card[data-i="' + i + '"]');
+    if (cardEl) {
+      var r = cardEl.getBoundingClientRect();
+      if (correct) {
+        SFX.stamp();
+        GM.burst(r.left + r.width / 2, r.top + r.height / 2, 'stars', 10, 120);
+        GM.burst(r.left + r.width / 2, r.top + r.height / 2, 'hearts', 6, 90);
+        jumpAvatar();
+      } else {
+        SFX.boing();
+        GM.shake($('#rmChallenge'), 0.75);
+        GM.puff(r.left + r.width / 2, r.top + r.height / 2, 70, false);
+      }
+    }
+    R.rt.send({ type: 'choice', picked: i, correct: correct });
+  }
+
   function updateChallengeView() {
     roomTags();
     var st = R.state; if (!st || !st.challenge) return;
@@ -727,19 +1039,46 @@
     var bonusTxt = ch.type === 'star' ? ' · 🌟 한 번 더' : (ch.type === 'finish' ? ' · 🏁 결승선!' : '');
     $('#rmChCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#rmChSound');
-    if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ' · ' + ch.word.ipa; }
+    if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ch.word.ipa; }
     else if (ch.word.m) {
       sb.hidden = false;
       var bkN = (st.settings && st.settings.label) ? String(st.settings.label).split(' · ')[0] : '';
       sb.textContent = bkN + (ch.word.unitLabel ? ' · ' + ch.word.unitLabel : '');
     }
     else sb.hidden = true;
-    renderWordTo($('#rmChWord'), ch.word);
-    var wm = $('#rmChMean');
-    if (wm) {
-      if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
-      else { wm.hidden = true; wm.textContent = ''; }
+
+    var mode = ch.mode || 'speak';
+    var mb = $('#rmChModeBadge');
+    if (mb) {
+      mb.hidden = false;
+      mb.textContent = GM.modeShort(mode);
+      mb.className = 'mode-badge m-' + mode;
     }
+    var qkey = R.local.chKey + '|' + mode;
+    if (R.local.quizKey !== qkey) {
+      R.local.quizKey = qkey;
+      buildPhoneQuiz(ch, mode);
+    }
+    var wb = $('#rmChWordBox'), wm = $('#rmChMean'), play = $('#rmChPlay');
+    if (mode === 'spell') {
+      wb.hidden = true;
+      if (play) play.hidden = false;
+    } else if (mode === 'meaning') {
+      wb.hidden = false;
+      renderWordTo($('#rmChWord'), ch.word);
+      if (wm) { wm.hidden = true; wm.textContent = ''; }
+      if (play) play.hidden = false;
+      applyPhoneMeaningPicked(ch);
+    } else {
+      wb.hidden = false;
+      renderWordTo($('#rmChWord'), ch.word);
+      if (wm) {
+        if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
+        else { wm.hidden = true; wm.textContent = ''; }
+      }
+      if (play) play.hidden = true;
+    }
+
     if (st.result) {
       stopMic();
       $('#rmChAsk').hidden = true;
@@ -747,18 +1086,42 @@
       var pass = !!st.result.pass;
       $('#rmResIcon').textContent = pass ? '✅' : '❌';
       var rt = $('#rmResTitle');
-      rt.textContent = pass ? (st.result.finish ? '정답! 결승선 통과!' : '정답! 통과!') : '아쉬워요!';
+      rt.textContent = pass ? (st.result.finish ? '정답! 결승선 통과!' : '정답! 통과!') : (mode === 'meaning' ? '❌ 땡!' : '아쉬워요!');
       rt.className = 'res-title ' + (pass ? 'ok' : 'ng');
-      $('#rmResSub').textContent = pass
-        ? ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!'
-        : '말이 제자리로 슝~ 돌아가요! 선생님 화면을 봐요!';
+      var sub;
+      if (pass) {
+        if (mode === 'meaning') sub = ch.word.w + ' = ' + ch.word.m + ' — 정답! 잠시 후 자동으로 넘어가요!';
+        else if (mode === 'spell') sub = ch.word.w + ' — 스펠링 완벽! 잠시 후 자동으로 넘어가요!';
+        else sub = ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!';
+      } else {
+        if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 아쉬워요! 원래 자리로 돌아가요 — 잠시 후 다음 차례!';
+        else sub = '아쉬워요! 원래 자리로 돌아가요 — 잠시 후 다음 차례!';
+      }
+      $('#rmResSub').textContent = sub;
       if (!R.local.cued || R.local.cued !== R.local.chKey + '|r') {
         R.local.cued = R.local.chKey + '|r';
-        if (pass) SFX.correct(); else SFX.wrong();
+        if (pass) {
+          SFX.correct();
+          if (mode === 'speak') {
+            GM.connyDance({ size: 'phone' });
+            jumpAvatar();
+          } else if (mode === 'spell') {
+            GM.fireworks(4);
+            jumpAvatar();
+          } else if (mode === 'meaning') {
+            try { SFX.stamp(); } catch (e) { }
+            var ico = $('#rmResIcon');
+            if (ico) {
+              var ir = ico.getBoundingClientRect();
+              GM.burst(ir.left + ir.width / 2, ir.top + ir.height / 2, 'stars', 12, 120);
+              GM.burst(ir.left + ir.width / 2, ir.top + ir.height / 2, 'hearts', 8, 95);
+            }
+          }
+        } else SFX.wrong();
       }
     } else {
-      $('#rmChAsk').hidden = false;
       $('#rmChResult').hidden = true;
+      $('#rmChAsk').hidden = (mode !== 'speak');
     }
   }
 
@@ -825,7 +1188,7 @@
     rec.lang = 'en-US';
     rec.interimResults = true;
     rec.continuous = false;
-    rec.maxAlternatives = 5;
+    rec.maxAlternatives = 2;   // 2개만: 4·5순위 엉뚱한 후보로 억지 정답 방지
     R.local.rec = rec;
     R.local.micOn = true;
     R.local.micWord = ch.word;
@@ -850,8 +1213,18 @@
       }
       if (finals.length && !resolved && ch) {
         resolved = true;
-        var ok = finals.some(function (t) { return matchWord(t, ch.word); });
-        var heard = finals[0];
+        // 실제로 매칭된 발화를 그대로 보여주고·방송하고·그 발화로 판정 (화면엔 "be", 판정은 정답! 불일치 방지)
+        var matched = null;
+        for (var q = 0; q < finals.length && q < 2; q++) {
+          if (matchWord(finals[q], ch.word)) { matched = finals[q]; break; }
+        }
+        var ok = !!matched;
+        var heard = matched || finals[0];
+        var shownFinal = String(heard || '').trim();
+        if (shownFinal) {
+          $('#rmHeard').innerHTML = '내가 말한 소리: <b>“' + esc(shownFinal) + '”</b>';
+          R.rt.send({ type: 'heard', text: shownFinal.slice(0, 80) });
+        }
         stopMic();
         sendResult(ok, heard);
       }
@@ -984,6 +1357,43 @@
   /* ======================================================================
      INIT
      ====================================================================== */
+  /* ======================================================================
+     나가기 (🚪) — 확인 → bye 전송 → 연결 정리 → 입장 화면으로
+     ====================================================================== */
+  function openLeaveConfirm() {
+    if (!R.joined) return;
+    var el = $('#rmLeaveConfirm');
+    if (el) el.hidden = false;
+  }
+  function closeLeaveConfirm() {
+    var el = $('#rmLeaveConfirm');
+    if (el) el.hidden = true;
+  }
+  function leaveRoom() {
+    closeLeaveConfirm();
+    if (R.local.leaving) return;
+    R.local.leaving = true;
+    var old = R.rt;
+    try { if (old && R.joined) old.send({ type: 'bye' }); } catch (e) { }
+    try { stopMic(); } catch (e) { }
+    try { resetDiceVisual(); } catch (e) { }
+    if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 180);
+    R.rt = null;
+    R.joined = false; R.joining = false; R.state = null;
+    R.playerId = null; R.name = ''; R.myConny = null; R.pickConny = null;
+    R.paused = false; R.view = ''; R.gridKey = ''; R.confettiKey = '';
+    R.local = freshLocal();
+    var nm = $('#rmName'); if (nm) nm.value = '';
+    var err = $('#rmJoinError'); if (err) err.textContent = '';
+    renderPause();
+    setTimeout(function () {
+      R.local.leaving = false;
+      connect();
+      render();
+      setTimeout(function () { if (R.rt && !R.state) { try { R.rt.send({ type: 'peek' }); } catch (e) { } } }, 350);
+    }, 200);
+  }
+
   function bindEvents() {
     $('#rmEnterBtn').addEventListener('click', onEnterClick);
     $('#rmName').addEventListener('input', function () { if (this.value.trim()) joinError(''); });
@@ -995,6 +1405,26 @@
       if (st && st.challenge && st.challenge.word) speak(st.challenge.word.say);
     });
     $('#rmMicBtn').addEventListener('click', toggleMic);
+    // 폰 퀴즈(스펠링 타일 · 뜻 카드 · 지우기 · 발음 듣기) — 위임 클릭
+    $('#rmChallenge').addEventListener('click', function (e) {
+      var tile = e.target.closest('.sp-tile');
+      if (tile) { onSpellTile(+tile.dataset.tile); return; }
+      var undo = e.target.closest('#rmSpUndo');
+      if (undo) { onSpellUndo(); return; }
+      var card = e.target.closest('#rmMnGrid .mn-card');
+      if (card) { onMeaningPick(+card.dataset.i); return; }
+      if (e.target.closest('[data-tts]')) {
+        var st = R.state;
+        if (st && st.challenge && st.challenge.word) speak(st.challenge.word.say);
+      }
+    });
+    // 🚪 나가기 (모든 화면 상단 바 공통)
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
+    });
+    $('#rmLeaveNo').addEventListener('click', closeLeaveConfirm);
+    $('#rmLeaveYes').addEventListener('click', leaveRoom);
+    $('#rmLeaveConfirm').addEventListener('click', function (e) { if (e.target === this) closeLeaveConfirm(); });
     bindDiceGestures();
     setupShake();
 
@@ -1024,6 +1454,7 @@
     // debug / QA hooks
     window.__room = {
       R: R, toss: toss, sendResult: sendResult, matchWord: matchWord, render: render,
+      leaveRoom: leaveRoom, onSpellTile: onSpellTile, onMeaningPick: onMeaningPick,
       getTransport: function () { return R.rt; }
     };
   }

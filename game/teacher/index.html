@@ -8,7 +8,7 @@
 <meta name="description" content="채움 게임관 1호 선생님 설정 — 사운드닥터 SD 1~6 교재와 유닛을 고르고, QR 코드로 학생들을 바로 게임에 초대하세요!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../game.css?v=2">
+<link rel="stylesheet" href="../game.css?v=6">
 <style>
   .t-page { max-width: 1020px; margin: 0 auto; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); }
   .t-head { text-align: center; }
@@ -142,7 +142,15 @@
     </section>
 
     <section class="t-panel" style="margin-top:12px">
-      <h2><span class="n">3</span> 학생 이름 <small style="font-size:13px;color:var(--ink-soft)">(선택)</small></h2>
+      <h2><span class="n">3</span> 게임 옵션</h2>
+      <label class="t-field"><span>학생 도전 방법 (드랍박스에서 골라요)</span>
+        <select id="tMode" class="t-select" aria-label="게임 옵션"></select>
+      </label>
+      <p class="hint" id="tModeNote">뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!<br>🎤 말하기 = 마이크로 읽기 · 🔤 스펠링 = 하늘에서 알파벳 쾅쾅쾅 · 🇰🇷 뜻 = 4지선다 도장 · 🎲 섞기 = 매번 랜덤</p>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">4</span> 학생 이름 <small style="font-size:13px;color:var(--ink-soft)">(선택)</small></h2>
       <textarea id="tNames" class="t-textarea" placeholder="예: 민수, 지우, 서연, 하준" aria-label="참가 학생 이름"></textarea>
       <div class="t-row" style="margin-top:8px">
         <button type="button" class="pix-btn ghost small" id="presetBtn">예시 채우기 (플레이어 1, 2)</button>
@@ -157,7 +165,7 @@
 
   <div class="t-col-qr">
     <section class="t-panel qr-box">
-      <h2><span class="n">4</span> 학생 QR · 링크</h2>
+      <h2><span class="n">5</span> 학생 QR · 링크</h2>
       <div class="qr-frame"><canvas id="qrCanvas" aria-label="게임 링크 QR 코드"></canvas></div>
       <p class="qr-who" id="qrWho">SD 1 · 전체 유닛 · 18칸<small id="qrWords">단어 56개</small></p>
       <div class="url-row">
@@ -166,7 +174,7 @@
       </div>
       <div class="qr-actions">
         <a class="pix-btn board-link" id="boardLink" href="../board/">🖥️ 실시간 칠판 보드 열기</a>
-        <button type="button" class="pix-btn primary" id="startBtn">🎮 바로 게임 시작</button>
+        <button type="button" class="pix-btn primary" id="startBtn">바로 게임 시작!</button>
         <a class="pix-btn ghost" href="../" id="openLink" style="text-decoration:none">학생 화면 열기</a>
       </div>
       <p class="hint" style="text-align:center">🖥️ 칠판 보드: 학생 폰이 <b>실시간 주사위 컨트롤러</b> (0원)</p>
@@ -181,6 +189,7 @@
 <script src="../words_data.js?v=2"></script>
 <script src="../config.js?v=2"></script>
 <script src="../qr.js?v=1"></script>
-<script src="teacher.js?v=3"></script>
+<script src="../modes.js?v=2"></script>
+<script src="teacher.js?v=4"></script>
 </body>
 </html>

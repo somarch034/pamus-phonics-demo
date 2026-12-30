@@ -6,6 +6,7 @@
 
   var WORDS = window.CHAEUM_GAME_WORDS;
   var CFG = window.CHAEUM_GAME;
+  var GM = window.ChaeumGameModes;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function esc(s) {
@@ -43,7 +44,7 @@
   /* ---------- state -------------------------------------------------------- */
   var params = new URLSearchParams(location.search);
   var state = {
-    bookId: 'SD1', unitIds: [], len: 18, urlLocked: false,
+    bookId: 'SD1', unitIds: [], len: 18, urlLocked: false, mode: 'speak',
     roster: [], rosterEditIdx: -1, draft: { name: '', conny: null },
     inGame: false, players: [], turnIdx: 0, turnMode: 'random', active: null,
     busy: false, modalOpen: false, winner: null,
@@ -117,6 +118,17 @@
       sel.appendChild(oc);
     }
   }
+  function fillModeSelect(sel) {
+    if (!sel) return;
+    sel.innerHTML = '';
+    GM.MODES.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.id; o.textContent = m.label;
+      sel.appendChild(o);
+    });
+    sel.value = GM.normMode(state.mode);
+    sel.title = GM.NOTE;
+  }
   function syncJoinSelectors() {
     $('#joinBook').value = state.bookId;
     fillUnitSelect(state.bookId, $('#joinUnit'));
@@ -128,6 +140,7 @@
   }
   function updateBookPill() {
     var t = poolLabel(state.bookId, state.unitIds) + ' · ' + state.len + '칸';
+    if (GM && state.mode) t += ' · ' + GM.modeShort(state.mode);
     $('#bookPill').textContent = t;
   }
   function nextFreeConny(exceptIdx) {
@@ -250,6 +263,7 @@
     $('#bookSm').textContent = poolLabel(state.bookId, state.unitIds);
     $('#joinScreen').hidden = true;
     $('#gameScreen').hidden = false;
+    $('#bookSm').textContent = poolLabel(state.bookId, state.unitIds) + ' · ' + GM.modeShort(state.mode);
     window.scrollTo(0, 0);
     buildBoard();
     updateTurnBarIdle();
@@ -564,10 +578,141 @@
     }
   }
 
+  var sq = null;   // 로컬 퀴즈 상태 { mode, sf, tiles, used, placed, stack, picked }
+
+  function buildSoloQuiz(word, mode) {
+    var play = $('#chPlay');
+    if (mode === 'spell') {
+      var sf = GM.spellForm(word.w);
+      sq = { mode: mode, sf: sf, tiles: GM.makeTiles(sf.letters), used: {}, placed: 0, stack: [], picked: null };
+      var html = '<div class="sp-hint">';
+      if (word.m) html += '<span class="sp-mean">뜻: ' + esc(word.m) + '</span>';
+      else html += '<span class="sp-mean sd">🔊 듣고 스펠링!</span>';
+      html += '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      html += '<div class="sp-slots" id="soloSpSlots">' + GM.slotsMarkup(sf, 0) + '</div>';
+      html += '<div class="sp-tiles" id="soloSpTiles">';
+      sq.tiles.forEach(function (t, i) {
+        html += '<button type="button" class="sp-tile" data-tile="' + i + '">' + esc(String(t.c).toUpperCase()) + '</button>';
+      });
+      html += '</div>';
+      html += '<div class="sp-tools"><button type="button" class="pix-btn ghost small" id="soloSpUndo">⌫ 지우기</button>' +
+        '<span class="sp-count" id="soloSpCount">0 / ' + sf.total + '</span></div>';
+      play.innerHTML = html;
+    } else if (mode === 'meaning') {
+      var mc = GM.buildChoices(word, state.pool);
+      if (!mc) { buildSoloQuiz(word, 'spell'); return; }
+      sq = { mode: mode, choices: mc.choices, picked: null };
+      var html2 = '<div class="sp-hint"><span class="sp-mean sd">뜻을 고르세요!</span>' +
+        '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      html2 += '<div class="mn-grid" id="soloMnGrid">';
+      mc.choices.forEach(function (t, i) {
+        html2 += '<button type="button" class="mn-card" data-i="' + i + '"><span class="mn-num">' + (i + 1) + '</span>' +
+          '<span class="mn-txt">' + esc(t) + '</span><span class="mn-stamp"></span></button>';
+      });
+      html2 += '</div>';
+      play.innerHTML = html2;
+    } else {
+      sq = null;
+      play.innerHTML = '';
+      play.hidden = true;
+    }
+  }
+  function soloSlotEl(idx) { return document.querySelector('#soloSpSlots .sp-slot[data-idx="' + idx + '"]'); }
+  function soloFillSlot(idx, letter) {
+    var el = soloSlotEl(idx);
+    if (!el) return;
+    el.textContent = String(letter || '').toUpperCase();
+    el.classList.add('filled');
+  }
+  function solospellCount() {
+    var c = $('#soloSpCount');
+    if (c && sq && sq.sf) c.textContent = sq.placed + ' / ' + sq.sf.total;
+  }
+  function onSoloTile(ti) {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'spell' || !sq) return;
+    if (sq.placed >= sq.sf.total || sq.used[ti]) return;
+    var tile = sq.tiles[ti]; if (!tile) return;
+    var tileEl = document.querySelector('#soloSpTiles .sp-tile[data-tile="' + ti + '"]');
+    var want = sq.sf.letters.charAt(sq.placed);
+    if (String(tile.c).toLowerCase() === want) {
+      var idx = sq.placed;
+      sq.used[ti] = true; sq.stack.push({ ti: ti, idx: idx }); sq.placed++;
+      if (tileEl) tileEl.classList.add('used');
+      solospellCount();
+      GM.slamLetter({
+        ch: tile.c, targetEl: soloSlotEl(idx), size: 'phone', shakeEl: $('#challengeModal'),
+        onLand: function () { soloFillSlot(idx, want); }
+      });
+      if (sq.placed >= sq.sf.total) {
+        try { sfx.firework(); } catch (e) { }
+        GM.fireworks(4);
+        var c0 = cur;
+        setTimeout(function () { if (cur === c0 && c0.stage === 'ask') judge(true, cur.word.w); }, 560);
+      }
+    } else {
+      if (tileEl) {
+        tileEl.classList.remove('wrong'); void tileEl.offsetWidth; tileEl.classList.add('wrong');
+        setTimeout(function () { tileEl.classList.remove('wrong'); }, 380);
+      }
+      sfx.boing();
+    }
+  }
+  function onSoloUndo() {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'spell' || !sq || !sq.placed) return;
+    var last = sq.stack.pop();
+    if (!last) return;
+    delete sq.used[last.ti];
+    sq.placed--;
+    var tileEl = document.querySelector('#soloSpTiles .sp-tile[data-tile="' + last.ti + '"]');
+    if (tileEl) tileEl.classList.remove('used');
+    var slotEl = soloSlotEl(last.idx);
+    if (slotEl) { slotEl.textContent = ''; slotEl.classList.remove('filled'); }
+    solospellCount();
+    sfx.pop();
+  }
+  function onSoloPick(i) {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'meaning' || !sq || sq.picked != null) return;
+    var correct = sq.choices[i] === cur.word.m;
+    sq.picked = i;
+    var cards = document.querySelectorAll('#soloMnGrid .mn-card');
+    for (var k = 0; k < cards.length; k++) {
+      cards[k].disabled = true; cards[k].classList.add('locked');
+      if (k === i) {
+        cards[k].classList.add('picked', 'stamped', correct ? 'ok' : 'ng');
+        var stEl = cards[k].querySelector('.mn-stamp');
+        if (stEl) stEl.innerHTML = '<span class="st">' + (correct ? '⭕ 정답!' : '❌ 땡!') + '</span>';
+      }
+    }
+    var el = document.querySelector('#soloMnGrid .mn-card[data-i="' + i + '"]');
+    if (el) {
+      var r = el.getBoundingClientRect();
+      if (correct) {
+        sfx.stamp();
+        GM.burst(r.left + r.width / 2, r.top + r.height / 2, 'stars', 10, 120);
+        GM.burst(r.left + r.width / 2, r.top + r.height / 2, 'hearts', 6, 90);
+      } else {
+        sfx.boing();
+        GM.shake($('#challengeModal'), 0.75);
+        GM.puff(r.left + r.width / 2, r.top + r.height / 2, 70, false);
+      }
+    }
+    var c0 = cur;
+    setTimeout(function () { if (cur === c0 && c0.stage === 'ask') judge(correct, sq.choices[i]); }, correct ? 640 : 820);
+  }
+  function jumpSoloAvatar() {
+    var av = document.querySelector('#challengeModal .ch-avatar');
+    if (!av) return;
+    av.classList.remove('jump'); void av.offsetWidth; av.classList.add('jump');
+    setTimeout(function () { av.classList.remove('jump'); }, 600);
+  }
+
   function openChallenge(p, info) {
     var word = pickWord();
-    cur = { p: p, word: word, prev: info.prev, target: info.target, type: info.type, retryUsed: false, stage: 'ask', result: null, isRetryAttempt: false };
+    var mode = GM.resolveMode(state.mode, word);
+    sq = null;
+    cur = { p: p, word: word, prev: info.prev, target: info.target, type: info.type, retryUsed: false, stage: 'ask', result: null, isRetryAttempt: false, mode: mode };
     state.modalOpen = true;
+    GM.clearFx();
     var c = connyById(p.conny);
     var av = $('#chImg');
     av.src = 'assets/conny/conny' + c.id + '.png'; av.width = c.w; av.height = c.h; av.alt = c.name;
@@ -583,13 +728,25 @@
       sb.hidden = false;
       sb.textContent = getBook(state.bookId).name + (word.unitLabel ? ' · ' + word.unitLabel : '');
     } else { sb.hidden = true; }
-    renderWord(word);
-    var wm = $('#wordMean');
-    if (wm) {
-      if (word.m) { wm.hidden = false; wm.textContent = word.m; }
-      else { wm.hidden = true; wm.textContent = ''; }
+    var mb = $('#chModeBadge');
+    if (mb) { mb.hidden = false; mb.textContent = GM.modeShort(mode); mb.className = 'mode-badge m-' + mode; }
+    var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
+    if (mode === 'spell') {
+      wb.hidden = true;
+    } else {
+      wb.hidden = false;
+      renderWord(word);
+      if (wm) {
+        if (mode === 'meaning') { wm.hidden = true; wm.textContent = ''; }
+        else if (word.m) { wm.hidden = false; wm.textContent = word.m; }
+        else { wm.hidden = true; wm.textContent = ''; }
+      }
     }
-    $('#chAsk').hidden = false;
+    if (mode === 'spell' || mode === 'meaning') {
+      play.hidden = false; play.innerHTML = '';
+      buildSoloQuiz(word, mode);
+    } else if (play) { play.hidden = true; play.innerHTML = ''; }
+    $('#chAsk').hidden = mode !== 'speak';
     $('#chResult').hidden = true;
     $('#judgeRow').hidden = false;
     $('#heardLine').textContent = '';
@@ -598,10 +755,12 @@
     $('#nextBtn').textContent = '다음 차례 ▶';
     stopMic();
     $('#challengeModal').hidden = false;
+    if (sfx.bgmDuck) sfx.bgmDuck(mode === 'speak');   // 말하기 모달 동안 BGM 을 ~0.02 로 자동 감쇠
   }
 
   function showResult(ok, title, sub, nextLabel, icon) {
     $('#chAsk').hidden = true;
+    if ($('#chPlay')) $('#chPlay').hidden = (!cur || cur.mode === 'speak' || !cur.mode);
     $('#chResult').hidden = false;
     $('#judgeRow').hidden = true;
     $('#resIcon').textContent = icon || (ok ? '✅' : '❌');
@@ -619,10 +778,26 @@
     cur.stage = 'done';
     var p = cur.p, word = cur.word;
     var isRetry = cur.isRetryAttempt;
+    var mode = cur.mode || 'speak';
     if (ok) {
       sfx.correct();
       celebrateCell(p.pos);
       burstAtToken(p, 46);
+      if (mode === 'speak') {
+        GM.connyDance({ size: 'phone' });
+        jumpSoloAvatar();
+      } else if (mode === 'spell') {
+        try { sfx.firework(); } catch (e) { }
+        GM.fireworks(5);
+        jumpSoloAvatar();
+      } else if (mode === 'meaning') {
+        var card = document.querySelector('#soloMnGrid .mn-card.picked');
+        if (card) {
+          var cr = card.getBoundingClientRect();
+          GM.burst(cr.left + cr.width / 2, cr.top + cr.height / 2, 'stars', 12, 120);
+        }
+        jumpSoloAvatar();
+      }
       if (isRetry) {
         showResult(true, '👍 좋아요!', '이제 다음 차례에 다시 도전!', '다음 차례 ▶');
       } else if (cur.target === state.len) {
@@ -630,13 +805,17 @@
       } else if (cur.type === 'star') {
         showResult(true, '정답! 통과!', '🌟 한 번 더! ' + p.name + '님이 주사위를 한 번 더!', '🌟 한 번 더 던지기');
       } else {
-        showResult(true, '정답! 통과!', word.w + ' — 잘 읽었어요!', '다음 차례 ▶');
+        var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
+          : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!') : (word.w + ' — 잘 읽었어요!'));
+        showResult(true, '정답! 통과!', okSub, '다음 차례 ▶');
       }
     } else {
       sfx.wrong();
       rollbackToken(p, cur.prev);
-      showResult(false, '아쉬워요!', '말이 제자리로 슝~ 돌아갔어요!', '다음 차례 ▶');
-      if (!isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
+      var ngSub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 말이 제자리로 슝~ 돌아갔어요!')
+        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 말이 제자리로 슝~ 돌아갔어요!') : '말이 제자리로 슝~ 돌아갔어요!');
+      showResult(false, mode === 'meaning' ? '❌ 땡! 아쉬워요!' : '아쉬워요!', ngSub, '다음 차례 ▶');
+      if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
     }
   }
 
@@ -659,6 +838,10 @@
     state.modalOpen = false;
     $('#challengeModal').hidden = true;
     $('#chResult').hidden = true;
+    if ($('#chPlay')) { $('#chPlay').hidden = true; $('#chPlay').innerHTML = ''; }
+    if (sfx.bgmDuck) sfx.bgmDuck(false);
+    GM.clearFx();
+    sq = null;
     stopMic();
     var c = cur; cur = null;
     return c;
@@ -808,52 +991,7 @@
   /* ======================================================================
      CHIPTUNE SFX (Web Audio, guarded)
      ====================================================================== */
-  var sfx = (function () {
-    var ctx = null;
-    function getCtx() {
-      try {
-        if (!ctx) {
-          var C = window.AudioContext || window.webkitAudioContext;
-          if (!C) return null;
-          ctx = new C();
-        }
-        if (ctx.state === 'suspended') ctx.resume();
-        return ctx;
-      } catch (e) { return null; }
-    }
-    function tone(freq, dur, opt) {
-      opt = opt || {};
-      var c = getCtx(); if (!c) return;
-      var t0 = c.currentTime + (opt.delay || 0);
-      var o = c.createOscillator(), g = c.createGain();
-      o.type = opt.type || 'square';
-      o.frequency.setValueAtTime(freq, t0);
-      if (opt.slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, opt.slideTo), t0 + dur);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(opt.vol || 0.05, t0 + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(c.destination);
-      o.start(t0); o.stop(t0 + dur + 0.02);
-    }
-    return {
-      warm: function () { getCtx(); },
-      tick: function () { tone(920, 0.04, { type: 'square', vol: 0.028 }); },
-      hop: function () { tone(520, 0.085, { type: 'triangle', vol: 0.07, slideTo: 820 }); },
-      land: function () { tone(240, 0.07, { type: 'square', vol: 0.05 }); tone(380, 0.07, { type: 'square', vol: 0.045, delay: 0.055 }); },
-      dice: function () { for (var i = 0; i < 5; i++) tone(170 + Math.random() * 150, 0.05, { type: 'square', vol: 0.04, delay: i * 0.09 }); },
-      correct: function () {
-        [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.11, { type: 'square', vol: 0.05, delay: i * 0.085 }); });
-        tone(1318, 0.24, { type: 'triangle', vol: 0.055, delay: 0.35 });
-      },
-      wrong: function () { tone(420, 0.42, { type: 'sawtooth', vol: 0.045, slideTo: 110 }); tone(210, 0.42, { type: 'square', vol: 0.03, slideTo: 85 }); },
-      bonus: function () { [880, 1174, 1568].forEach(function (f, i) { tone(f, 0.09, { type: 'triangle', vol: 0.06, delay: i * 0.07 }); }); },
-      win: function () {
-        var seq = [523, 523, 659, 784, 880, 1046, 1318];
-        seq.forEach(function (f, i) { tone(f, 0.16, { type: 'square', vol: 0.05, delay: i * 0.13 }); });
-        tone(1568, 0.5, { type: 'triangle', vol: 0.055, delay: seq.length * 0.13 });
-      }
-    };
-  })();
+  var sfx = window.ChaeumSfx;   // 공용 칩튠 효과음 (sfx.js) — 쾅/도장/떼춤/불꽃놀이 포함
 
   /* ======================================================================
      SPEECH SYNTHESIS + RECOGNITION + FORGIVING MATCH
@@ -905,7 +1043,7 @@
     rec.lang = 'en-US';
     rec.interimResults = true;
     rec.continuous = false;
-    rec.maxAlternatives = 5;
+    rec.maxAlternatives = 2;   // 2개만: 4·5순위 엉뚱한 후보로 억지 정답 방지
     micOn = true;
     var btn = $('#micBtn');
     btn.classList.add('listening');
@@ -925,9 +1063,17 @@
       if (shown) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shown.trim()) + '”</b>';
       if (finals.length && !resolved && cur && cur.stage === 'ask') {
         resolved = true;
-        var ok = finals.some(function (t) { return matchWord(t, cur.word); });
+        // 실제로 매칭된 발화를 그대로 보여주고 그 발화로 판정 (화면에 "be" 라고 뜨는데 정답! 이 되는 일 방지)
+        var matched = null;
+        for (var q = 0; q < finals.length && q < 2; q++) {
+          if (matchWord(finals[q], cur.word)) { matched = finals[q]; break; }
+        }
+        var ok = !!matched;
+        var heard = matched || finals[0];
+        var shownFinal = String(heard || '').trim();
+        if (shownFinal) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shownFinal) + '”</b>';
         stopMic();
-        judge(ok, finals[0]);
+        judge(ok, heard);
       }
     };
     rec.onerror = function (ev) {
@@ -1119,6 +1265,22 @@
       state.len = +this.value;
       updateBookPill();
     });
+    var jm = $('#joinMode');
+    if (jm) jm.addEventListener('change', function () {
+      state.mode = GM.normMode(this.value);
+      updateBookPill();
+      sfx.pop();
+    });
+    // 퀴즈 영역(스펠링 타일 · 뜻 카드 · 지우기 · 발음) — 위임 클릭
+    var chPlay = $('#chPlay');
+    if (chPlay) chPlay.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tts]')) { if (cur) speak(cur.word.say); return; }
+      var tile = e.target.closest('.sp-tile');
+      if (tile) { onSoloTile(+tile.dataset.tile); return; }
+      if (e.target.closest('#soloSpUndo')) { onSoloUndo(); return; }
+      var card = e.target.closest('#soloMnGrid .mn-card');
+      if (card) { onSoloPick(+card.dataset.i); return; }
+    });
 
     $('#rollBtn').addEventListener('click', doRoll);
     $('#turnModeWrap').addEventListener('click', function (e) {
@@ -1147,16 +1309,44 @@
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.mode === state.turnMode);
   }
 
+  /* ---------- 🎵 배경음악 토글 (솔로 · 기본 ON · localStorage 기억) ---------- */
+  var BGM_LS = 'chaeum_game_solo_bgm';
+  function updateBgmBtn() {
+    var btn = $('#bgmBtn'); if (!btn) return;
+    var on = (sfx && sfx.bgmIsOn) ? sfx.bgmIsOn() : false;
+    btn.textContent = on ? '🎵' : '🔇';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? '배경음악 끄기' : '배경음악 켜기';
+    btn.classList.toggle('on', on);
+  }
+  function initBgm() {
+    if (!sfx || !sfx.bgmEnable) return;
+    var saved = '1';
+    try { saved = localStorage.getItem(BGM_LS); } catch (e) { }
+    sfx.bgmEnable(saved !== '0');
+    updateBgmBtn();
+    var btn = $('#bgmBtn');
+    if (btn) btn.addEventListener('click', function () {
+      var now = sfx.bgmEnable(!sfx.bgmIsOn());
+      try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
+      try { sfx.warm(); } catch (e) { }
+      updateBgmBtn();
+      toast(now ? '🎵 잔잔한 뚱땅띵땅 음악을 켰어요!' : '🔇 배경음악을 껐어요.', 1400);
+    });
+  }
+
   function init() {
     // 실시간 방 모드(?room=XXXX)는 room.js 가 전담 — 솔로/같은 기기 모드는 그대로 동작
     if (params.get('room')) return;
+    initBgm();
     // URL params
     var pBook = params.get('book');
     if (pBook && WORDS.books.some(function (b) { return b.id === pBook; })) state.bookId = pBook;
     var pLen = +params.get('len');
     if (pickLen.indexOf(pLen) >= 0) state.len = pLen;
+    state.mode = GM.normMode(params.get('mode'));
     state.unitIds = resolveUnits(state.bookId, params.get('unit'));
-    state.urlLocked = !!(pBook || params.get('len') || params.get('unit'));
+    state.urlLocked = !!(pBook || params.get('len') || params.get('unit') || params.get('mode'));
 
     var pNames = params.get('p');
     if (pNames) {
@@ -1167,6 +1357,7 @@
 
     // join selects
     fillBookSelect($('#joinBook'));
+    fillModeSelect($('#joinMode'));
     var lenSel = $('#joinLen');
     CFG.lengths.forEach(function (l) {
       var o = document.createElement('option');
@@ -1192,7 +1383,11 @@
     updateControls();
 
     // debug hooks for QA (harmless)
-    window.__game = { state: state, matchWord: matchWord, judge: judge, doRoll: doRoll, onNext: onNext };
+    window.__game = {
+      state: state, matchWord: matchWord, judge: judge, doRoll: doRoll, onNext: onNext,
+      onSoloTile: onSoloTile, onSoloPick: onSoloPick, onSoloUndo: onSoloUndo,
+      getCur: function () { return cur; }
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

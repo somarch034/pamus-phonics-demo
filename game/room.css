@@ -210,3 +210,73 @@
   0% { transform: scale(.85) translateY(12px); opacity: 0; }
   100% { transform: scale(1) translateY(0); opacity: 1; }
 }
+
+/* ==========================================================================
+   학생 폰: 나가기 버튼 + 확인 + 게임 옵션 퀴즈 UI
+   ========================================================================== */
+.rm-top { flex-wrap: nowrap; }
+.rm-top .rm-conn { margin-left: auto; }
+.rm-leave {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--f-ko); font-size: 13.5px; line-height: 1; white-space: nowrap;
+  color: #FFF8E7; background: #E5484D; border: 3px solid var(--ink); border-radius: 999px;
+  padding: 7px 10px 6px; box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+  text-shadow: 0 1px 0 rgba(59,42,32,.4); touch-action: manipulation;
+}
+.rm-leave:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+.rm-confirm {
+  position: fixed; inset: 0; z-index: 96; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(59, 42, 32, .68);
+}
+.rm-confirm-card {
+  width: min(330px, 88vw); background: var(--paper); border: 4px solid var(--ink); border-radius: 20px;
+  box-shadow: 0 9px 0 var(--ink), inset 0 0 0 4px var(--cream);
+  padding: 20px 16px 16px; text-align: center; animation: rmPauseIn .22s cubic-bezier(.2,1.4,.4,1) both;
+}
+.rm-confirm-ico { font-size: 40px; line-height: 1; }
+.rm-confirm-card strong { display: block; margin-top: 4px; font-family: var(--f-ko); font-weight: 400; font-size: 27px; line-height: 1.15; color: var(--ink); }
+.rm-confirm-card p { margin: 6px 0 14px; font-size: 15px; color: var(--ink-soft); line-height: 1.4; }
+.rm-confirm-btns { display: flex; gap: 8px; }
+.rm-confirm-btns .pix-btn { flex: 1; min-height: 54px; font-size: 20px; padding: 8px 10px; }
+
+/* ---------- 폰 챌린지: 모드 뱃지 · 스펠링 타일 · 뜻 카드 ---------------- */
+.rm-ch-card .ch-badges { gap: 4px; }
+.rm-ch-card .mode-badge { font-size: 13px; padding: 5px 7px 4px; }
+.rm-ch-card .ch-who strong { font-size: 22px; max-width: 120px; }
+.rm-ch-card .ch-play { margin: 4px 0 2px; gap: 7px; }
+.rm-ch-card .sp-slots { --slot: clamp(28px, 8.6vw, 42px); gap: 6px 12px; padding: 4px 0; }
+.rm-ch-card .sp-word { gap: 4px; }
+.rm-ch-card .sp-tiles { gap: 5px; }
+.rm-ch-card .sp-tile { min-width: 44px; height: 48px; font-size: 25px; padding: 0 7px; border-width: 3px; box-shadow: 0 4px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.6); }
+.rm-ch-card .sp-hint .pix-btn.ghost.small { min-height: 40px; font-size: 15px; padding: 6px 10px; }
+.rm-ch-card .mn-grid { gap: 12px 8px; padding: 8px 2px 2px; }
+.rm-ch-card .mn-card { min-height: 70px; padding: 9px 6px; border-width: 3px; box-shadow: 0 4px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.55); }
+.rm-ch-card .mn-card .mn-num { width: 24px; height: 24px; font-size: 13px; top: -10px; left: -5px; }
+.rm-ch-card .mn-stamp .st { font-size: .98em; padding: 6px 10px 5px; border-width: 3px; }
+.rm-ch-card .sp-tools .pix-btn.ghost.small { min-height: 40px; font-size: 15px; padding: 6px 12px; }
+
+/* ==========================================================================
+   iPhone Safari 주사위 컨트롤 하드닝 (스크롤·바운스가 스와이프를 먹지 않게)
+   ========================================================================== */
+body.room-mode { overscroll-behavior-y: none; -webkit-overflow-scrolling: auto; }
+body.rm-on-dice { overflow: hidden; touch-action: none; overscroll-behavior: none; }
+.rm-dice-screen {
+  touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#rmStage, #rmStage .rd-dice {
+  touch-action: none; -ms-touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: contain;
+}
+#rmStage { cursor: grab; }
+#rmStage.dragging { cursor: grabbing; }
+#rmStage.dragging .rd-dice { transition: none; }
+#rmStage.armed .rd-dice { box-shadow: 0 12px 0 var(--sand), 0 0 0 7px #FFE36B, 0 0 0 11px var(--ink); }
+.rm-tap-dice {
+  width: min(80vw, 320px); min-height: 58px; font-size: 24px; margin-top: 2px;
+  letter-spacing: -0.3px;
+}
+.rm-tap-dice:disabled { opacity: .72; filter: grayscale(.35); }

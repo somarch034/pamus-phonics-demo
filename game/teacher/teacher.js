@@ -5,6 +5,7 @@
   'use strict';
   var WORDS = window.CHAEUM_GAME_WORDS;
   var CFG = window.CHAEUM_GAME;
+  var GM = window.ChaeumGameModes;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var LS_KEY = 'chaeum_game_teacher_v1';
   var gameBase = new URL('../', location.href).href;
@@ -14,6 +15,7 @@
     unitMode: 'ALL',       // 'ALL' | unit id | 'CUSTOM'
     custom: {},            // {U1:true,...} for CUSTOM
     len: 18,
+    mode: 'speak',         // speak | spell | meaning | mix
     namesRaw: '',
     includeNames: false
   };
@@ -58,7 +60,8 @@
   }
   function buildUrl() {
     var url = gameBase + '?book=' + encodeURIComponent(st.bookId) +
-      '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len;
+      '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len +
+      '&mode=' + encodeURIComponent(GM.normMode(st.mode));
     var names = parseNames(st.namesRaw);
     if (st.includeNames && names.length) {
       url += '&p=' + names.map(encodeURIComponent).join('.');
@@ -87,6 +90,7 @@
         if (typeof o.unitMode === 'string') st.unitMode = o.unitMode;
         if (o.custom && typeof o.custom === 'object') st.custom = o.custom;
         if (o.len === 12 || o.len === 18 || o.len === 24) st.len = o.len;
+        if (typeof o.mode === 'string') st.mode = GM.normMode(o.mode);
         if (typeof o.namesRaw === 'string') st.namesRaw = o.namesRaw;
         st.includeNames = !!o.includeNames;
       }
@@ -177,9 +181,22 @@
       box.appendChild(more);
     }
   }
+  function fillModeSelect() {
+    var sel = $('#tMode');
+    if (!sel) return;
+    sel.innerHTML = '';
+    GM.MODES.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.id; o.textContent = m.label;
+      sel.appendChild(o);
+    });
+    sel.value = GM.normMode(st.mode);
+    sel.title = GM.NOTE;
+  }
   function buildBoardUrl() {
     return '../board/?book=' + encodeURIComponent(st.bookId) +
-      '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len;
+      '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len +
+      '&mode=' + encodeURIComponent(GM.normMode(st.mode));
   }
   function renderQR() {
     var url = buildUrl();
@@ -193,7 +210,7 @@
     }
     $('#urlText').textContent = url;
     $('#urlText').title = url;
-    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸<small id="qrWords">단어 ' + currentWords().length + '개' +
+    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸 · ' + GM.modeShort(st.mode) + '<small id="qrWords">단어 ' + currentWords().length + '개' +
       (st.includeNames && parseNames(st.namesRaw).length ? ' · 명단 ' + parseNames(st.namesRaw).length + '명' : '') + '</small>';
   }
   function refresh() {
@@ -224,6 +241,7 @@
     load();
     fillBookSelect();
     fillUnitSelect();
+    fillModeSelect();
     renderLenSeg();
     $('#tNames').value = st.namesRaw;
     $('#incNames').checked = st.includeNames;
@@ -249,6 +267,10 @@
     });
     $('#tNames').addEventListener('input', function () { st.namesRaw = this.value; refresh(); });
     $('#incNames').addEventListener('change', function () { st.includeNames = this.checked; refresh(); });
+    if ($('#tMode')) $('#tMode').addEventListener('change', function () {
+      st.mode = GM.normMode(this.value);
+      refresh();
+    });
     $('#presetBtn').addEventListener('click', function () {
       st.namesRaw = '플레이어 1, 플레이어 2';
       $('#tNames').value = st.namesRaw;
@@ -267,7 +289,7 @@
     });
     refresh();
 
-    window.__teacher = { st: st, buildUrl: buildUrl };
+    window.__teacher = { st: st, buildUrl: buildUrl, buildBoardUrl: buildBoardUrl };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

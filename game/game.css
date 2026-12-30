@@ -517,3 +517,164 @@ img.px, .px img, img.pix { image-rendering: pixelated; image-rendering: crisp-ed
   .dice { width: 50px; height: 50px; }
   .dice-stage { flex-basis: 56px; width: 56px; height: 56px; }
 }
+
+/* ==========================================================================
+   GAME OPTIONS 4종 + ARCADE JUICE (shared: solo / board / phone)
+   ========================================================================== */
+.ch-badges { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.ch-badges .sound-badge { margin-left: 0; }
+.mode-badge {
+  font-family: var(--f-ko); font-size: 14px; line-height: 1; white-space: nowrap;
+  background: var(--gold); border: 3px solid var(--ink); border-radius: 8px;
+  padding: 6px 8px 5px; box-shadow: 0 3px 0 var(--sand);
+}
+.mode-badge.m-speak { background: #D8F3E8; }
+.mode-badge.m-spell { background: #CBE3FF; }
+.mode-badge.m-meaning { background: #FFE0EC; }
+.mode-badge.m-mix { background: var(--gold-2); }
+.ch-pause-btn { flex: 0 0 auto; font-size: 13px; padding: 8px 10px; min-height: 38px; margin-left: 4px; }
+.ch-pause-btn.on { background: var(--gold); }
+
+/* ---------- quiz area (spell / meaning) ---------------------------------- */
+.ch-play { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+.sp-hint { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.sp-mean {
+  display: inline-block; font-family: var(--f-ko); font-size: clamp(17px, 4.8vw, 23px); line-height: 1.25; color: var(--ink);
+  background: var(--paper-2); border: 3px solid var(--ink); border-radius: 999px;
+  padding: 6px 15px 5px; box-shadow: 0 3px 0 var(--sand);
+}
+.sp-mean.sd { background: #D8F3E8; }
+.sp-slots { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 14px; padding: 6px 2px; --slot: clamp(30px, 9.6vw, 48px); }
+.sp-word { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px; }
+.sp-slot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--slot); height: calc(var(--slot) * 1.12);
+  border: 3px dashed var(--sand); border-radius: 8px; background: rgba(255,253,244,.72);
+  font-family: var(--f-en); font-size: calc(var(--slot) * .64); line-height: 1; color: var(--ink);
+  box-shadow: inset 0 -4px 0 rgba(59,42,32,.08);
+}
+.sp-slot.filled {
+  border: 3px solid var(--ink); background: var(--gold-2);
+  box-shadow: 0 3px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.55);
+  animation: slotPop .24s cubic-bezier(.2,1.6,.4,1);
+}
+.sp-fix {
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  font-family: var(--f-en); font-size: calc(var(--slot) * .62); color: var(--ink-soft); line-height: 1; padding-bottom: 3px; min-width: .35em;
+}
+.sp-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sp-tile {
+  min-width: 46px; height: 50px; padding: 0 8px;
+  font-family: var(--f-en); font-size: 27px; line-height: 1; color: var(--ink);
+  background: var(--cream); border: 4px solid var(--ink); border-radius: 10px;
+  box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.6);
+  cursor: pointer; touch-action: manipulation; user-select: none;
+}
+.sp-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.sp-tile.used { opacity: .2; transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); pointer-events: none; }
+.sp-tile.wrong { animation: tileWobble .34s ease-in-out; background: #FFE3DF; border-color: #D14A3A; }
+.sp-tools { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.sp-count { font-family: var(--f-en); font-size: 17px; color: var(--ink-soft); }
+.sp-note { margin: 0; text-align: center; font-size: 14px; color: var(--ink-soft); }
+
+.mn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 6px 2px 2px; }
+.mn-card {
+  position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 72px; padding: 10px 8px; line-height: 1.2;
+  font-family: var(--f-ko); font-size: clamp(17px, 4.7vw, 23px); color: var(--ink);
+  background: var(--cream); border: 4px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.55);
+  cursor: pointer; touch-action: manipulation;
+}
+button.mn-card:active:not(.locked) { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.mn-card.locked, .mn-card:disabled { cursor: default; opacity: 1; }
+.mn-card .mn-num {
+  position: absolute; top: -12px; left: -7px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--gold); border: 3px solid var(--ink); font-family: var(--f-en); font-size: 15px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 var(--ink);
+}
+.mn-card .mn-txt { display: block; word-break: keep-all; }
+.mn-card .mn-stamp { position: absolute; inset: -8px; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+.mn-card.stamped .mn-txt { opacity: .22; }
+.mn-card.ok { border-color: #1E9E62; background: #FFF6C4; }
+.mn-card.ng { border-color: #D14A3A; background: #FFE3DF; }
+.mn-card.stamped.ok { animation: stampSlam .4s cubic-bezier(.2,1.5,.45,1) both; }
+.mn-card.stamped.ng { animation: cardSquish .46s ease-in-out both; }
+.mn-card.stamped .mn-stamp { opacity: 1; animation: stampDrop .3s cubic-bezier(.25,1.6,.4,1) both; }
+.mn-stamp .st {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-family: var(--f-ko); font-size: 1.02em; line-height: 1; padding: 7px 12px 6px;
+  border-radius: 999px; border: 4px double currentColor; transform: rotate(-6deg);
+  background: rgba(255,253,244,.94); box-shadow: 0 4px 0 rgba(59,42,32,.22);
+}
+.mn-card.ok .mn-stamp .st { color: #B77A00; background: #FFF9DC; text-shadow: 0 1px 0 #fff; }
+.mn-card.ng .mn-stamp .st { color: #C0392B; background: #FFF0EE; }
+
+/* ---------- fx layer: sky-slam letters · pixel bursts -------------------- */
+.fx-layer { position: fixed; inset: 0; z-index: 82; pointer-events: none; overflow: hidden; }
+.slam-tile {
+  position: fixed; display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-en); font-weight: 800; line-height: 1; color: var(--ink);
+  background: var(--gold); border: 6px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 10px 0 var(--ink), inset 0 -8px 0 rgba(59,42,32,.12), inset 0 6px 0 rgba(255,255,255,.55);
+  text-shadow: 0 3px 0 rgba(255,255,255,.55);
+  will-change: transform; transform: translate(-50%, -50%);
+}
+.slam-tile.big { border-width: 9px; border-radius: 22px; box-shadow: 0 14px 0 var(--ink), inset 0 -12px 0 rgba(59,42,32,.12), inset 0 9px 0 rgba(255,255,255,.55); }
+.fx-px { position: fixed; display: block; will-change: transform, opacity; }
+.fx-emoji { position: fixed; display: block; line-height: 1; will-change: transform, opacity; }
+
+/* ---------- 8종 코니 떼춤 세리머니 -------------------------------------- */
+.conny-dance {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 84; pointer-events: none;
+  display: flex; justify-content: center; align-items: flex-end; gap: .5vw; padding: 0 1vw;
+  --cd-w: min(11vw, 132px);
+}
+.conny-dance.wide { --cd-w: min(10.2vw, 152px); }
+.cd-actor { position: relative; flex: 0 0 auto; width: var(--cd-w); opacity: 0; will-change: transform; }
+.cd-actor img { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(59,42,32,.32)); }
+.cd-wig { transform-origin: 50% 100%; animation: cdWig .27s ease-in-out infinite alternate; }
+.cd-note {
+  position: absolute; top: -8%; left: 50%; transform: translateX(-50%);
+  font-family: var(--f-en); font-size: calc(var(--cd-w) * .34); line-height: 1; color: #E5484D;
+  text-shadow: 0 2px 0 #fff, 0 -1px 0 #fff; animation: cdNote .7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 50ms);
+}
+.cd-star {
+  position: absolute; left: var(--x); top: var(--y); font-size: clamp(16px, 2.6vw, 38px); line-height: 1; opacity: 0;
+  animation: cdStar .95s ease-in-out infinite; animation-delay: var(--d); will-change: transform, opacity;
+}
+@keyframes cdWig { 0% { transform: rotate(-7deg) translateX(-3%); } 100% { transform: rotate(7deg) translateX(3%); } }
+@keyframes cdNote { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(-8deg); opacity: .25; } 50% { transform: translateX(-50%) translateY(-34%) rotate(8deg); opacity: 1; } }
+@keyframes cdStar { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 35% { opacity: 1; transform: scale(1.2) rotate(16deg); } 100% { opacity: 0; transform: scale(.5) rotate(-14deg); } }
+
+/* ---------- quiz animation keyframes ------------------------------------ */
+@keyframes slotPop { 0% { transform: scale(1.5) rotate(-6deg); } 60% { transform: scale(.92) rotate(2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes tileWobble { 0%, 100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-5px) rotate(-4deg); } 45% { transform: translateX(5px) rotate(4deg); } 70% { transform: translateX(-3px) rotate(-2deg); } }
+@keyframes stampSlam { 0% { transform: scale(1.16) rotate(-2deg); } 45% { transform: scale(.94) rotate(1deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes cardSquish { 0% { transform: scale(1.06,.94); } 25% { transform: scale(.92,1.08) rotate(-3deg); } 50% { transform: scale(1.06,.95) rotate(3deg); } 75% { transform: scale(.97,1.03) rotate(-1.5deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes stampDrop { 0% { transform: scale(2.6) rotate(-16deg); opacity: 0; } 70% { transform: scale(.92) rotate(-4deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); opacity: 1; } }
+.ch-avatar.jump { animation: chAvaJump .55s cubic-bezier(.25,1.4,.4,1); }
+@keyframes chAvaJump { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-14px) scale(1.06,.95); } 65% { transform: translateY(0) scale(.97,1.04); } 100% { transform: translateY(0) scale(1); } }
+
+/* ---------- compact "게임 옵션" picker (join bar / board bar / teacher) --- */
+.mode-pick {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 10px;
+  padding: 3px 4px 3px 9px; box-shadow: 0 3px 0 var(--ink);
+}
+.mode-pick > span { font-family: var(--f-ko); font-size: 12.5px; line-height: 1; color: var(--ink-soft); white-space: nowrap; }
+.mode-pick select {
+  font-family: var(--f-ko); font-size: 15px; color: var(--ink);
+  border: none; border-radius: 7px; background: var(--gold-2); padding: 7px 5px; min-height: 36px;
+  max-width: 210px; outline: none; cursor: pointer; box-shadow: none;
+}
+.mode-pick select:focus { outline: 3px solid #E5484D; outline-offset: 1px; }
+.mode-pick select:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 480px) {
+  .mode-pick select { max-width: 172px; font-size: 14px; }
+}
+
+/* 🎵 BGM 토글 (solo game head) */
+.bgm-chip { flex: 0 0 auto; font-size: 18px; padding: 6px 10px; min-height: 38px; line-height: 1; }
+.bgm-chip.on { background: var(--gold-2); }

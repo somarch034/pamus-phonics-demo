@@ -360,3 +360,117 @@
 .b-newroom-card { max-width: min(520px, 92vw); text-align: center; }
 .b-newroom-sub { margin: 4px 0 16px; font-size: clamp(16px, 1.5vw, 21px); color: var(--ink-soft); line-height: 1.4; }
 .b-newroom-sub b { font-family: var(--f-en); font-size: 1.15em; color: #E5484D; letter-spacing: 2px; }
+
+/* ---------- 게임 옵션 드랍박스 (top bar) --------------------------------- */
+.b-set { align-items: center; }
+.b-mode-pick { flex: 0 0 auto; box-shadow: 0 3px 0 var(--sand); padding: 3px 4px 3px 8px; }
+.b-mode-pick > span { font-size: 11.5px; }
+.b-mode-pick select { font-size: 14.5px; min-height: 34px; padding: 5px 4px; max-width: 205px; background: var(--gold-2); }
+.b-mode-note { font-size: 12.5px; margin-top: -2px; }
+.b-mode-note b { color: #C9564A; }
+@media (max-width: 1150px) {
+  .b-mode-pick select { max-width: 150px; font-size: 13px; }
+  .b-mode-pick > span { display: none; }
+}
+
+/* ---------- 보드 챌린지: 스펠링 슬롯 · 뜻 카드 (projector size) ---------- */
+.b-ch-card .ch-badges { gap: 5px; }
+.b-ch-card .mode-badge { font-size: clamp(15px, 1.3vw, 19px); padding: 7px 11px 6px; }
+.b-ch-card .ch-pause-btn { font-size: clamp(13px, 1.15vw, 17px); padding: 10px 13px; min-height: 46px; }
+.b-ch-card .word-box[hidden] { display: none !important; }
+.b-ch-card .ch-play { gap: 10px; margin: 10px 0 6px; }
+.b-ch-card .sp-mean { font-size: clamp(19px, 1.8vw, 27px); padding: 8px 20px 7px; border-width: 3px; }
+.b-ch-card .sp-hint .pix-btn.ghost.small { font-size: clamp(16px, 1.4vw, 21px); min-height: 48px; }
+.b-ch-card .sp-slots { --slot: clamp(44px, 5vw, 66px); gap: 8px 20px; padding: 10px 4px 6px; }
+.b-ch-card .sp-word { gap: 6px; }
+.b-ch-card .sp-slot { border-width: 4px; border-radius: 12px; }
+.b-ch-card .sp-slot.filled { box-shadow: 0 5px 0 var(--ink), inset 0 4px 0 rgba(255,255,255,.55); }
+.b-ch-card .sp-note { font-size: clamp(14px, 1.25vw, 18px); color: var(--ink-soft); }
+.b-ch-card .mn-grid { gap: 16px 14px; padding: 10px 4px 4px; }
+.b-ch-card .mn-card { min-height: clamp(78px, 8.4vh, 100px); font-size: clamp(21px, 2.1vw, 31px); border-width: 4px; border-radius: 14px; cursor: default; }
+.b-ch-card .mn-card .mn-num { width: 34px; height: 34px; font-size: 18px; top: -14px; left: -8px; }
+.b-ch-card .mn-stamp .st { font-size: clamp(26px, 2.6vw, 40px); padding: 8px 18px 7px; border-width: 5px; }
+.b-ch-card .mn-card.ok .mn-stamp .st { font-size: clamp(28px, 2.8vw, 44px); }
+
+/* ---------- top bar 여유 맞춤 (1440px 교실 프로젝터) ---------------------- */
+@media (min-width: 1151px) {
+  .b-top { gap: 8px; padding: 8px 12px; }
+  .b-set { gap: 5px; }
+  .b-set > select { max-width: 146px; font-size: 13px; padding: 5px 4px; min-height: 38px; }
+  .b-mode-pick { padding: 3px 3px 3px 7px; gap: 4px; }
+  .b-mode-pick > span { font-size: 11px; }
+  .b-set .b-mode-pick select { width: 186px; max-width: 186px; font-size: 13px; min-height: 34px; }
+  .conn-badge { font-size: 12.5px; padding: 7px 8px; }
+  .b-newroom-btn { font-size: 12.5px; padding: 7px 9px; min-height: 38px; }
+  .b-brand h1 { font-size: clamp(20px, 1.8vw, 26px); }
+  .b-brand .kicker { font-size: 10.5px; letter-spacing: 1.5px; }
+}
+@media (max-width: 1150px) and (min-width: 981px) {
+  .b-top { flex-wrap: wrap; padding: 8px 10px; row-gap: 6px; }
+  .b-brand { order: -1; flex-basis: 100%; }
+  .b-top-right { flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: wrap; row-gap: 5px; }
+  .b-set { flex-wrap: wrap; justify-content: flex-end; row-gap: 5px; }
+  .b-mode-pick { flex: 0 0 auto; }
+}
+
+/* ==========================================================================
+   게임 중 실시간 학생 칩 바 (선생님 전용 ✕ 빼기) + 빼기 확인
+   ========================================================================== */
+.b-live-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 0 2px; flex: 0 0 auto;
+}
+.b-live-bar[hidden] { display: none !important; }
+.b-live-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 40px;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 999px;
+  padding: 2px 4px 2px 6px; font-family: var(--f-ko); font-size: 14.5px; line-height: 1; color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink); white-space: nowrap;
+}
+.b-live-chip img { height: 28px; width: auto; image-rendering: pixelated; display: block; }
+.b-live-chip .lc-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.b-live-chip .lc-pos { font-family: var(--f-en); font-size: 12.5px; color: var(--ink-soft); }
+.b-live-chip.active { background: var(--gold-2); }
+.b-live-chip .lc-turn { background: #E5484D; color: #FFF8E7; font-size: 11px; padding: 3px 6px 2px; border-radius: 999px; border: 2px solid var(--ink); }
+.b-live-chip.win { background: #FFE6A6; }
+.b-live-chip .lc-off { background: var(--ink); color: var(--gold-2); font-size: 11px; padding: 3px 6px 2px; border-radius: 999px; }
+.b-live-chip.offline { filter: grayscale(.65); opacity: .82; }
+.b-live-chip .lc-x {
+  width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: #FFB3B3;
+  font-family: var(--f-ko); font-size: 13px; line-height: 1; cursor: pointer; padding: 0; box-shadow: 0 2px 0 var(--ink);
+  flex: 0 0 auto;
+}
+.b-live-chip .lc-x:hover { background: #FF8F86; }
+.b-live-chip .lc-x:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+
+.b-kick-ov {
+  position: fixed; inset: 0; z-index: 92; display: flex; align-items: center; justify-content: center;
+  background: rgba(59, 42, 32, .55); padding: 16px;
+}
+.b-kick-ov[hidden] { display: none !important; }
+.b-kick-card {
+  width: min(540px, 92vw); background: var(--paper); border: 4px solid var(--ink); border-radius: 20px;
+  box-shadow: 0 10px 0 var(--ink), inset 0 0 0 4px var(--cream); padding: 18px 20px 18px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  animation: bPauseIn .22s cubic-bezier(.2,1.4,.4,1) both;
+}
+.b-kick-ico { font-size: 34px; line-height: 1; }
+.b-kick-card strong { font-family: var(--f-ko); font-weight: 400; font-size: clamp(24px, 2.6vw, 34px); color: var(--ink); line-height: 1.15; }
+.b-kick-card p { margin: 0; font-size: clamp(14px, 1.35vw, 18px); color: var(--ink-soft); line-height: 1.35; }
+.b-kick-btns { display: flex; gap: 10px; margin-top: 12px; width: 100%; justify-content: center; }
+.b-kick-btns .pix-btn { flex: 1 1 0; max-width: 190px; font-size: clamp(19px, 1.8vw, 24px); min-height: 54px; }
+
+/* 챌린지 모달 안에서도 선생님이 바로 뺄 수 있는 칩 바 */
+.b-live-modal {
+  margin-top: 12px; padding-top: 10px; border-top: 3px dashed var(--sand);
+  justify-content: center; gap: 5px;
+}
+.b-live-modal .b-live-lab { font-family: var(--f-ko); font-size: 13px; color: var(--ink-faint); margin-right: 2px; }
+.b-live-modal .b-live-chip { height: 34px; font-size: 13px; box-shadow: 0 2px 0 var(--ink); }
+.b-live-modal .b-live-chip img { height: 23px; }
+.b-live-modal .b-live-chip .lc-x { width: 26px; height: 26px; font-size: 11px; }
+.b-live-modal .b-live-chip .lc-pos { font-size: 11.5px; }
+
+/* 🎵 BGM 토글 (top bar) */
+.b-bgm-btn { flex: 0 0 auto; font-size: 18px; padding: 6px 9px; min-height: 38px; line-height: 1; }
+.b-bgm-btn.on { background: var(--gold-2); }

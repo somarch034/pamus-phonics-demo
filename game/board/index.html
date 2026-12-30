@@ -8,8 +8,8 @@
 <meta name="description" content="채움 게임관 1호 실시간 칠판 보드 — 학생 폰이 주사위 컨트롤러가 되는 교실 멀티플레이! QR만 찍으면 바로 참가, 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../game.css?v=3">
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="../game.css?v=6">
+<link rel="stylesheet" href="board.css?v=6">
 </head>
 <body class="board-page">
 
@@ -27,7 +27,12 @@
       <select id="selBook" aria-label="교재 선택"></select>
       <select id="selUnit" aria-label="유닛 선택"></select>
       <select id="selLen" aria-label="보드 길이 선택"></select>
+      <label class="mode-pick b-mode-pick" title="뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!">
+        <span>게임 옵션</span>
+        <select id="selMode" aria-label="게임 옵션"></select>
+      </label>
     </div>
+    <button type="button" class="pix-btn ghost small b-bgm-btn on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
     <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
     <button type="button" class="pix-btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방 만들기</button>
   </div>
@@ -65,6 +70,7 @@
         </div>
         <button type="button" class="pix-btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
         <p class="b-hint" id="startHint">학생 폰에서 QR을 찍어 들어오세요!</p>
+        <p class="b-hint b-mode-note" id="modeNote">🎮 게임 옵션: <b id="modeNoteVal">🎤 단어 말하기</b> · 뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!</p>
       </div>
     </div>
   </section>
@@ -85,6 +91,8 @@
       </div>
     </div>
 
+    <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
+
     <div class="board-wrap b-board-wrap">
       <div class="board b-board" id="board" aria-label="파닉스 주사위 레이스 실시간 보드판"></div>
     </div>
@@ -102,13 +110,19 @@
         <strong id="chName">민수</strong>
         <span id="chCell">8번 칸</span>
       </div>
-      <span class="sound-badge" id="chSound">a_e · /eɪ/</span>
+      <div class="ch-badges">
+        <span class="mode-badge" id="chModeBadge">🎤 말하기</span>
+        <span class="sound-badge" id="chSound">a_e · /eɪ/</span>
+      </div>
+      <button type="button" class="mode-btn ch-pause-btn" id="chPauseBtn" title="게임 잠깐 멈추기" aria-label="게임 잠깐 멈추기">⏸ 정지</button>
     </div>
 
-    <div class="word-box">
+    <div class="word-box" id="chWordBox">
       <div class="word" id="wordText">cake</div>
       <div class="word-mean" id="wordMean" hidden></div>
     </div>
+
+    <div class="ch-play" id="chPlay" hidden></div>
 
     <div class="ch-ask" id="chAsk">
       <div class="ask-row">
@@ -132,6 +146,7 @@
       <button type="button" class="pix-btn pass" id="passBtn">✅ 통과</button>
       <button type="button" class="pix-btn fail" id="failBtn">❌ 제자리</button>
     </div>
+    <div class="b-live-bar b-live-modal" id="liveBarModal" hidden aria-label="참가 학생 — 게임에서 빼기"></div>
   </div>
 </div>
 
@@ -180,6 +195,19 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<!-- ================================== GAME-TIME KICK CONFIRM (teacher only) -->
+<div class="b-kick-ov" id="kickConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="kickMsg">
+  <div class="b-kick-card">
+    <span class="b-kick-ico" aria-hidden="true">🚪</span>
+    <strong id="kickMsg">효효님을 게임에서 뺄까요?</strong>
+    <p id="kickSub">보드와 명단에서 빠지고, 그 학생 폰은 입장 화면으로 돌아가요.</p>
+    <div class="b-kick-btns">
+      <button type="button" class="pix-btn ghost" id="kickNo">취소</button>
+      <button type="button" class="pix-btn fail" id="kickYes">빼기</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================== TEACHER PAUSE OVERLAY (board only) -->
 <div class="b-pause-ov" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
   <div class="b-pause-card">
@@ -193,8 +221,9 @@
 <script src="../words_data.js?v=2"></script>
 <script src="../config.js?v=2"></script>
 <script src="../qr.js?v=1"></script>
-<script src="../sfx.js?v=2"></script>
+<script src="../sfx.js?v=5"></script>
+<script src="../modes.js?v=2"></script>
 <script src="../realtime.js?v=1"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=5"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@
   var CFG = window.CHAEUM_GAME;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var GM = window.ChaeumGameModes;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function esc(s) {
@@ -51,7 +52,7 @@
 
   /* ---------- state -------------------------------------------------------- */
   var B = {
-    room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random',
+    room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random', mode: 'speak',
     phase: 'lobby',                      // lobby | playing | challenge | winner
     players: [],                         // {id, name, conny, pos, prevPos, connected}
     activeId: null, winnerId: null,
@@ -62,7 +63,8 @@
     rt: null, cellEls: [], tokenEls: {}, // tokenEls: playerId -> el
     rosterSeen: {}, qrKey: '', prevPos: {},
     toastTimer: null,
-    paused: false, autoNextTimer: null, autoPending: false
+    paused: false, autoNextTimer: null, autoPending: false,
+    kickTarget: null
   };
   var AUTO_NEXT_MS = 1300;   // 정답(발음 일치) → 자동으로 다음 차례로 넘어가는 시간
   var LENGTHS = [12, 18, 24];
@@ -134,13 +136,18 @@
     }
     var pLen = +(params.get('len') != null ? params.get('len') : ls.len);
     B.len = LENGTHS.indexOf(pLen) >= 0 ? pLen : 18;
-    var mode = params.get('mode') || ls.turnMode;
-    B.turnMode = mode === 'seq' ? 'seq' : 'random';
+    // 게임 옵션: ?mode=speak|spell|meaning|mix (없으면 저장값, 기본 speak)
+    var pMode = params.get('mode');
+    B.mode = GM.normMode((pMode && pMode !== 'seq') ? pMode : ls.mode);
+    // 차례 정하기: ?turn=seq (새 이름) · 옛 ?mode=seq 도 호환
+    var pTurn = params.get('turn');
+    var turnCand = pTurn != null ? pTurn : (pMode === 'seq' ? 'seq' : ls.turnMode);
+    B.turnMode = turnCand === 'seq' ? 'seq' : 'random';
   }
   function saveSettings() {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        bookId: B.bookId, unitMode: B.unitMode, len: B.len, turnMode: B.turnMode
+        bookId: B.bookId, unitMode: B.unitMode, len: B.len, turnMode: B.turnMode, mode: B.mode
       }));
     } catch (e) { }
   }
@@ -149,7 +156,8 @@
       '&book=' + encodeURIComponent(B.bookId) +
       '&unit=' + encodeURIComponent(currentUnitParam()) +
       '&len=' + B.len +
-      (B.turnMode === 'seq' ? '&mode=seq' : '');
+      '&mode=' + encodeURIComponent(B.mode) +
+      (B.turnMode === 'seq' ? '&turn=seq' : '');
     try { history.replaceState(null, '', location.pathname + q); } catch (e) { }
   }
   function joinUrl() {
@@ -157,7 +165,8 @@
     return base + '?room=' + encodeURIComponent(B.room) +
       '&book=' + encodeURIComponent(B.bookId) +
       '&unit=' + encodeURIComponent(currentUnitParam()) +
-      '&len=' + B.len;
+      '&len=' + B.len +
+      '&mode=' + encodeURIComponent(B.mode);
   }
   function renderQR() {
     var url = joinUrl();
@@ -202,11 +211,29 @@
     });
     sel.value = String(B.len);
   }
+  function fillModeSelect() {
+    var sel = $('#selMode');
+    if (!sel) return;
+    sel.innerHTML = '';
+    GM.MODES.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.id; o.textContent = m.label;
+      sel.appendChild(o);
+    });
+    sel.value = B.mode;
+    sel.title = GM.NOTE;
+    var nv = $('#modeNoteVal');
+    if (nv) nv.textContent = GM.modeLabel(B.mode);
+  }
   function syncSettingsUI() {
     var editable = B.phase === 'lobby' && !B.busy;
     $('#selBook').disabled = !editable;
     $('#selUnit').disabled = !editable;
     $('#selLen').disabled = !editable;
+    var sm = $('#selMode');
+    if (sm) { sm.disabled = !editable; if (sm.value !== B.mode) sm.value = B.mode; sm.title = GM.NOTE; }
+    var nv = $('#modeNoteVal');
+    if (nv) nv.textContent = GM.modeLabel(B.mode);
     var btns = document.querySelectorAll('.b-mode-btn');
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].dataset.mode === B.turnMode);
@@ -219,6 +246,12 @@
       pb.textContent = B.paused ? '▶ 계속' : '⏸ 정지';
       pb.classList.toggle('on', !!B.paused);
       pb.disabled = B.phase === 'lobby';
+    }
+    var pm = $('#chPauseBtn');
+    if (pm) {
+      pm.textContent = B.paused ? '▶ 계속' : '⏸ 정지';
+      pm.classList.toggle('on', !!B.paused);
+      pm.disabled = B.phase === 'lobby';
     }
   }
 
@@ -261,6 +294,9 @@
       case 'hello': handleHello(msg); break;
       case 'roll': handleRoll(msg); break;
       case 'heard': handleHeard(msg); break;
+      case 'letter': handleLetter(msg); break;
+      case 'spellUndo': handleSpellUndo(msg); break;
+      case 'choice': handleChoice(msg); break;
       case 'result': handleStudentResult(msg); break;
       case 'bye': handleGone(msg.playerId); break;
       case 'peek': broadcastState(); break;
@@ -273,7 +309,7 @@
   function publicState() {
     return {
       room: B.room, phase: B.phase, round: B.round,
-      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len },
+      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len, mode: B.mode },
       turnMode: B.turnMode,
       paused: !!B.paused,
       players: B.players.map(function (p) {
@@ -283,7 +319,13 @@
       challenge: B.challenge ? {
         playerId: B.challenge.playerId, word: B.challenge.word,
         prev: B.challenge.prev, target: B.challenge.target, type: B.challenge.type,
-        dice: B.challenge.dice, stage: B.challenge.stage, pass: B.challenge.pass
+        dice: B.challenge.dice, stage: B.challenge.stage, pass: B.challenge.pass,
+        mode: B.challenge.mode || 'speak',
+        tiles: B.challenge.spell ? B.challenge.spell.tiles : null,
+        filled: B.challenge.filled || 0,
+        choices: B.challenge.choices || null,
+        answer: (typeof B.challenge.answer === 'number') ? B.challenge.answer : -1,
+        picked: (typeof B.challenge.picked === 'number') ? B.challenge.picked : -1
       } : null,
       result: B.result,
       lastEvent: B.lastEvent
@@ -335,19 +377,82 @@
     broadcastState();
     renderAll();
   }
+  /* ---------- 게임 중 학생 빼기 (선생님 전용 · 확인 → 제거 → 차례 정리) --- */
+  function askKick(pid) {
+    var p = findPlayer(pid);
+    if (!p) return;
+    if (B.busy && B.phase === 'playing') { /* 굴리는 중에도 뺄 수 있게 허용 */ }
+    B.kickTarget = pid;
+    var msg = $('#kickMsg');
+    if (msg) msg.textContent = p.name + '님을 게임에서 뺄까요?';
+    var sub = $('#kickSub');
+    if (sub) sub.textContent = (p.id === B.activeId || (B.challenge && B.challenge.playerId === p.id))
+      ? '지금 차례인 학생이에요. 빼면 다음 학생 차례로 바로 넘어가요!'
+      : (p.connected === false ? '연결이 끊긴 학생이에요.' : '보드와 명단에서 빠지고, 그 학생 폰은 입장 화면으로 돌아가요.');
+    var el = $('#kickConfirm');
+    if (el) el.hidden = false;
+    SFX.pop();
+  }
+  function closeKickConfirm() {
+    B.kickTarget = null;
+    var el = $('#kickConfirm'); if (el) el.hidden = true;
+  }
   function kickPlayer(pid) {
-    var i = -1;
-    for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { i = k; break; }
-    if (i < 0) return;
-    B.players.splice(i, 1);
+    closeKickConfirm();
+    var p = findPlayer(pid);
+    if (!p) return;
+    if (SFX.bgmDuck) SFX.bgmDuck(false);
+    var idx = B.players.indexOf(p);
+    var wasActive = (B.activeId === pid);
+    var inChallenge = !!(B.challenge && B.challenge.playerId === pid);
+    var wasWinner = (B.winnerId === pid);
+    B.players.splice(idx, 1);
     delete B.rosterSeen[pid];
-    B.rt.send({ type: 'kicked', _to: pid });
-    if (B.activeId === pid && B.phase === 'playing') {
-      B.activeId = null;
+    if (B.tokenEls[pid]) { try { B.tokenEls[pid].remove(); } catch (e) { } delete B.tokenEls[pid]; }
+    try { B.rt.send({ type: 'kicked', _to: pid }); } catch (e) { }
+
+    // 남은 학생이 0명 → 깔끔하게 로비로 (방 코드는 그대로라 다시 들어올 수 있어요)
+    if (!B.players.length) {
+      cancelAutoNext();
+      hideGiantDice();
+      GM.clearFx();
+      if (B.paused) { B.paused = false; updatePauseUI(); }
+      $('#challengeModal').hidden = true;
+      $('#winnerModal').hidden = true;
+      B.challenge = null; B.result = null; B.lastEvent = null;
+      B.activeId = null; B.winnerId = null; B.busy = false;
+      B.phase = 'lobby';
+      broadcastState();
+      renderAll();
+      toast('학생이 모두 나가서 로비로 돌아왔어요. 방 코드는 그대로예요!', 2400);
+      return;
     }
+
+    // 차례 중이거나 그 학생의 문제 모달이 떠 있으면 → 모달 닫고 다음 학생 차례!
+    if (inChallenge || wasActive || (B.phase === 'winner' && wasWinner)) {
+      cancelAutoNext();
+      hideGiantDice();
+      GM.clearFx();
+      $('#challengeModal').hidden = true;
+      if (B.phase === 'winner') $('#winnerModal').hidden = true;
+      if (B.paused) { B.paused = false; updatePauseUI(); }
+      B.challenge = null; B.result = null; B.lastEvent = null;
+      B.busy = false;
+      var next = B.players[idx % B.players.length];
+      B.phase = 'playing';
+      rebuildTokens();
+      setActive(next);
+      broadcastState();
+      renderAll();
+      toast('🚪 ' + p.name + '님을 게임에서 뺐어요 — ' + next.name + '님 차례!', 2200);
+      return;
+    }
+
+    // 대기 중인 학생이면 토큰만 정리
+    if (B.phase !== 'lobby') rebuildTokens();
     broadcastState();
     renderAll();
-    if (B.phase !== 'lobby') { rebuildTokens(); }
+    toast('🚪 ' + p.name + '님을 게임에서 뺐어요. ' + B.players.length + '명 남았어요!', 2000);
   }
 
   /* ======================================================================
@@ -445,11 +550,13 @@
     syncSettingsUI();
     $('#turnSub').textContent = '🎲 ' + dice + '! 주사위가 굴러가요...';
     await playGiantDice(p, dice);
+    if (!findPlayer(p.id) || B.phase !== 'playing') { B.busy = false; syncSettingsUI(); return; }   // 굴리는 중에 빼였으면 중단
     var prev = p.pos;
     var target = Math.min(B.len, prev + dice);
     p.prevPos = prev;
     $('#turnSub').textContent = '🎲 ' + dice + ' → ' + target + '번 칸으로!';
     await hopTo(p, target);
+    if (!findPlayer(p.id) || B.phase !== 'playing') { B.busy = false; syncSettingsUI(); return; }   // 이동 중에 빼였으면 중단
     highlightActiveCell(p);
     var type = cellTypeAt(target);
     if (type === 'gift') {
@@ -463,10 +570,7 @@
       return;
     }
     var word = pickWord();
-    B.challenge = {
-      playerId: p.id, word: word, prev: prev, target: target, type: type, dice: dice,
-      stage: 'ask', pass: null, heardLast: ''
-    };
+    B.challenge = makeChallenge(p.id, word, prev, target, type, dice);
     B.phase = 'challenge';
     B.busy = false;
     openChallengeUI();
@@ -474,9 +578,121 @@
     renderAll();
   }
 
+  /* ---------- 게임 옵션 마당 턴 모드/문제 준비 --------------------------- */
+  function makeChallenge(pid, word, prev, target, type, dice) {
+    var mode = GM.resolveMode(B.mode, word);
+    var ch = {
+      playerId: pid, word: word, prev: prev, target: target, type: type, dice: dice,
+      stage: 'ask', pass: null, heardLast: '', mode: mode, filled: 0, picked: -1, pendingJudge: null
+    };
+    if (mode === 'spell') {
+      var sf = GM.spellForm(word.w);
+      ch.spell = { letters: sf.letters, total: sf.total, tiles: GM.makeTiles(sf.letters) };
+    } else if (mode === 'meaning') {
+      var mc = GM.buildChoices(word, B.pool);
+      if (!mc) { ch.mode = 'spell'; var sf2 = GM.spellForm(word.w); ch.spell = { letters: sf2.letters, total: sf2.total, tiles: GM.makeTiles(sf2.letters) }; }
+      else { ch.choices = mc.choices; ch.answer = mc.answer; }
+    }
+    return ch;
+  }
+
+  /* ---------- 🔤 스펠링: 글자가 하늘에서 쾅! 쾅! 쾅! --------------------- */
+  var letterQueue = Promise.resolve();
+  function spellSlotEl(idx) { return document.querySelector('#chPlay .sp-slot[data-idx="' + idx + '"]'); }
+  function fillSpellSlot(idx, letter) {
+    var el = spellSlotEl(idx);
+    if (!el) return;
+    el.textContent = String(letter || '').toUpperCase();
+    el.classList.add('filled');
+  }
+  function clearSpellSlot(idx) {
+    var el = spellSlotEl(idx);
+    if (!el) return;
+    el.textContent = '';
+    el.classList.remove('filled');
+  }
+  function enqueueLetterSlam(ch, idx, letter) {
+    letterQueue = letterQueue.then(function () {
+      var slot = spellSlotEl(idx);
+      if (!slot) return null;
+      return GM.slamLetter({
+        ch: letter, targetEl: slot, size: 'board', dur: 340, shakeEl: $('#challengeModal'),
+        onLand: function () { fillSpellSlot(idx, letter); }
+      });
+    }).catch(function () { });
+  }
+  function handleLetter(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask' || ch.mode !== 'spell' || !ch.spell || B.paused) return;
+    if (msg.playerId !== ch.playerId) return;
+    var letters = ch.spell.letters;
+    if (msg.undo) { handleSpellUndo(msg); return; }
+    if (ch.filled >= letters.length) return;
+    var want = letters.charAt(ch.filled);
+    var got = String(msg.ch || '').toLowerCase().charAt(0);
+    if (got !== want) return;
+    var idx = ch.filled;
+    ch.filled++;
+    enqueueLetterSlam(ch, idx, want);
+    broadcastState();
+  }
+  function handleSpellUndo(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask' || ch.mode !== 'spell' || !ch.spell || B.paused) return;
+    if (msg.playerId !== ch.playerId) return;
+    if (ch.filled <= 0) return;
+    ch.filled--;
+    clearSpellSlot(ch.filled);
+    broadcastState();
+  }
+
+  /* ---------- 🇰🇷 뜻 고르기: 도장 쾅! ------------------------------------- */
+  function handleChoice(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.stage !== 'ask' || ch.mode !== 'meaning' || !ch.choices || B.paused) return;
+    if (msg.playerId !== ch.playerId) return;
+    if (typeof ch.picked === 'number' && ch.picked >= 0) return;
+    var picked = +msg.picked;
+    if (!(picked >= 0 && picked < ch.choices.length)) return;
+    var correct = picked === ch.answer;
+    ch.picked = picked;
+    ch.pickedCorrect = correct;
+    applyChoiceStamp(ch, picked, correct);
+    broadcastState();
+    setTimeout(function () {
+      if (B.challenge !== ch || ch.stage !== 'ask') return;
+      if (B.paused) { ch.pendingJudge = correct; return; }
+      judge(correct, ch.choices[picked]);
+    }, correct ? 640 : 800);
+  }
+  function applyChoiceStamp(ch, picked, correct) {
+    var cards = document.querySelectorAll('#mnGrid .mn-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.add('locked');
+      if (i === picked) {
+        cards[i].classList.add('picked', 'stamped', correct ? 'ok' : 'ng');
+        var stEl = cards[i].querySelector('.mn-stamp');
+        if (stEl) stEl.innerHTML = '<span class="st">' + (correct ? '⭕ 정답!' : '❌ 땡!') + '</span>';
+      }
+    }
+    var card = document.querySelector('#mnGrid .mn-card[data-i="' + picked + '"]');
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (correct) {
+      SFX.stamp();
+      GM.burst(cx, cy, 'stars', 12, Math.max(110, r.width * 0.85));
+      GM.burst(cx, cy, 'hearts', 8, Math.max(90, r.width * 0.7));
+    } else {
+      SFX.boing();
+      GM.shake($('#challengeModal'), 0.7);
+      GM.puff(cx, cy, Math.min(r.width, 120), false);
+    }
+  }
+
   function handleHeard(msg) {
     var ch = B.challenge;
-    if (!ch || ch.stage !== 'ask' || msg.playerId !== ch.playerId || B.paused) return;
+    if (!ch || ch.stage !== 'ask' || ch.mode !== 'speak' || msg.playerId !== ch.playerId || B.paused) return;
     ch.heardLast = String(msg.text || '').slice(0, 80);
     var el = $('#heardLine');
     if (ch.heardLast) el.innerHTML = '🎤 학생이 읽은 말: <b>“' + esc(ch.heardLast) + '”</b>';
@@ -484,45 +700,104 @@
   function handleStudentResult(msg) {
     var ch = B.challenge;
     if (!ch || ch.stage !== 'ask' || B.busy || B.paused) return;
+    if (ch.mode === 'meaning') return;      // 뜻 고르기는 보드가 choice 로 직접 판정
     if (msg.playerId !== ch.playerId) return;
     judge(!!msg.pass, msg.heard);
   }
 
+  /* ---------- 🎵 배경음악 (BGM) 토글 · 일시정지/말하기 모달 연동 ---------- */
+  var BGM_LS = 'chaeum_game_board_bgm';
+  function updateBgmBtn() {
+    var btn = $('#bgmBtn'); if (!btn) return;
+    var on = SFX.bgmIsOn ? SFX.bgmIsOn() : false;
+    btn.textContent = on ? '🎵' : '🔇';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? '배경음악 끄기' : '배경음악 켜기';
+    btn.classList.toggle('on', on);
+  }
+  function initBgm() {
+    if (!SFX.bgmEnable) return;
+    var saved = '1';
+    try { saved = localStorage.getItem(BGM_LS); } catch (e) { }
+    SFX.bgmEnable(saved !== '0');          // 기본 ON (교실 칠판)
+    updateBgmBtn();
+  }
+  function toggleBgm() {
+    if (!SFX.bgmEnable) return;
+    var now = SFX.bgmEnable(!SFX.bgmIsOn());
+    try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
+    try { SFX.warm(); } catch (e) { }
+    updateBgmBtn();
+    toast(now ? '🎵 잔잔한 뚱땅띵땅 음악을 켰어요!' : '🔇 배경음악을 껐어요.', 1400);
+  }
+
+  function jumpToken(p) {
+    var el = B.tokenEls[p.id];
+    if (!el) return;
+    el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump');
+    setTimeout(function () { el.classList.remove('jump'); }, 540);
+  }
   function judge(pass, heard) {
     var ch = B.challenge;
     if (!ch || ch.stage !== 'ask') return;
     var p = findPlayer(ch.playerId);
     if (!p) return;
     var word = ch.word;
+    var mode = ch.mode || 'speak';
     ch.stage = 'result';
     ch.pass = !!pass;
     if (heard) ch.heardLast = String(heard).slice(0, 80);
     var icon, title, sub, nextLabel;
+    var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
+      : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
+        : (word.w + ' — 잘 읽었어요!'));
     if (pass) {
       SFX.correct();
       celebrateCell(p.pos);
-      burstAtToken(p, 62);
+      burstAtToken(p, 62, 1.1);
+      if (mode === 'speak') {
+        GM.connyDance({ size: 'board' });
+      } else if (mode === 'spell') {
+        try { SFX.firework(); } catch (e) { }
+        GM.fireworks(6);
+        jumpToken(p);
+      } else if (mode === 'meaning') {
+        var card = document.querySelector('#mnGrid .mn-card.picked');
+        if (card) {
+          var cr = card.getBoundingClientRect();
+          GM.burst(cr.left + cr.width / 2, cr.top + cr.height / 2, 'stars', 12, Math.max(110, cr.width * 0.85));
+        }
+        jumpToken(p);
+      }
       if (ch.target === B.len) {
         icon = '🏆'; title = '정답! 결승선 통과!'; sub = word.w + ' — 완벽해요!'; nextLabel = '🏆 우승 확인!';
       } else if (ch.type === 'star') {
         icon = '✅'; title = '정답! 통과!'; sub = '🌟 한 번 더! ' + p.name + '님이 주사위를 한 번 더!'; nextLabel = '🌟 한 번 더 던지기';
       } else {
-        icon = '✅'; title = '정답! 통과!'; sub = word.w + ' — 잘 읽었어요!'; nextLabel = '다음 차례 ▶';
+        icon = '✅'; title = '정답! 통과!'; sub = okSub; nextLabel = '다음 차례 ▶';
       }
     } else {
       SFX.wrong();
       rollbackToken(p, ch.prev);
-      icon = '❌'; title = '아쉬워요!'; sub = '말이 제자리로 슝~ 돌아갔어요!'; nextLabel = '다음 차례 ▶';
+      icon = '❌'; title = '땡! 아쉬워요!';
+      sub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 땡! 원래 자리로 슝~ 돌아가요!')
+        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 땡! 원래 자리로 슝~ 돌아가요!') : '땡! 원래 자리로 슝~ 돌아가요!');
+      nextLabel = '다음 차례 ▶';
     }
     B.result = {
       playerId: p.id, pass: !!pass, word: word.w, icon: icon, title: title, sub: sub, nextLabel: nextLabel,
+      mode: mode,
       finish: !!(pass && ch.target === B.len),
       star: !!(pass && ch.type === 'star' && ch.target !== B.len)
     };
     showResultUI();
     broadcastState();
     renderAll();
-    if (pass) scheduleAutoNext(ch);
+    // 정답이든 오답(제자리 롤백)이든 잠시 뒤 자동으로 다음 차례! (선생님이 다음 차례를 안 눌러도)
+    // 말하기(마이크) 문제가 끝나면 BGM 을 원래 볼륨으로
+    if (mode === 'speak' && SFX.bgmDuck) SFX.bgmDuck(false);
+    if (pass) scheduleAutoNext(ch, mode === 'speak' ? 1800 : 1650);
+    else scheduleAutoNext(ch, 1700);   // 롤백 슬라이드(0.52s) + 여운 ~1.2s
   }
 
   /* ---------- 정답 → 자동으로 다음 차례 (선생님이 다음 차례를 안 눌러도!) -- */
@@ -530,7 +805,7 @@
     if (B.autoNextTimer) { clearTimeout(B.autoNextTimer); B.autoNextTimer = null; }
     if (!keepPending) B.autoPending = false;
   }
-  function scheduleAutoNext(ch) {
+  function scheduleAutoNext(ch, hold) {
     cancelAutoNext();
     if (B.paused) { B.autoPending = true; return; }
     B.autoNextTimer = setTimeout(function () {
@@ -538,7 +813,7 @@
       if (B.paused) { B.autoPending = true; return; }
       if (B.challenge !== ch || ch.stage !== 'result' || B.busy) return;
       onNext();
-    }, AUTO_NEXT_MS);
+    }, hold || AUTO_NEXT_MS);
   }
 
   function onNext() {
@@ -546,6 +821,8 @@
     if (!B.challenge || B.challenge.stage !== 'result' || B.busy) return;
     var ch = B.challenge, res = B.result;
     $('#challengeModal').hidden = true;
+    if (SFX.bgmDuck) SFX.bgmDuck(false);
+    GM.clearFx();
     B.challenge = null; B.result = null;
     var p = findPlayer(ch.playerId);
     if (res && res.finish && p) { showWinner(p); return; }
@@ -574,7 +851,9 @@
       B.busy = true; syncSettingsUI();
       next = await roulette();
       B.busy = false;
+      if (!next || !findPlayer(next.id)) next = B.players[0];
     }
+    if (!next) next = B.players[0];
     setActive(next);
     broadcastState();
     renderAll();
@@ -620,6 +899,7 @@
     cancelAutoNext();
     if (B.paused) setPaused(false);
     hideGiantDice();
+    GM.clearFx();
     $('#winnerModal').hidden = true;
     if (!B.players.length) { toLobby(); return; }
     B.winnerId = null; B.phase = 'playing'; B.round++;
@@ -646,6 +926,7 @@
     cancelAutoNext();
     if (B.paused) setPaused(false);
     hideGiantDice();
+    GM.clearFx();
     $('#winnerModal').hidden = true;
     $('#challengeModal').hidden = true;
     B.phase = 'lobby'; B.challenge = null; B.result = null; B.lastEvent = null;
@@ -669,6 +950,7 @@
     on = !!on;
     if (B.paused === on) { updatePauseUI(); return; }
     B.paused = on;
+    if (SFX.bgmPause) SFX.bgmPause(B.paused);   // 일시정지 중엔 BGM 자동 음소거
     if (B.paused) {
       // 대기 중인 자동 넘김 타이머는 멈춰 두고, 계속할 때 이어서 넘깁니다
       if (B.autoNextTimer) { clearTimeout(B.autoNextTimer); B.autoNextTimer = null; B.autoPending = true; }
@@ -678,10 +960,15 @@
     if (B.rt) B.rt.send({ type: 'pause', paused: B.paused });
     if (!B.paused && B.autoPending) {
       B.autoPending = false;
-      // 정답 축하 중에 멈춰 있었다면 → 계속 누르자마자 다음 차례로!
-      if (B.challenge && B.challenge.stage === 'result' && B.result && B.result.pass && !B.busy) {
+      // 축하·롤백 결과 화면에서 멈춰 있었다면 → 계속 누르자마자 다음 차례로!
+      if (B.challenge && B.challenge.stage === 'result' && B.result && !B.busy) {
         onNext();
       }
+    }
+    if (!B.paused && B.challenge && B.challenge.stage === 'ask' && B.challenge.pendingJudge != null) {
+      var pj = B.challenge.pendingJudge;
+      B.challenge.pendingJudge = null;
+      judge(!!pj, B.challenge.choices ? B.challenge.choices[B.challenge.picked] : '');
     }
   }
   function togglePause() { setPaused(!B.paused); }
@@ -698,6 +985,7 @@
     $('#newRoomModal').hidden = true;
     cancelAutoNext();
     hideGiantDice();
+    GM.clearFx();
     if (B.paused) { B.paused = false; updatePauseUI(); }
     $('#challengeModal').hidden = true;
     $('#winnerModal').hidden = true;
@@ -733,9 +1021,31 @@
       el.appendChild(document.createTextNode(w.slice(hi[1])));
     } else el.textContent = w;
   }
+  function spellPlayHTML(ch) {
+    var sf = GM.spellForm(ch.word.w);
+    var html = '<div class="sp-hint">';
+    if (ch.word.m) html += '<span class="sp-mean">뜻: ' + esc(ch.word.m) + '</span>';
+    else html += '<span class="sp-mean sd">🔊 소리를 듣고 스펠링을 맞춰요!</span>';
+    html += '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+    html += '<div class="sp-slots" id="spSlots">' + GM.slotsMarkup(sf, 0) + '</div>';
+    html += '<p class="sp-note">📱 학생 폰에서 글자를 누르면 여기로 쾅! 쾅! 쾅! 떨어져요!</p>';
+    return html;
+  }
+  function meaningPlayHTML(ch) {
+    var html = '<div class="sp-hint"><span class="sp-mean sd">뜻을 골라요! 📱 학생 폰에서 카드를 눌러요</span>' +
+      '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+    html += '<div class="mn-grid" id="mnGrid">';
+    ch.choices.forEach(function (t, i) {
+      html += '<div class="mn-card" data-i="' + i + '"><span class="mn-num">' + (i + 1) + '</span>' +
+        '<span class="mn-txt">' + esc(t) + '</span><span class="mn-stamp"></span></div>';
+    });
+    html += '</div>';
+    return html;
+  }
   function openChallengeUI() {
     var ch = B.challenge, p = findPlayer(ch.playerId);
     if (!ch || !p) return;
+    GM.clearFx();
     var c = connyById(p.conny);
     var av = $('#chImg');
     av.src = CONNY_SRC + c.id + '.png'; av.alt = c.name;
@@ -750,21 +1060,45 @@
       sb.textContent = getBook(B.bookId).name + (ch.word.unitLabel ? ' · ' + ch.word.unitLabel : '');
     }
     else sb.hidden = true;
-    renderWord(ch.word);
-    var wm = $('#wordMean');
-    if (wm) {
-      if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
-      else { wm.hidden = true; wm.textContent = ''; }
+    var mode = ch.mode || 'speak';
+    var mb = $('#chModeBadge');
+    if (mb) {
+      mb.hidden = false;
+      mb.textContent = GM.modeShort(mode);
+      mb.className = 'mode-badge m-' + mode;
+      mb.title = B.mode === 'mix' ? ('🎲 섞기 → 이번 턴: ' + GM.modeShort(mode)) : GM.modeLabel(B.mode);
     }
-    $('#chAsk').hidden = false;
+    var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
+    if (mode === 'spell') {
+      wb.hidden = true;
+    } else {
+      wb.hidden = false;
+      renderWord(ch.word);
+      if (wm) {
+        if (mode === 'meaning') { wm.hidden = true; wm.textContent = ''; }
+        else if (ch.word.m) { wm.hidden = false; wm.textContent = ch.word.m; }
+        else { wm.hidden = true; wm.textContent = ''; }
+      }
+    }
+    if (play) {
+      if (mode === 'spell') { play.hidden = false; play.innerHTML = spellPlayHTML(ch); }
+      else if (mode === 'meaning') { play.hidden = false; play.innerHTML = meaningPlayHTML(ch); }
+      else { play.hidden = true; play.innerHTML = ''; }
+    }
+    $('#chAsk').hidden = mode !== 'speak';
     $('#chResult').hidden = true;
     $('#judgeRow').hidden = false;
     $('#heardLine').textContent = '';
     $('#challengeModal').hidden = false;
+    // 🎤 말하기 문제 모달이 열려 있는 동안 BGM 을 ~0.02 로 자동 감쇠 (학생 마이크 방해 방지)
+    if (SFX.bgmDuck) SFX.bgmDuck(mode === 'speak');
+    renderLiveBar();
   }
   function showResultUI() {
-    var r = B.result;
+    var r = B.result, ch = B.challenge;
+    var mode = (ch && ch.mode) || 'speak';
     $('#chAsk').hidden = true;
+    if ($('#chPlay')) $('#chPlay').hidden = (mode === 'speak');
     $('#chResult').hidden = false;
     $('#judgeRow').hidden = true;
     $('#resIcon').textContent = r.icon;
@@ -1101,7 +1435,36 @@
       ? '학생 폰에서 QR을 찍어 들어오세요!'
       : '준비 완료! ' + connectedN + '명과 게임을 시작해요!';
   }
+  function liveChipsHTML() {
+    var html = '';
+    B.players.forEach(function (p) {
+      var c = connyById(p.conny);
+      html += '<div class="b-live-chip' + (p.id === B.activeId ? ' active' : '') + (p.id === B.winnerId ? ' win' : '') + (p.connected === false ? ' offline' : '') + '"' +
+        ' style="--cbg:' + c.bg + ';--cc:' + c.color + '">' +
+        '<img src="' + CONNY_SRC + c.id + '.png" alt="">' +
+        '<span class="lc-name">' + esc(p.name) + '</span>' +
+        '<span class="lc-pos">' + (p.pos === B.len ? '🏁 완주' : p.pos + '칸') + '</span>' +
+        (p.id === B.activeId ? '<span class="lc-turn">차례</span>' : '') +
+        (p.connected === false ? '<span class="lc-off">끊김</span>' : '') +
+        '<button type="button" class="lc-x" data-kick="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 게임에서 빼기" title="게임에서 빼기">✕</button>' +
+        '</div>';
+    });
+    return html;
+  }
+  function renderLiveBar() {
+    var bar = $('#liveBar');
+    var mod = $('#liveBarModal');
+    var show = (B.phase !== 'lobby' && B.players.length > 0);
+    var html = show ? liveChipsHTML() : '';
+    if (bar) { bar.hidden = !show; bar.innerHTML = html; }
+    if (mod) {
+      var modalOpen = show && !$('#challengeModal').hidden;
+      mod.hidden = !modalOpen;
+      mod.innerHTML = modalOpen ? '<span class="b-live-lab">참가 학생</span>' + html : '';
+    }
+  }
   function renderGame() {
+    renderLiveBar();
     syncTokens();
     var act = B.activeId && findPlayer(B.activeId);
     if (!act && B.phase === 'playing' && !B.busy) {
@@ -1248,6 +1611,20 @@
       B.len = +this.value;
       saveSettings(); syncUrl(); renderAll(); broadcastState();
     });
+    var selMode = $('#selMode');
+    if (selMode) selMode.addEventListener('change', function () {
+      if (B.phase !== 'lobby') { this.value = B.mode; return; }
+      B.mode = GM.normMode(this.value);
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+      SFX.pop();
+      toast('🎮 게임 옵션: ' + GM.modeLabel(B.mode), 1800);
+    });
+    var chPlay = $('#chPlay');
+    if (chPlay) chPlay.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tts]')) { if (B.challenge) speak(B.challenge.word.say); }
+    });
+    var chPause = $('#chPauseBtn');
+    if (chPause) chPause.addEventListener('click', function () { if (B.phase !== 'lobby') togglePause(); });
     $('#modeWrap').addEventListener('click', function (e) {
       var b = e.target.closest('.b-mode-btn');
       if (!b || B.phase !== 'lobby') return;
@@ -1268,17 +1645,32 @@
     $('#pauseBtn').addEventListener('click', togglePause);
     $('#resumeBtn').addEventListener('click', function () { setPaused(false); });
     $('#newRoomBtn').addEventListener('click', askNewRoom);
+    var bgmBtn = $('#bgmBtn');
+    if (bgmBtn) bgmBtn.addEventListener('click', toggleBgm);
     $('#newRoomNo').addEventListener('click', function () { $('#newRoomModal').hidden = true; });
     $('#newRoomYes').addEventListener('click', newRoom);
     window.addEventListener('resize', onResize);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.lc-x[data-kick]');
+      if (!b) return;
+      e.preventDefault();
+      askKick(b.dataset.kick);
+    });
+    var kNo = $('#kickNo'), kYes = $('#kickYes'), kOv = $('#kickConfirm');
+    if (kNo) kNo.addEventListener('click', closeKickConfirm);
+    if (kYes) kYes.addEventListener('click', function () { if (B.kickTarget) kickPlayer(B.kickTarget); });
+    if (kOv) kOv.addEventListener('click', function (e) { if (e.target === this) closeKickConfirm(); });
+    window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && B.kickTarget) closeKickConfirm(); });
     document.addEventListener('pointerdown', function () { try { SFX.warm(); } catch (e) { } }, { once: true });
   }
 
   function init() {
     loadSettings();
+    initBgm();
     fillBookSelect();
     fillUnitSelect();
     fillLenSelect();
+    fillModeSelect();
     buildDice();
     bindEvents();
     syncUrl();
@@ -1288,7 +1680,11 @@
     // debug / QA hooks
     window.__board = {
       B: B, publicState: publicState, judge: judge, onNext: onNext,
+      handleLetter: handleLetter, handleChoice: handleChoice, handleSpellUndo: handleSpellUndo,
+      makeChallenge: makeChallenge, spellSlotEl: spellSlotEl,
       startGame: startGame, onAgain: onAgain, toLobby: toLobby,
+      askKick: askKick, kickPlayer: kickPlayer, renderLiveBar: renderLiveBar,
+      toggleBgm: toggleBgm, setBgm: function (on) { if (SFX.bgmEnable) { SFX.bgmEnable(on); updateBgmBtn(); } },
       setPaused: setPaused, togglePause: togglePause, newRoom: newRoom,
       joinUrl: joinUrl, getTransport: function () { return B.rt; }
     };
