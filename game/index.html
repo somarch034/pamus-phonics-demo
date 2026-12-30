@@ -8,8 +8,8 @@
 <meta name="description" content="채움 게임관 1호 — 사운드닥터 SD 1~6 교재 단어로 즐기는 파닉스 주사위 레이스! 코니와 함께 주사위를 굴리고, 단어를 읽고, 결승선까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="game.css?v=8">
-<link rel="stylesheet" href="room.css?v=5">
+<link rel="stylesheet" href="game.css?v=9">
+<link rel="stylesheet" href="room.css?v=6">
 </head>
 <body class="page-join">
 
@@ -20,6 +20,7 @@
 <section id="joinScreen" class="screen join-screen">
   <header class="join-head">
     <div class="top-links">
+      <a class="pix-link" href="hall/">🏠 게임관 허브</a>
       <a class="pix-link" href="teacher/">⚙ 선생님 설정</a>
     </div>
     <p class="kicker">CHAEUM GAME HALL · 1호</p>
@@ -68,6 +69,7 @@
       <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
       <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
     </span>
+    <a class="pix-link" href="hall/">🏠 게임관</a>
     <a class="pix-link" href="teacher/">⚙ 선생님 설정</a>
   </header>
 
@@ -82,6 +84,8 @@
       <button type="button" class="mode-btn" data-mode="seq">1·2·3 순서</button>
     </div>
   </div>
+
+  <div class="team-board" id="teamBoard" hidden aria-label="팀 점수판"></div>
 
   <div class="board-wrap">
     <div class="board" id="board" aria-label="파닉스 주사위 레이스 보드판"></div>
@@ -153,10 +157,11 @@
 <!-- ========================================================== WINNER MODAL -->
 <div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
   <div class="modal-card winner-card">
-    <p class="win-kicker">🏆 FINISH! 🏆</p>
+    <p class="win-kicker" id="winKicker">🏆 FINISH! 🏆</p>
     <h2 class="win-title" id="winTitle">우승!</h2>
     <div class="win-avatar"><img id="winImg" alt="" class="px"></div>
     <p class="win-name" id="winName">민수 · 슈퍼 코니</p>
+    <div class="win-teams" id="winTeams" hidden></div>
     <ol class="rank-list" id="rankList"></ol>
     <div class="win-actions">
       <button type="button" class="pix-btn ghost" id="otherBookBtn">📚 다른 교재 고르기</button>
@@ -168,12 +173,12 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="words_data.js?v=3"></script>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="qr.js?v=2"></script>
 <script src="sfx.js?v=7"></script>
 <script src="modes.js?v=3"></script>
 <script src="realtime.js?v=2"></script>
-<script src="game.js?v=6"></script>
-<script src="room.js?v=8"></script>
+<script src="game.js?v=7"></script>
+<script src="room.js?v=9"></script>
 </body>
 </html>

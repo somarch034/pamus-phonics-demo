@@ -29,6 +29,44 @@
   function RT_clean(r) { return String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
   function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0] || CFG.connies[0]; }
   function connyImg(id) { return 'assets/conny/conny' + id + '.png'; }
+  function teamDef(t) { return (CFG.teams && CFG.teams[t]) || null; }
+  function teamCountOf() {
+    var st = R.state;
+    return (st && st.settings && st.settings.teamCount) || 0;
+  }
+  /* 전화면 공통: 팀 배지 + 한 줄 팀 점수판 */
+  function setTeamBadge(sel, team) {
+    var el = $(sel); if (!el) return;
+    var d = teamDef(team);
+    if (!d) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.className = 'rm-team-line team-badge t' + d.id;
+    el.style.setProperty('--tc', d.color); el.style.setProperty('--tbg', d.bg);
+    el.textContent = d.emoji + ' ' + d.name;
+  }
+  function teamScoresHTML(meTeam) {
+    var st = R.state; if (!st) return '';
+    var n = teamCountOf();
+    if (!(n > 0)) return '';
+    var parts = [];
+    for (var t = 0; t < n; t++) {
+      var d = teamDef(t); if (!d) continue;
+      var mem = (st.players || []).filter(function (p) { return p.team === t; });
+      if (!mem.length) continue;
+      var score = mem.reduce(function (a, p) { return a + (p.pos || 0); }, 0);
+      parts.push('<span class="rm-ts' + (t === meTeam ? ' me' : '') + '" style="--tc:' + d.color + ';--tbg:' + d.bg + '">' +
+        '<span class="rm-ts-emoji">' + d.emoji + '</span>' + d.short + ' <b>' + score + '</b><small>칸</small></span>');
+    }
+    if (!parts.length) return '';
+    return '<span class="rm-ts-title">⚔️ 팀 점수</span>' + parts.join('') +
+      '<span class="rm-ts-rule">칸 수 합 · 먼저 결승선에 닿은 학생의 팀 우승!</span>';
+  }
+  function setTeamScore(sel, meTeam) {
+    var el = $(sel); if (!el) return;
+    var html = teamScoresHTML(meTeam);
+    el.hidden = !html;
+    el.innerHTML = html;
+  }
 
   /* ---------- hide solo UI, add room root -------------------------------- */
   ['joinScreen', 'gameScreen', 'challengeModal', 'winnerModal'].forEach(function (id) {
@@ -78,6 +116,7 @@
     '  <div class="rm-card rm-me-card">' +
     '    <div class="rm-me-art" id="rmLobbyArt"><img id="rmLobbyImg" alt=""></div>' +
     '    <h2 class="rm-me-name" id="rmLobbyName">민수</h2>' +
+    '    <p class="rm-team-line team-badge" id="rmLobbyTeam" hidden></p>' +
     '    <p class="rm-me-sub" id="rmLobbySub">방에 입장했어요! 🎉</p>' +
     '    <p class="rm-wait-hint">선생님이 <b>🚀 게임 시작!</b>을 누르면<br>이 폰이 주사위 컨트롤러로 바뀌어요!</p>' +
     '    <div class="rm-mini-roster" id="rmLobbyRoster"></div>' +
@@ -91,9 +130,11 @@
     '  <div class="rm-card rm-me-card">' +
     '    <div class="rm-me-art" id="rmWaitArt"><img id="rmWaitImg" alt=""></div>' +
     '    <h2 class="rm-me-name" id="rmWaitName">민수</h2>' +
+    '    <p class="rm-team-line team-badge" id="rmWaitTeam" hidden></p>' +
     '    <p class="rm-wait-who" id="rmWaitWho">차례를 기다리는 중...</p>' +
     '    <p class="rm-wait-hint" id="rmWaitHint">조금만 기다려요~</p>' +
     '    <div class="rm-pos-chip" id="rmWaitPos">📍 지금 출발선</div>' +
+    '    <div class="rm-team-score" id="rmWaitScore" hidden></div>' +
     '    <div class="rm-mini-roster" id="rmWaitRoster"></div>' +
     '  </div>' +
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
@@ -104,6 +145,7 @@
     rmTop('rmDiceRoom', '방 코드 ----') +
     '  <div class="rm-dice-wrap">' +
     '    <div class="rm-turn-badge">🔥 내 차례!</div>' +
+    '    <p class="rm-team-line team-badge" id="rmDiceTeam" hidden></p>' +
     '    <h2 class="rm-dice-title" id="rmDiceTitle">주사위를 위로 휙!</h2>' +
     '    <p class="rm-dice-sub" id="rmDiceSub">화면을 위로 쓸어올려요 (톡 눌러도 OK!)</p>' +
     '    <div class="rm-stage" id="rmStage">' +
@@ -125,7 +167,7 @@
     '  <div class="rm-card challenge-card rm-ch-card">' +
     '    <div class="ch-head">' +
     '      <div class="ch-avatar"><img id="rmChImg" alt=""></div>' +
-    '      <div class="ch-who"><strong id="rmChName">민수</strong><span id="rmChCell">8번 칸</span></div>' +
+    '      <div class="ch-who"><strong id="rmChName">민수</strong><span id="rmChCell">8번 칸</span><span class="ch-team team-badge" id="rmChTeam" hidden></span></div>' +
     '      <div class="ch-badges">' +
     '        <span class="mode-badge" id="rmChModeBadge">🎤 말하기</span>' +
     '        <span class="sound-badge" id="rmChSound">a_e · /eɪ/</span>' +
@@ -159,7 +201,9 @@
     '    <p class="win-kicker">🏆 FINISH! 🏆</p>' +
     '    <h2 class="win-title" id="rmWinTitle">우승!</h2>' +
     '    <div class="rm-me-art big" id="rmWinArt"><img id="rmWinImg" alt=""></div>' +
+    '    <p class="rm-team-line team-badge" id="rmWinTeam" hidden></p>' +
     '    <p class="rm-me-sub" id="rmWinSub">축하해요!</p>' +
+    '    <div class="rm-team-score" id="rmWinScore" hidden></div>' +
     '    <div class="rm-mini-roster" id="rmWinRoster"></div>' +
     '    <p class="rm-wait-hint">선생님이 <b>🔁 다시 하기</b>를 누르면<br>새 판이 시작돼요!</p>' +
     '  </div>' +
@@ -308,7 +352,30 @@
         if (R.paused) { try { stopMic(); } catch (e) { } }
         renderPause();
         break;
+      case 'room_closed':
+        handleRoomClosed(msg.reason);
+        break;
     }
+  }
+  /* 🚪 선생님이 방을 닫았어요 (뒤로가기 · 새 방 · 탭 닫기) → 폰도 같이 방에서 나가 입장 화면으로 */
+  function handleRoomClosed(reason) {
+    var isNew = reason === 'new_room';
+    var notice = isNew ? '🔄 새 방이 열렸어요! 선생님께 새 QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!'; 
+    try { stopMic(); } catch (e) { }
+    try { resetDiceVisual(); } catch (e) { }
+    var old = R.rt;
+    R.rt = null;
+    if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 80);
+    if (R.peekTimer) { clearInterval(R.peekTimer); R.peekTimer = null; }
+    R.joined = false; R.joining = false; R.state = null;
+    R.playerId = null; R.name = ''; R.myConny = null; R.pickConny = null;
+    R.paused = false; R.view = ''; R.gridKey = ''; R.confettiKey = '';
+    R.local = freshLocal();
+    var nm = $('#rmName'); if (nm) nm.value = '';
+    joinError(notice);
+    renderPause();
+    render();
+    toast(notice, 3200);
   }
   function renderPause() {
     var el = $('#rmPause');
@@ -478,7 +545,7 @@
   }
 
   function updateConnUI() {
-    var st = R.rt ? R.rt.getStatus() : { state: 'connecting' };
+    var st = R.rt ? R.rt.getStatus() : { state: 'offline' };
     var cls = 'connecting', txt = '🟡 연결 중...';
     if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
     else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
@@ -491,7 +558,8 @@
     var j = $('#rmJoinConn');
     if (j) {
       var c2 = cls, t2 = txt;
-      if (R.joining) { c2 = 'connecting'; t2 = '🟡 방에 들어가는 중...'; }
+      if (!R.rt) { c2 = 'offline'; t2 = '🔴 선생님이 방을 닫았어요 — 새 QR을 찍어 주세요'; }
+      else if (R.joining) { c2 = 'connecting'; t2 = '🟡 방에 들어가는 중...'; }
       else if (st.state === 'ready') { c2 = 'ready'; t2 = '🟢 선생님 화면에 연결됐어요!'; }
       else if (st.state === 'connecting') { c2 = 'connecting'; t2 = '🟡 선생님 화면에 연결 중...'; }
       j.className = 'rm-conn-line ' + c2;
@@ -509,7 +577,9 @@
       var c = connyById(p.conny);
       var span = document.createElement('span');
       span.className = 'rm-mini' + (p.id === R.playerId ? ' me' : '') + (p.id === st.winnerId ? ' win' : '');
-      span.innerHTML = '<img src="' + connyImg(c.id) + '" alt="">' + esc(p.name) +
+      var td = teamDef(p.team);
+      span.innerHTML = (td ? '<span class="rm-mini-team" title="' + td.name + '">' + td.emoji + '</span>' : '') +
+        '<img src="' + connyImg(c.id) + '" alt="">' + esc(p.name) +
         (opts.noPos ? '' : ' <span class="rm-mini-pos">' + p.pos + '칸</span>');
       el.appendChild(span);
     });
@@ -530,6 +600,7 @@
     art.style.setProperty('--cbg', c.bg);
     $('#rmLobbyImg').src = connyImg(c.id);
     $('#rmLobbyName').textContent = (me && me.name) || R.name;
+    setTeamBadge('#rmLobbyTeam', me ? me.team : -1);
     $('#rmLobbySub').textContent = st ? '방에 입장했어요! 🎉 (' + st.players.length + '명 참가 중)' : '방에 입장했어요! 🎉';
     renderMiniRoster($('#rmLobbyRoster'), { noPos: true });
   }
@@ -544,6 +615,7 @@
     art.style.setProperty('--cbg', c.bg);
     $('#rmWaitImg').src = connyImg(c.id);
     $('#rmWaitName').textContent = me.name;
+    setTeamBadge('#rmWaitTeam', me.team);
     var who = $('#rmWaitWho'), hint = $('#rmWaitHint');
     var ch = st.challenge;
     if (st.phase === 'challenge' && ch) {
@@ -574,6 +646,7 @@
     if (me.pos === 0) pillTxt = '📍 지금 출발선';
     else pillTxt = '📍 현재 ' + rank + '위 · ' + (me.pos === len ? '🏁 결승선!' : me.pos + '번 칸');
     $('#rmWaitPos').textContent = pillTxt;
+    setTeamScore('#rmWaitScore', me.team);
     renderMiniRoster($('#rmWaitRoster'));
   }
 
@@ -622,6 +695,7 @@
     roomTags();
     var st = R.state, me = myPlayer();
     if (!st || !me) return;
+    setTeamBadge('#rmDiceTeam', me.team);
     renderMiniRoster($('#rmDiceRoster'));
     // 새 차례 감지: 굴리기 잠금(thrown)이 어떤 턴 전환에서도 절대 안 풀리는 일이 없게!
     var sig = turnSig(st);
@@ -968,11 +1042,18 @@
         }, 460);
       }
     } else {
+      // ❌ 한 글자만 틀려도 그 자리에서 바로 탈락! (두 번째 기회 없음) → 보드에 즉시 전달
+      if (R.local.resultSent) return;
+      R.local.resultSent = true;
       if (tileEl) {
         tileEl.classList.remove('wrong'); void tileEl.offsetWidth; tileEl.classList.add('wrong');
-        setTimeout(function () { tileEl.classList.remove('wrong'); }, 380);
+        setTimeout(function () { tileEl.classList.remove('wrong'); }, 520);
       }
-      SFX.boing();
+      var tilesWrap = $('#rmSpTiles');
+      if (tilesWrap) tilesWrap.classList.add('locked');
+      SFX.wrong();
+      GM.shake($('#rmChallenge'), 0.8);
+      R.rt.send({ type: 'result', pass: false, heard: ch.word.w, wrong: tile.c });
     }
   }
   function onSpellUndo() {
@@ -1051,6 +1132,7 @@
     av.src = connyImg(c.id); av.alt = c.name;
     $('.ch-avatar').style.setProperty('--pbg', c.bg);
     $('#rmChName').textContent = me ? me.name : R.name;
+    setTeamBadge('#rmChTeam', me ? me.team : -1);
     var bonusTxt = ch.type === 'star' ? ' · 🌟 한 번 더' : (ch.type === 'finish' ? ' · 🏁 결승선!' : '');
     $('#rmChCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#rmChSound');
@@ -1111,6 +1193,7 @@
       } else {
         var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
         if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
+        else if (mode === 'spell') sub = '❌ 한 글자만 틀렸어요! 정답: ' + ch.word.w + ' — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else sub = '탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
       }
       $('#rmResSub').textContent = sub;
@@ -1354,18 +1437,31 @@
     var me = myPlayer();
     var winner = playerById(st.winnerId);
     var isMe = winner && me && winner.id === me.id;
-    $('#rmWinTitle').textContent = isMe ? '우승!' : 'FINISH!';
+    var wtd = winner ? teamDef(winner.team) : null;
+    var myTeamWon = !!(wtd && me && me.team === winner.team);
+    var celebrated = isMe || myTeamWon;
+    $('#rmWinTitle').textContent = wtd
+      ? (wtd.emoji + (myTeamWon ? ' 우리 팀 우승!' : ' ' + wtd.name + ' 우승!'))
+      : (isMe ? '우승!' : 'FINISH!');
     var c = connyById(isMe ? me.conny : (winner ? winner.conny : 1));
     var art = $('#rmWinArt'); art.style.setProperty('--cbg', c.bg);
     $('#rmWinImg').src = connyImg(c.id);
-    $('#rmWinSub').textContent = isMe
-      ? (me.name + ' · ' + c.name + ' — 축하해요! 🎉')
-      : (winner ? winner.name + '님이 우승했어요!' + (me ? ' (내 자리: ' + me.pos + '번 칸)' : '') : '축하해요!');
+    setTeamBadge('#rmWinTeam', winner ? winner.team : -1);
+    setTeamScore('#rmWinScore', me ? me.team : -1);
+    if (wtd) {
+      $('#rmWinSub').textContent = myTeamWon
+        ? ('👑 MVP ' + winner.name + ' — 우리 팀이 우승했어요! 🎉')
+        : (winner ? ('👑 MVP ' + winner.name + ' · ' + connyById(winner.conny).name + ' — 다음 판엔 우리 팀이 이겨요!') : '축하해요!');
+    } else {
+      $('#rmWinSub').textContent = isMe
+        ? (me.name + ' · ' + c.name + ' — 축하해요! 🎉')
+        : (winner ? winner.name + '님이 우승했어요!' + (me ? ' (내 자리: ' + me.pos + '번 칸)' : '') : '축하해요!');
+    }
     renderMiniRoster($('#rmWinRoster'));
     var key = (st.round || 0) + '|' + st.winnerId;
     if (R.confettiKey !== key) {
       R.confettiKey = key;
-      if (isMe) { SFX.win(); party(); }
+      if (celebrated) { SFX.win(); party(); }
       else SFX.bonus();
     }
   }
@@ -1463,9 +1559,9 @@
     render();
     // 입장 화면에서도 현재 방 상태(교재·사용 중인 코니)를 받기 위해 가볍게 요청
     setTimeout(function () { if (R.rt && !R.state) R.rt.send({ type: 'peek' }); }, 350);
-    var peekTimer = setInterval(function () {
-      if (R.state) { clearInterval(peekTimer); return; }
-      if (R.rt) { try { R.rt.send({ type: 'peek' }); } catch (e) { } }
+    R.peekTimer = setInterval(function () {
+      if (R.state || !R.rt) { if (!R.rt) { clearInterval(R.peekTimer); R.peekTimer = null; } return; }
+      try { R.rt.send({ type: 'peek' }); } catch (e) { }
     }, 1500);
     // debug / QA hooks
     window.__room = {

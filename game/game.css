@@ -711,3 +711,63 @@ button.mn-card:active:not(.locked) { transform: translateY(3px); box-shadow: 0 2
   /* 좁은 폰에선 책 정보 태그가 잘리지 않도록 — 선생님 설정 링크는 입장 화면에 그대로 있어요 */
   .game-head > .pix-link { display: none; }
 }
+
+/* ==========================================================================
+   ⚔️ 팀전 (2~4팀) — 팀 배지 · 팀 점수판 · 우승 팀 요약 (solo / board / phone 공용)
+   ========================================================================== */
+.team-badge {
+  display: inline-flex; align-items: center; gap: 3px; vertical-align: middle;
+  font-family: var(--f-ko); font-size: 12px; line-height: 1; white-space: nowrap;
+  background: var(--tbg, var(--gold-2)); color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 3px 7px 2px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.team-badge.sm { font-size: 10.5px; padding: 2px 5px 1px; box-shadow: 0 1px 0 var(--ink); }
+.team-badge.t0 { background: #FFE1DE; }
+.team-badge.t1 { background: #DDE6FF; }
+.team-badge.t2 { background: #D6F5E3; }
+.team-badge.t3 { background: #FFF1BF; }
+/* 토큰 옆 이름표 색을 팀 색으로 */
+.token.team-0 .tok-badge { background: #E5484D; }
+.token.team-1 .tok-badge { background: #3E6BFF; }
+.token.team-2 .tok-badge { background: #16A05C; }
+.token.team-3 .tok-badge { background: #D99A00; }
+
+.team-board, .b-team-board {
+  display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 12px;
+  padding: 6px 8px 7px; box-shadow: 0 4px 0 var(--sand);
+}
+.team-board[hidden], .b-team-board[hidden] { display: none !important; }
+.tb-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; line-height: 1.1; }
+.tb-title { font-family: var(--f-ko); font-size: 15px; color: var(--ink); white-space: nowrap; }
+.tb-rule { font-size: 11px; color: var(--ink-soft); line-height: 1.25; }
+.tb-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.tb-card {
+  position: relative; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--tbg, var(--cream)); border: 3px solid var(--ink); border-radius: 10px;
+  padding: 4px 8px 5px; box-shadow: 0 3px 0 var(--ink); min-width: 0;
+}
+.tb-card.lead { box-shadow: 0 0 0 3px #FFD34D, 0 3px 0 var(--ink); }
+.tb-emoji { font-size: 16px; line-height: 1; }
+.tb-name { font-family: var(--f-ko); font-size: 15px; color: var(--ink); line-height: 1; white-space: nowrap; }
+.tb-score { margin-left: auto; font-family: var(--f-en); font-weight: 800; font-size: 19px; line-height: 1; color: var(--ink); }
+.tb-score small { font-size: 10px; margin-left: 1px; font-weight: 700; color: var(--ink-soft); }
+.tb-crown { font-size: 14px; line-height: 1; }
+.tb-bar { flex: 1 0 100%; height: 8px; background: rgba(255,255,255,.7); border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.tb-bar i { display: block; height: 100%; background: var(--tc, var(--green)); border-radius: 999px; transition: width .3s ease; }
+.tb-members { flex: 1 0 100%; font-size: 11.5px; color: rgba(59,42,32,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+
+/* 우승 모달: 팀 순위 요약 */
+.win-teams { display: grid; gap: 6px; margin: 8px 0 2px; text-align: left; }
+.win-teams[hidden] { display: none !important; }
+.win-team {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--tbg, var(--cream)); border: 3px solid var(--ink); border-radius: 10px;
+  padding: 5px 9px; font-size: 15px; box-shadow: 0 3px 0 var(--ink);
+}
+.win-team.champ { box-shadow: 0 0 0 3px #FFD34D, 0 3px 0 var(--ink); }
+.win-team .wt-emoji { font-size: 17px; }
+.win-team .wt-name { font-family: var(--f-ko); font-size: 16px; }
+.win-team .wt-score { margin-left: auto; font-family: var(--f-en); font-weight: 800; font-size: 17px; }
+.win-team .wt-members { flex: 1 0 100%; font-size: 11.5px; color: rgba(59,42,32,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

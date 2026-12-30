@@ -16,9 +16,13 @@
     custom: {},            // {U1:true,...} for CUSTOM
     len: 18,
     mode: 'speak',         // speak | spell | meaning | mix
+    teamCount: 0,          // 0 = 👤 개인전 | 2·3·4 = ⚔️ 팀전
     namesRaw: '',
     includeNames: false
   };
+  function teamShortLabel() {
+    return (CFG.teamShort && CFG.teamShort[st.teamCount]) || (st.teamCount > 0 ? ('⚔️ ' + st.teamCount + '팀전') : '👤 개인전');
+  }
 
   function getBook(id) { return WORDS.books.filter(function (b) { return b.id === id; })[0] || WORDS.books[0]; }
   function allUnits(bookId) { return getBook(bookId).units.map(function (u) { return u.id; }); }
@@ -61,7 +65,8 @@
   function buildUrl() {
     var url = gameBase + '?book=' + encodeURIComponent(st.bookId) +
       '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len +
-      '&mode=' + encodeURIComponent(GM.normMode(st.mode));
+      '&mode=' + encodeURIComponent(GM.normMode(st.mode)) +
+      (st.teamCount > 0 ? '&team=' + st.teamCount : '');
     var names = parseNames(st.namesRaw);
     if (st.includeNames && names.length) {
       url += '&p=' + names.map(encodeURIComponent).join('.');
@@ -91,6 +96,7 @@
         if (o.custom && typeof o.custom === 'object') st.custom = o.custom;
         if (o.len === 12 || o.len === 18 || o.len === 24) st.len = o.len;
         if (typeof o.mode === 'string') st.mode = GM.normMode(o.mode);
+        if ([0, 2, 3, 4].indexOf(+o.teamCount) >= 0) st.teamCount = +o.teamCount;
         if (typeof o.namesRaw === 'string') st.namesRaw = o.namesRaw;
         st.includeNames = !!o.includeNames;
       }
@@ -193,10 +199,22 @@
     sel.value = GM.normMode(st.mode);
     sel.title = GM.NOTE;
   }
+  function fillTeamSelect() {
+    var sel = $('#tTeam');
+    if (!sel) return;
+    sel.innerHTML = '';
+    (CFG.teamOptions || []).forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = String(o.v); op.textContent = o.label;
+      sel.appendChild(op);
+    });
+    sel.value = String(st.teamCount || 0);
+  }
   function buildBoardUrl() {
     return '../board/?book=' + encodeURIComponent(st.bookId) +
       '&unit=' + encodeURIComponent(currentUnitParam()) + '&len=' + st.len +
-      '&mode=' + encodeURIComponent(GM.normMode(st.mode));
+      '&mode=' + encodeURIComponent(GM.normMode(st.mode)) +
+      (st.teamCount > 0 ? '&team=' + st.teamCount : '');
   }
   function renderQR() {
     var url = buildUrl();
@@ -210,7 +228,7 @@
     }
     $('#urlText').textContent = url;
     $('#urlText').title = url;
-    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸 · ' + GM.modeShort(st.mode) + '<small id="qrWords">단어 ' + currentWords().length + '개' +
+    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸 · ' + GM.modeShort(st.mode) + ' · ' + teamShortLabel() + '<small id="qrWords">단어 ' + currentWords().length + '개' +
       (st.includeNames && parseNames(st.namesRaw).length ? ' · 명단 ' + parseNames(st.namesRaw).length + '명' : '') + '</small>';
   }
   function refresh() {
@@ -242,6 +260,7 @@
     fillBookSelect();
     fillUnitSelect();
     fillModeSelect();
+    fillTeamSelect();
     renderLenSeg();
     $('#tNames').value = st.namesRaw;
     $('#incNames').checked = st.includeNames;
@@ -269,6 +288,11 @@
     $('#incNames').addEventListener('change', function () { st.includeNames = this.checked; refresh(); });
     if ($('#tMode')) $('#tMode').addEventListener('change', function () {
       st.mode = GM.normMode(this.value);
+      refresh();
+    });
+    if ($('#tTeam')) $('#tTeam').addEventListener('change', function () {
+      var v = +this.value;
+      st.teamCount = [0, 2, 3, 4].indexOf(v) >= 0 ? v : 0;
       refresh();
     });
     $('#presetBtn').addEventListener('click', function () {

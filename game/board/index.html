@@ -8,8 +8,8 @@
 <meta name="description" content="채움 게임관 1호 실시간 칠판 보드 — 학생 폰이 주사위 컨트롤러가 되는 교실 멀티플레이! QR만 찍으면 바로 참가, 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../game.css?v=8">
-<link rel="stylesheet" href="board.css?v=8">
+<link rel="stylesheet" href="../game.css?v=9">
+<link rel="stylesheet" href="board.css?v=9">
 </head>
 <body class="board-page">
 
@@ -18,6 +18,7 @@
 <!-- ================================================================ TOP BAR -->
 <header class="b-top">
   <a class="pix-link" href="../teacher/" id="tLink">← 뒤로가기</a>
+  <a class="pix-link" href="../hall/">🏠 게임관</a>
   <div class="b-brand">
     <p class="kicker">CHAEUM GAME HALL · 실시간 칠판</p>
     <h1>파닉스 주사위 레이스 <small>BOARD</small></h1>
@@ -71,6 +72,13 @@
             <button type="button" class="mode-btn b-mode-btn" data-mode="seq">1·2·3 순서</button>
           </div>
         </div>
+        <div class="b-mode-row b-team-row">
+          <span class="b-mode-label">팀 나누기</span>
+          <label class="b-team-pick" for="selTeam">
+            <select id="selTeam" class="b-team-select" aria-label="개인전 / 팀전 고르기"></select>
+          </label>
+        </div>
+        <p class="b-hint b-team-note" id="teamNote" hidden></p>
         <button type="button" class="pix-btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
         <p class="b-hint" id="startHint">학생 폰에서 QR을 찍어 들어오세요!</p>
         <p class="b-hint b-mode-note" id="modeNote">🎮 게임 옵션: <b id="modeNoteVal">🎤 단어 말하기</b> · 뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!</p>
@@ -96,6 +104,8 @@
 
     <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
 
+    <div class="b-team-board" id="teamBoard" hidden aria-label="팀 점수판"></div>
+
     <div class="board-wrap b-board-wrap">
       <div class="board b-board" id="board" aria-label="파닉스 주사위 레이스 실시간 보드판"></div>
     </div>
@@ -112,6 +122,7 @@
       <div class="ch-who">
         <strong id="chName">민수</strong>
         <span id="chCell">8번 칸</span>
+        <span class="ch-team team-badge" id="chTeam" hidden></span>
       </div>
       <div class="ch-badges">
         <span class="mode-badge" id="chModeBadge">🎤 말하기</span>
@@ -156,10 +167,11 @@
 <!-- ========================================================== WINNER MODAL -->
 <div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
   <div class="modal-card winner-card b-win-card">
-    <p class="win-kicker">🏆 FINISH! 🏆</p>
+    <p class="win-kicker" id="winKicker">🏆 FINISH! 🏆</p>
     <h2 class="win-title" id="winTitle">우승!</h2>
     <div class="win-avatar"><img id="winImg" alt=""></div>
     <p class="win-name" id="winName"></p>
+    <div class="win-teams" id="winTeams" hidden></div>
     <ol class="rank-list" id="rankList"></ol>
     <div class="win-actions">
       <button type="button" class="pix-btn ghost" id="lobbyBtn">🏠 로비로</button>
@@ -222,11 +234,11 @@
 </div>
 
 <script src="../words_data.js?v=3"></script>
-<script src="../config.js?v=3"></script>
+<script src="../config.js?v=4"></script>
 <script src="../qr.js?v=2"></script>
 <script src="../sfx.js?v=7"></script>
 <script src="../modes.js?v=3"></script>
 <script src="../realtime.js?v=2"></script>
-<script src="board.js?v=7"></script>
+<script src="board.js?v=8"></script>
 </body>
 </html>

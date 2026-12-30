@@ -19,6 +19,12 @@
     });
   }
   function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0] || CFG.connies[0]; }
+  function teamDef(t) { return (CFG.teams && CFG.teams[t]) || null; }
+  function teamBadge(t, cls) {
+    var d = teamDef(t);
+    if (!d) return '';
+    return '<span class="team-badge t' + d.id + (cls ? ' ' + cls : '') + '" style="--tc:' + d.color + ';--tbg:' + d.bg + '">' + d.emoji + ' ' + d.name + '</span>';
+  }
 
   var params = new URLSearchParams(location.search);
   var LS_KEY = 'chaeum_game_board_v1';
@@ -52,7 +58,8 @@
 
   /* ---------- state -------------------------------------------------------- */
   var B = {
-    room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random', mode: 'speak',
+    room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random', mode: 'speak', teamCount: 0,
+    bgmPref: true,
     phase: 'lobby',                      // lobby | playing | challenge | winner
     players: [],                         // {id, name, conny, pos, prevPos, connected}
     activeId: null, winnerId: null,
@@ -172,11 +179,14 @@
     var pTurn = params.get('turn');
     var turnCand = pTurn != null ? pTurn : (pMode === 'seq' ? 'seq' : ls.turnMode);
     B.turnMode = turnCand === 'seq' ? 'seq' : 'random';
+    // ⚔️ 팀전: ?team=2|3|4 (없으면 저장값, 기본 0 = 👤 개인전)
+    var pTeam = +(params.get('team') != null ? params.get('team') : ls.teamCount);
+    B.teamCount = [0, 2, 3, 4].indexOf(pTeam) >= 0 ? pTeam : 0;
   }
   function saveSettings() {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        bookId: B.bookId, unitMode: B.unitMode, len: B.len, turnMode: B.turnMode, mode: B.mode
+        bookId: B.bookId, unitMode: B.unitMode, len: B.len, turnMode: B.turnMode, mode: B.mode, teamCount: B.teamCount
       }));
     } catch (e) { }
   }
@@ -186,6 +196,7 @@
       '&unit=' + encodeURIComponent(currentUnitParam()) +
       '&len=' + B.len +
       '&mode=' + encodeURIComponent(B.mode) +
+      (B.teamCount ? '&team=' + B.teamCount : '') +
       (B.turnMode === 'seq' ? '&turn=seq' : '');
     try { history.replaceState(null, '', location.pathname + q); } catch (e) { }
   }
@@ -195,7 +206,23 @@
       '&book=' + encodeURIComponent(B.bookId) +
       '&unit=' + encodeURIComponent(currentUnitParam()) +
       '&len=' + B.len +
-      '&mode=' + encodeURIComponent(B.mode);
+      '&mode=' + encodeURIComponent(B.mode) +
+      (B.teamCount ? '&team=' + B.teamCount : '');
+  }
+
+  /* ---------- ⚔️ 팀 배정 (입장 순서대로 빨강→파랑→초록→노랑 라운드로빈) -------- */
+  function assignTeams() {
+    if (!(B.teamCount > 0)) { B.players.forEach(function (p) { p.team = -1; }); return; }
+    B.players.forEach(function (p, i) { p.team = i % B.teamCount; });
+  }
+  function leastFilledTeam() {
+    if (!(B.teamCount > 0)) return -1;
+    var counts = [];
+    for (var t = 0; t < B.teamCount; t++) counts.push(0);
+    B.players.forEach(function (p) { if (p.team >= 0 && p.team < B.teamCount) counts[p.team]++; });
+    var best = 0;
+    for (var k = 1; k < B.teamCount; k++) if (counts[k] < counts[best]) best = k;
+    return best;
   }
   function renderQR() {
     var url = joinUrl();
@@ -254,11 +281,31 @@
     var nv = $('#modeNoteVal');
     if (nv) nv.textContent = GM.modeLabel(B.mode);
   }
+  function fillTeamSelect() {
+    var sel = $('#selTeam');
+    if (!sel) return;
+    sel.innerHTML = '';
+    (CFG.teamOptions || []).forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = String(o.v); op.textContent = o.label;
+      sel.appendChild(op);
+    });
+    sel.value = String(B.teamCount || 0);
+  }
   function syncSettingsUI() {
     var editable = B.phase === 'lobby' && !B.busy;
     $('#selBook').disabled = !editable;
     $('#selUnit').disabled = !editable;
     $('#selLen').disabled = !editable;
+    var stSel = $('#selTeam');
+    if (stSel) { stSel.disabled = !editable; if (stSel.value !== String(B.teamCount || 0)) stSel.value = String(B.teamCount || 0); }
+    var tn = $('#teamNote');
+    if (tn) {
+      tn.hidden = !(B.teamCount > 0);
+      if (B.teamCount > 0) tn.innerHTML = '⚔️ <b>' + B.teamCount + '팀전</b> — 입장 순서대로 ' +
+        (CFG.teams || []).slice(0, B.teamCount).map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ') +
+        ' 로 골고루 나뉘어요! 팀 점수 = 팀원 칸 수 합 · 먼저 결승선에 닿은 학생의 팀이 우승, 그 학생이 MVP!';
+    }
     var sm = $('#selMode');
     if (sm) { sm.disabled = !editable; if (sm.value !== B.mode) sm.value = B.mode; sm.title = GM.NOTE; }
     var nv = $('#modeNoteVal');
@@ -338,11 +385,11 @@
   function publicState() {
     return {
       room: B.room, phase: B.phase, round: B.round,
-      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len, mode: B.mode },
+      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len, mode: B.mode, teamCount: B.teamCount || 0 },
       turnMode: B.turnMode,
       paused: !!B.paused,
       players: B.players.map(function (p) {
-        return { id: p.id, name: p.name, conny: p.conny, pos: p.pos, connected: p.connected };
+        return { id: p.id, name: p.name, conny: p.conny, pos: p.pos, connected: p.connected, team: (typeof p.team === 'number' ? p.team : -1) };
       }),
       activeId: B.activeId, winnerId: B.winnerId,
       challenge: B.challenge ? {
@@ -399,8 +446,12 @@
     }
     if (!conny || connyTaken(conny)) conny = nextFreeConny();
     if (!conny) { B.rt.send({ type: 'full', _to: pid }); return; }
-    p = { id: pid, name: name, conny: conny, pos: 0, prevPos: 0, connected: true };
+    p = { id: pid, name: name, conny: conny, pos: 0, prevPos: 0, connected: true, team: -1 };
     B.players.push(p);
+    if (B.teamCount > 0) {
+      if (B.phase === 'lobby') assignTeams();
+      else p.team = leastFilledTeam();
+    }
     SFX.blip();
     sendWelcome(p);
     broadcastState();
@@ -418,6 +469,7 @@
     for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { B.players.splice(k, 1); break; }
     delete B.rosterSeen[pid];
     if (B.tokenEls[pid]) { try { B.tokenEls[pid].remove(); } catch (e) { } delete B.tokenEls[pid]; }
+    if (B.phase === 'lobby') assignTeams();
   }
   // 명시적 나가기(bye) — 로비면 목록에서 제거, 게임 중이면 연결 끊김 처리 + 차례 잠금 해제
   function handleBye(pid) {
@@ -509,6 +561,7 @@
     B.players.splice(idx, 1);
     delete B.rosterSeen[pid];
     if (B.tokenEls[pid]) { try { B.tokenEls[pid].remove(); } catch (e) { } delete B.tokenEls[pid]; }
+    if (B.phase === 'lobby') assignTeams();
     try { B.rt.send({ type: 'kicked', _to: pid }); } catch (e) { }
 
     // 남은 학생이 0명 → 깔끔하게 로비로 (방 코드는 그대로라 다시 들어올 수 있어요)
@@ -579,10 +632,12 @@
     SFX.warm();
     B.players = ready;
     B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    assignTeams();
     B.recent = []; B.challenge = null; B.result = null; B.winnerId = null; B.lastEvent = null;
     B.activeId = null;
     B.round++;
     B.phase = 'playing';
+    applyBgm();          // 🎵 게임 시작하면 그때부터 노래가 나와요!
     $('#winnerModal').hidden = true;
     $('#challengeModal').hidden = true;
     showView('game');
@@ -799,10 +854,14 @@
   }
   function handleStudentResult(msg) {
     var ch = B.challenge;
-    if (!ch || ch.stage !== 'ask' || B.busy || B.paused) return;
+    if (!ch || ch.stage !== 'ask' || B.busy) return;
     if (ch.mode === 'meaning') return;      // 뜻 고르기는 보드가 choice 로 직접 판정
     if (msg.playerId !== ch.playerId) return;
-    judge(!!msg.pass, msg.heard);
+    if (B.paused) {   // 잠깐 멈춤 중이면 결과를 쟁여 뒀다가 ▶ 계속 누를 때 바로 판정
+      ch.pendingResult = { pass: !!msg.pass, heard: msg.heard, wrong: msg.wrong };
+      return;
+    }
+    judge(!!msg.pass, msg.heard, msg.wrong);
   }
 
   /* ---------- 🎵 배경음악 (BGM) 토글 · 곡 고르기 · 일시정지/말하기 모달 연동 ---------- */
@@ -834,22 +893,35 @@
     if (sel && sel.value !== picked) sel.value = picked;
     if (!silent) {
       try { SFX.warm(); } catch (e) { }
-      toast('🎵 ' + bgmTrackName(picked) + ' 로 바꿨어요!' + (SFX.bgmIsOn && SFX.bgmIsOn() ? '' : ' (🔇 꺼짐 상태)'), 1500);
+      toast('🎵 ' + bgmTrackName(picked) + ' 로 바꿨어요!' + (SFX.bgmIsOn && SFX.bgmIsOn() ? '' : ' (게임 시작하면 나와요)'), 1500);
     }
   }
   function updateBgmBtn() {
     var btn = $('#bgmBtn'); if (!btn) return;
-    var on = SFX.bgmIsOn ? SFX.bgmIsOn() : false;
-    btn.textContent = on ? '🎵' : '🔇';
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.title = on ? '배경음악 끄기' : '배경음악 켜기';
-    btn.classList.toggle('on', on);
+    var pref = !!B.bgmPref;
+    var playing = SFX.bgmIsOn ? SFX.bgmIsOn() : false;
+    btn.textContent = pref ? '🎵' : '🔇';
+    btn.setAttribute('aria-pressed', pref ? 'true' : 'false');
+    btn.title = pref ? (playing ? '배경음악 끄기' : '배경음악 켜짐 — 게임을 시작하면 나와요!') : '배경음악 켜기';
+    btn.classList.toggle('on', pref);
+  }
+  /* 🎵 게임 노래는 '게임 중(playing/challenge)'일 때만! 로비·정지·우승 화면은 자동으로 꺼요 */
+  function bgmActivePhase() { return B.phase === 'playing' || B.phase === 'challenge'; }
+  function applyBgm() {
+    if (!SFX.bgmEnable) return;
+    var want = !!B.bgmPref && bgmActivePhase() && !B.paused;
+    if (SFX.bgmIsOn && SFX.bgmIsOn() !== want) {
+      if (want) { try { SFX.warm(); } catch (e) { } }
+      SFX.bgmEnable(want);
+    }
+    updateBgmBtn();
   }
   function initBgm() {
     if (!SFX.bgmEnable) return;
     var saved = '1';
     try { saved = localStorage.getItem(BGM_LS); } catch (e) { }
-    SFX.bgmEnable(saved !== '0');          // 기본 ON (교실 칠판)
+    B.bgmPref = saved !== '0';
+    SFX.bgmEnable(false);                  // 🎵 로비·QR 화면에서는 켜지 않아요 (게임 시작하면 켜짐)
     var savedTrack = 'marimba';
     try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || 'marimba'; } catch (e) { }
     if (SFX.bgmTrack) SFX.bgmTrack(savedTrack);   // 기본: 🎵 뚱땅 마림바
@@ -860,11 +932,16 @@
   }
   function toggleBgm() {
     if (!SFX.bgmEnable) return;
-    var now = SFX.bgmEnable(!SFX.bgmIsOn());
-    try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
+    B.bgmPref = !B.bgmPref;
+    try { localStorage.setItem(BGM_LS, B.bgmPref ? '1' : '0'); } catch (e) { }
     try { SFX.warm(); } catch (e) { }
-    updateBgmBtn();
-    toast(now ? ('🎵 ' + bgmTrackName(SFX.bgmGetTrack ? SFX.bgmGetTrack() : '') + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
+    applyBgm();
+    var nm = bgmTrackName(SFX.bgmGetTrack ? SFX.bgmGetTrack() : '');
+    if (!bgmActivePhase() || B.paused) {
+      toast(B.bgmPref ? ('🎵 ' + nm + ' 준비 완료! 게임을 시작하면 나와요!') : '🔇 배경음악을 껐어요.', 1500);
+    } else {
+      toast(B.bgmPref ? ('🎵 ' + nm + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
+    }
   }
 
   function jumpToken(p) {
@@ -873,7 +950,7 @@
     el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump');
     setTimeout(function () { el.classList.remove('jump'); }, 540);
   }
-  function judge(pass, heard) {
+  function judge(pass, heard, wrongLetter) {
     var ch = B.challenge;
     if (!ch || ch.stage !== 'ask') return;
     var p = findPlayer(ch.playerId);
@@ -883,6 +960,7 @@
     ch.stage = 'result';
     ch.pass = !!pass;
     if (heard) ch.heardLast = String(heard).slice(0, 80);
+    if (wrongLetter) ch.wrongLetter = String(wrongLetter).slice(0, 1).toUpperCase();
     var icon, title, sub, nextLabel;
     var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
       : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
@@ -919,7 +997,9 @@
       var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
       icon = '💥'; title = '탈락!';
       sub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
-        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!') : ('탈락! ' + fromTxt + '으로 슝~ 돌아가요!'));
+        : (mode === 'spell'
+          ? ((ch.wrongLetter ? ('❌ “' + ch.wrongLetter + '” — 한 글자만 틀렸어요! ') : '아쉬워요! ') + '정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
+          : ('탈락! ' + fromTxt + '으로 슝~ 돌아가요!'));
       nextLabel = '다음 차례 ▶';
     }
     B.result = {
@@ -1017,23 +1097,43 @@
   function showWinner(p) {
     B.winnerId = p.id;
     B.phase = 'winner';
+    applyBgm();           // 🏆 우승 화면에서는 노래를 꺼요!
     SFX.win();
     confettiRain(90);
     var c = connyById(p.conny);
+    var td = teamDef(p.team);
     var img = $('#winImg');
     img.src = CONNY_SRC + c.id + '.png'; img.alt = c.name;
-    $('#winName').textContent = p.name + ' · ' + c.name;
+    var kick = $('#winKicker'), wt = $('#winTitle'), wn = $('#winName');
+    if (kick) kick.textContent = td ? '🏆 TEAM WIN! 🏆' : '🏆 FINISH! 🏆';
+    if (wt) { wt.textContent = td ? (td.emoji + ' ' + td.name + ' 우승!') : '우승!'; wt.style.color = td ? td.color : ''; }
+    wn.textContent = td ? ('👑 MVP: ' + p.name + ' · ' + c.name) : (p.name + ' · ' + c.name);
+    var wtEl = $('#winTeams');
+    if (wtEl) {
+      if (td) {
+        var stats = teamStats().slice().sort(function (a, b) { return b.score - a.score || a.id - b.id; });
+        wtEl.hidden = false;
+        wtEl.innerHTML = stats.map(function (s) {
+          return '<div class="win-team t' + s.id + (s.id === td.id ? ' champ' : '') + '" style="--tc:' + s.def.color + ';--tbg:' + s.def.bg + '">' +
+            '<span class="wt-emoji">' + s.def.emoji + '</span><span class="wt-name">' + s.def.name + (s.id === td.id ? ' 🏆' : '') + '</span>' +
+            '<span class="wt-score">' + s.score + '칸</span>' +
+            '<span class="wt-members">' + s.members.map(function (m) { return esc(m.name); }).join(' · ') + '</span></div>';
+        }).join('');
+      } else { wtEl.hidden = true; wtEl.innerHTML = ''; }
+    }
     var rest = B.players.filter(function (x) { return x !== p; })
       .sort(function (a, b) { return b.pos - a.pos; });
     var order = [p].concat(rest);
     var ol = $('#rankList'); ol.innerHTML = '';
     order.forEach(function (pl, i) {
       var cc = connyById(pl.conny);
+      var ptd = teamDef(pl.team);
       var li = document.createElement('li');
       if (i === 0) li.className = 'first';
       li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span>' +
         '<img src="' + CONNY_SRC + cc.id + '.png" alt="" width="' + cc.w + '" height="' + cc.h + '">' +
         '<span class="rk-name">' + esc(pl.name) + ' · ' + cc.name + '</span>' +
+        (ptd ? teamBadge(ptd.id, 'sm') : '') +
         '<span class="rk-pos-val">' + (pl.pos === B.len ? '🏁 완주!' : pl.pos + '번 칸') + '</span>';
       ol.appendChild(li);
     });
@@ -1051,6 +1151,7 @@
     $('#winnerModal').hidden = true;
     if (!B.players.length) { toLobby(); return; }
     B.winnerId = null; B.phase = 'playing'; B.round++;
+    applyBgm();
     B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
     B.pool = buildPool();
     B.recent = []; B.challenge = null; B.result = null; B.lastEvent = null; B.activeId = null;
@@ -1079,7 +1180,9 @@
     $('#challengeModal').hidden = true;
     B.phase = 'lobby'; B.challenge = null; B.result = null; B.lastEvent = null;
     B.activeId = null; B.winnerId = null;
+    assignTeams();
     B.players.forEach(function (p) { p.pos = 0; p.prevPos = 0; });
+    applyBgm();
     showView('lobby');
     syncSettingsUI();
     renderAll();
@@ -1099,6 +1202,7 @@
     if (B.paused === on) { updatePauseUI(); return; }
     B.paused = on;
     if (SFX.bgmPause) SFX.bgmPause(B.paused);   // 일시정지 중엔 BGM 자동 음소거
+    applyBgm();
     if (B.paused) {
       // 대기 중인 자동 넘김 타이머는 멈춰 두고, 계속할 때 이어서 넘깁니다
       if (B.autoNextTimer) { clearTimeout(B.autoNextTimer); B.autoNextTimer = null; B.autoPending = true; }
@@ -1118,12 +1222,21 @@
       B.challenge.pendingJudge = null;
       judge(!!pj, B.challenge.choices ? B.challenge.choices[B.challenge.picked] : '');
     }
+    if (!B.paused && B.challenge && B.challenge.stage === 'ask' && B.challenge.pendingResult) {
+      var pr = B.challenge.pendingResult;
+      B.challenge.pendingResult = null;
+      judge(pr.pass, pr.heard, pr.wrong);
+    }
   }
   function togglePause() { setPaused(!B.paused); }
 
   /* ======================================================================
      NEW ROOM (새 방 만들기) — 새 방 코드 + 로비/키운 초기화
      ====================================================================== */
+  /* ---------- 🚪 방 닫힘 알림 (뒤로가기 · 새 방 · 탭 닫기) → 학생 폰도 같이 나가요 ---- */
+  function notifyRoomClosed(reason) {
+    try { if (B.rt) B.rt.send({ type: 'room_closed', reason: reason || 'closed' }); } catch (e) { }
+  }
   function askNewRoom() {
     var old = $('#newRoomOld');
     if (old) old.textContent = B.room || '----';
@@ -1137,6 +1250,10 @@
     if (B.paused) { B.paused = false; updatePauseUI(); }
     $('#challengeModal').hidden = true;
     $('#winnerModal').hidden = true;
+    notifyRoomClosed('new_room');        // 학생 폰에도 "새 방이 열렸어요!" 알림이 먼저 가요
+    setTimeout(doNewRoom, 180);          // 알림이 도착할 틈을 주고 새 방으로
+  }
+  function doNewRoom() {
     B.pool = []; B.recent = []; B.challenge = null; B.result = null; B.lastEvent = null;
     B.activeId = null; B.winnerId = null; B.busy = false;
     B.players = []; B.rosterSeen = {}; B.prevPos = {}; B.tokenEls = {}; B.cellEls = [];
@@ -1144,6 +1261,7 @@
     B.autoPending = false;
     B.room = RT.newRoomCode();
     B.qrKey = '';
+    applyBgm();
     connectRt();
     syncUrl();
     showView('lobby');
@@ -1199,6 +1317,15 @@
     av.src = CONNY_SRC + c.id + '.png'; av.alt = c.name;
     $('.ch-avatar').style.setProperty('--pbg', c.bg);
     $('#chName').textContent = p.name;
+    var ct = $('#chTeam');
+    if (ct) {
+      var ctd = teamDef(p.team);
+      if (ctd) {
+        ct.hidden = false; ct.className = 'ch-team team-badge t' + ctd.id;
+        ct.style.setProperty('--tc', ctd.color); ct.style.setProperty('--tbg', ctd.bg);
+        ct.textContent = ctd.emoji + ' ' + ctd.name;
+      } else ct.hidden = true;
+    }
     var bonusTxt = ch.type === 'star' ? ' · 🌟 한 번 더' : (ch.type === 'finish' ? ' · 🏁 결승선!' : '');
     $('#chCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#chSound');
@@ -1241,6 +1368,7 @@
     // 🎤 말하기 문제 모달이 열려 있는 동안 BGM 을 ~0.02 로 자동 감쇠 (학생 마이크 방해 방지)
     if (SFX.bgmDuck) SFX.bgmDuck(mode === 'speak');
     renderLiveBar();
+    renderTeamBoard();
   }
   function showResultUI() {
     var r = B.result, ch = B.challenge;
@@ -1271,7 +1399,7 @@
   function createToken(p, layer) {
     var c = connyById(p.conny), ts = tokenSize(p);
     var el = document.createElement('div');
-    el.className = 'token no-trans';
+    el.className = 'token no-trans' + (teamDef(p.team) ? ' team-' + p.team : '');
     el.dataset.pid = p.id;
     el.style.width = ts.w + 'px';
     el.style.height = ts.h + 'px';
@@ -1582,7 +1710,7 @@
       el.style.setProperty('--cbg', c.bg);
       el.style.setProperty('--cc', c.color);
       el.innerHTML = '<img src="' + CONNY_SRC + c.id + '.png" alt="' + c.name + '">' +
-        '<div class="bp-text"><span class="bp-name">' + esc(p.name) + '</span>' +
+        '<div class="bp-text"><span class="bp-name">' + esc(p.name) + (teamDef(p.team) ? teamBadge(p.team, 'sm') : '') + '</span>' +
         '<span class="bp-sub">' + c.name + ' · ' + (p.connected ? '연결됨' : '연결 끊김') + '</span></div>' +
         '<button type="button" class="bp-x" aria-label="' + esc(p.name) + ' 내보내기" title="내보내기">✕</button>';
       el.querySelector('.bp-x').addEventListener('click', function () { kickPlayer(p.id); });
@@ -1601,9 +1729,11 @@
     var html = '';
     B.players.forEach(function (p) {
       var c = connyById(p.conny);
-      html += '<div class="b-live-chip' + (p.id === B.activeId ? ' active' : '') + (p.id === B.winnerId ? ' win' : '') + (p.connected === false ? ' offline' : '') + '"' +
-        ' style="--cbg:' + c.bg + ';--cc:' + c.color + '">' +
+      var td = teamDef(p.team);
+      html += '<div class="b-live-chip' + (p.id === B.activeId ? ' active' : '') + (p.id === B.winnerId ? ' win' : '') + (p.connected === false ? ' offline' : '') + (td ? ' team-' + td.id : '') + '"' +
+        ' style="--cbg:' + c.bg + ';--cc:' + c.color + (td ? ';--tc:' + td.color + ';--tbg:' + td.bg : '') + '">' +
         '<img src="' + CONNY_SRC + c.id + '.png" alt="">' +
+        (td ? '<span class="lc-team">' + td.emoji + ' ' + td.short + '</span>' : '') +
         '<span class="lc-name">' + esc(p.name) + '</span>' +
         '<span class="lc-pos">' + (p.pos === B.len ? '🏁 완주' : p.pos + '칸') + '</span>' +
         (p.id === B.activeId ? '<span class="lc-turn">차례</span>' : '') +
@@ -1625,8 +1755,51 @@
       mod.innerHTML = modalOpen ? '<span class="b-live-lab">참가 학생</span>' + html : '';
     }
   }
+  /* ---------- ⚔️ 팀전 실시간 팀 점수판 -------------------------------------- */
+  function teamStats() {
+    if (!(B.teamCount > 0)) return [];
+    var out = [];
+    for (var t = 0; t < B.teamCount; t++) {
+      var d = teamDef(t); if (!d) continue;
+      var members = B.players.filter(function (p) { return p.team === t; });
+      if (!members.length) continue;
+      var score = members.reduce(function (a, p) { return a + (p.pos || 0); }, 0);
+      out.push({ id: t, def: d, members: members, score: score, max: Math.max(1, B.len * members.length) });
+    }
+    return out;
+  }
+  function teamBoardHTML() {
+    var stats = teamStats();
+    if (!stats.length) return '';
+    var top = 0;
+    stats.forEach(function (s) { if (s.score > top) top = s.score; });
+    var html = '<div class="tb-head"><span class="tb-title">⚔️ 팀 점수판</span>' +
+      '<span class="tb-rule">팀 점수 = 팀원 칸 수 합 · 먼저 결승선에 닿은 학생의 팀이 우승, 그 학생이 MVP!</span></div><div class="tb-rows">';
+    stats.forEach(function (s) {
+      var lead = top > 0 && s.score === top;
+      var pct = Math.max(0, Math.min(100, Math.round(s.score / s.max * 100)));
+      html += '<div class="tb-card t' + s.id + (lead ? ' lead' : '') + '" style="--tc:' + s.def.color + ';--tbg:' + s.def.bg + '">' +
+        '<span class="tb-emoji">' + s.def.emoji + '</span>' +
+        '<span class="tb-name">' + s.def.name + '</span>' +
+        '<span class="tb-score">' + s.score + '<small>칸</small></span>' +
+        (lead ? '<span class="tb-crown" aria-label="1등">👑</span>' : '') +
+        '<span class="tb-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="tb-members">' + s.members.map(function (p) { return esc(p.name) + ' ' + (p.pos === B.len ? '🏁' : p.pos); }).join(' · ') + '</span>' +
+        '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+  function renderTeamBoard() {
+    var el = $('#teamBoard');
+    if (!el) return;
+    if (!(B.teamCount > 0) || B.phase === 'lobby') { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = teamBoardHTML();
+  }
   function renderGame() {
     renderLiveBar();
+    renderTeamBoard();
     syncTokens();
     var act = B.activeId && findPlayer(B.activeId);
     if (!act && B.phase === 'playing' && !B.busy) {
@@ -1781,6 +1954,25 @@
       SFX.pop();
       toast('🎮 게임 옵션: ' + GM.modeLabel(B.mode), 1800);
     });
+    var selTeam = $('#selTeam');
+    if (selTeam) selTeam.addEventListener('change', function () {
+      if (B.phase !== 'lobby') { this.value = String(B.teamCount || 0); return; }
+      var v = +this.value;
+      B.teamCount = [0, 2, 3, 4].indexOf(v) >= 0 ? v : 0;
+      assignTeams();
+      saveSettings(); syncUrl(); renderAll(); broadcastState();
+      SFX.pop();
+      toast(B.teamCount > 0 ? ('⚔️ 팀전 ' + B.teamCount + '팀! 입장 순서대로 팀이 나뉘어요!') : '👤 개인전으로 바꿨어요!', 1800);
+    });
+    var tLink = $('#tLink');
+    if (tLink) tLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      notifyRoomClosed('closed');
+      var href = this.href;
+      setTimeout(function () { location.href = href; }, 160);
+    });
+    window.addEventListener('pagehide', function () { notifyRoomClosed('closed'); });
+    window.addEventListener('beforeunload', function () { notifyRoomClosed('closed'); });
     var chPlay = $('#chPlay');
     if (chPlay) chPlay.addEventListener('click', function (e) {
       if (e.target.closest('[data-tts]')) { if (B.challenge) speak(B.challenge.word.say); }
@@ -1833,6 +2025,7 @@
     fillUnitSelect();
     fillLenSelect();
     fillModeSelect();
+    fillTeamSelect();
     buildDice();
     bindEvents();
     syncUrl();
@@ -1846,9 +2039,11 @@
       makeChallenge: makeChallenge, spellSlotEl: spellSlotEl,
       startGame: startGame, onAgain: onAgain, toLobby: toLobby,
       askKick: askKick, kickPlayer: kickPlayer, renderLiveBar: renderLiveBar,
-      toggleBgm: toggleBgm, setBgm: function (on) { if (SFX.bgmEnable) { SFX.bgmEnable(on); updateBgmBtn(); } },
-      selectBgmTrack: selectBgmTrack,
-      setPaused: setPaused, togglePause: togglePause, newRoom: newRoom,
+      toggleBgm: toggleBgm, setBgm: function (on) { B.bgmPref = !!on; try { localStorage.setItem(BGM_LS, B.bgmPref ? '1' : '0'); } catch (e) { } applyBgm(); },
+      selectBgmTrack: selectBgmTrack, applyBgm: applyBgm, bgmPref: function () { return B.bgmPref; },
+      setPaused: setPaused, togglePause: togglePause, newRoom: newRoom, doNewRoom: doNewRoom,
+      assignTeams: assignTeams, teamBoardHTML: teamBoardHTML, renderTeamBoard: renderTeamBoard,
+      notifyRoomClosed: notifyRoomClosed, showWinner: showWinner,
       joinUrl: joinUrl, getTransport: function () { return B.rt; },
       renderAll: renderAll, broadcastState: broadcastState, advanceTurn: advanceTurn, roulette: roulette,
       rebuildTokens: rebuildTokens

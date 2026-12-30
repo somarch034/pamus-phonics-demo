@@ -493,3 +493,81 @@
   .b-set > select { max-width: 140px; }
   .b-set .b-mode-pick select { width: 178px; max-width: 178px; }
 }
+
+/* ==========================================================================
+   ⚔️ 팀전 (board) — 로비 팀 고르기 · 라이브 칩 팀 배지 · 팀 점수판 · 우승 팀
+   ========================================================================== */
+.b-team-row { gap: 8px; }
+.b-team-pick { display: inline-flex; align-items: center; flex: 1; min-width: 0; }
+.b-team-select {
+  font-family: var(--f-ko); font-size: 16px; color: var(--ink); width: 100%;
+  border: 3px solid var(--ink); border-radius: 9px; background: var(--cream);
+  padding: 8px 8px; min-height: 42px; box-shadow: 0 3px 0 var(--sand); outline: none; cursor: pointer;
+}
+.b-team-select:disabled { opacity: .55; cursor: not-allowed; }
+.b-team-note {
+  margin: 0; padding: 7px 10px; background: var(--gold-2); border: 3px dashed var(--ink);
+  border-radius: 10px; font-size: 13.5px; color: var(--ink); line-height: 1.4; text-align: left !important;
+}
+.b-team-note b { color: #C9564A; }
+.b-team-note[hidden] { display: none !important; }
+
+.b-player .bp-name .team-badge { margin-left: 4px; }
+.b-live-chip .lc-team {
+  font-family: var(--f-ko); font-size: 11.5px; line-height: 1; white-space: nowrap;
+  background: var(--tbg, var(--gold-2)); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 3px 6px 2px;
+}
+.b-ch-card .ch-who .ch-team { margin-top: 4px; font-size: clamp(12px, 1.05vw, 16px); align-self: flex-start; }
+
+.b-team-board { padding: 7px 12px 8px; border-radius: 14px; }
+.b-team-board .tb-head { gap: 10px; }
+.b-team-board .tb-title { font-size: clamp(15px, 1.3vw, 20px); }
+.b-team-board .tb-rule { font-size: clamp(11px, 1vw, 15px); }
+.b-team-board .tb-rows { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.b-team-board .tb-card { padding: 5px 10px 6px; gap: 7px; border-radius: 12px; }
+.b-team-board .tb-emoji { font-size: clamp(16px, 1.5vw, 24px); }
+.b-team-board .tb-name { font-size: clamp(15px, 1.35vw, 21px); }
+.b-team-board .tb-score { font-size: clamp(19px, 1.8vw, 28px); }
+.b-team-board .tb-score small { font-size: clamp(10px, .9vw, 14px); }
+.b-team-board .tb-bar { height: 9px; }
+.b-team-board .tb-members { font-size: clamp(11px, .98vw, 15px); }
+.b-team-board .tb-crown { font-size: clamp(14px, 1.3vw, 20px); }
+
+.b-win-card .win-teams { margin: 6px 0 2px; }
+.b-win-card .win-team { font-size: clamp(15px, 1.35vw, 21px); padding: 5px 11px; }
+.b-win-card .win-team .wt-name { font-size: clamp(15px, 1.35vw, 21px); }
+.b-win-card .win-team .wt-score { font-size: clamp(16px, 1.45vw, 22px); }
+.b-win-card .win-team .wt-members { font-size: clamp(11px, 1vw, 15px); }
+.b-win-card .rk-name .team-badge { margin-left: 4px; }
+@media (max-width: 700px) {
+  .b-team-board .tb-rows { grid-template-columns: 1fr 1fr; }
+  .b-team-board .tb-members { display: none; }
+}
+
+/* ---------- 좁은 화면(390)에서도 보드·상단바가 화면 밖으로 안 넘치게 ---------- */
+@media (max-width: 700px) {
+  .b-top { flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
+  .b-top-right { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+  .b-set { flex-wrap: wrap; width: 100%; gap: 5px; }
+  .b-set > select { flex: 1 1 40%; max-width: calc(50% - 3px); min-width: 0; font-size: 12.5px; padding: 4px; }
+  .b-set .b-mode-pick { flex: 1 1 100%; max-width: 100%; }
+  .b-set .b-mode-pick > span { display: none; }
+  .b-set .b-mode-pick select { flex: 1 1 auto; width: 100%; max-width: 100%; font-size: 13px; }
+  .b-lobby { grid-template-columns: minmax(0, 1fr); padding: 8px 8px 6px; gap: 10px; }
+  .b-qr-card, .b-panel, .b-side { min-width: 0; max-width: 100%; }
+  .b-qr-frame canvas { width: min(70vw, 280px); }
+  .b-roster { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .b-game { padding: 6px 6px 2px; gap: 6px; }
+  .b-turnbar { flex-wrap: wrap; min-height: 0; padding: 5px 8px; gap: 6px; }
+  .b-turnbar .turn-text { flex: 1 1 120px; }
+  .b-turnbar .b-turn-btns { flex-direction: row; max-width: none; flex-wrap: wrap; }
+  .b-turnbar .b-dice { margin-left: auto; }
+  .b-live-bar { padding: 0; }
+  .b-live-chip { height: 34px; font-size: 12.5px; }
+  .b-live-chip .lc-name { max-width: 74px; }
+  .b-board { max-width: 100%; }
+  .b-board .cell .num { font-size: 22px; }
+  .b-board .cell .lbl { font-size: 10px; }
+  .b-ch-card, .b-win-card { max-width: 96vw; }
+}

@@ -280,3 +280,35 @@ body.rm-on-dice { overflow: hidden; touch-action: none; overscroll-behavior: non
   letter-spacing: -0.3px;
 }
 .rm-tap-dice:disabled { opacity: .72; filter: grayscale(.35); }
+
+/* ==========================================================================
+   ⚔️ 팀전 배지 · 한 줄 팀 점수판 (학생 폰)
+   ========================================================================== */
+.rm-team-line { margin: 4px 0 0; }
+.rm-team-line[hidden] { display: none !important; }
+.rm-team-line.team-badge { font-size: 15px; padding: 5px 11px 4px; }
+.rm-team-score {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+  width: 100%; margin-top: 4px; padding: 6px 8px;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 3px 0 var(--sand); font-family: var(--f-ko); font-size: 13.5px; color: var(--ink);
+}
+.rm-team-score[hidden] { display: none !important; }
+.rm-ts-title { font-size: 13px; color: var(--ink-soft); }
+.rm-ts {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--tbg, var(--gold-2)); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 4px 9px 3px; line-height: 1;
+}
+.rm-ts.me { box-shadow: 0 0 0 3px #FFD34D; }
+.rm-ts b { font-family: var(--f-en); font-size: 15px; }
+.rm-ts small { font-size: 10px; color: var(--ink-soft); }
+.rm-ts-emoji { font-size: 13px; }
+.rm-ts-rule { flex: 1 0 100%; text-align: center; font-size: 11px; color: var(--ink-soft); line-height: 1.25; }
+.rm-mini-team { font-size: 13px; line-height: 1; margin-right: 1px; }
+.rm-ch-card .ch-who .ch-team { margin-top: 3px; font-size: 12px; align-self: flex-start; }
+.ch-team[hidden] { display: none !important; }
+/* 스펠링 한 글자 오답 = 즉시 탈락: 오답 뒤 타일 잠금 */
+.sp-tiles.locked { pointer-events: none; opacity: .5; filter: grayscale(.4); }
+/* 긴 안내 토스트(방 종료 알림 등)는 줄바꿈되게 */
+.rm-toast { white-space: normal; max-width: min(92vw, 520px); text-align: center; line-height: 1.3; font-size: 16px; }
