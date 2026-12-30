@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
-<title>🖥️ 실시간 칠판 보드 · 채움 게임관 3호 Spelling Bee 5×5 서바이벌</title>
-<meta name="description" content="채움 게임관 3호 Spelling Bee 5×5 서바이벌 실시간 칠판 보드 — VOCA 6단계 덱, 5×5 생존자 O/X 칠판, 최후의 1인까지! 0원.">
+<meta name="theme-color" content="#1E2240">
+<title>실시간 칠판 보드 · 채움 스펠링비 챔피언십 Spelling Bee 5×5</title>
+<meta name="description" content="제1회 채움 스펠링비 챔피언십 실시간 칠판 보드 — 5×5 참가자 명단·4자리 코드 발급, 학생별 VOCA 단계·Set 범위, O/X 생존 칠판, 최후의 1인까지! 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bee.css?v=1">
-<link rel="stylesheet" href="board.css?v=1">
+<link rel="stylesheet" href="../bee.css?v=2">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body class="board-page">
 
+<div class="royal-stage" aria-hidden="true"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <svg class="hc-band hc-top" id="hcTop" aria-hidden="true"></svg>
 
@@ -21,18 +22,19 @@
   <div class="b-row1">
     <div class="b-left">
       <a class="pill-link" id="tLink" href="../teacher/" title="선생님 설정으로 나가기">← 뒤로가기</a>
-      <a class="pill-link" id="hallLink" href="../../hall/" title="게임관으로">🏠 게임관</a>
+      <a class="pill-link" id="hallLink" href="../../hall/" title="게임관으로">게임관</a>
     </div>
     <div class="b-brand">
+      <img class="b-crest" src="../img/royal_bee.svg?v=2" alt="">
       <span class="brand-script b-brand-script"><i>Spelling</i> <em>Bee</em></span>
-      <span class="b-brand-sub">5×5 서바이벌</span>
+      <span class="b-brand-sub">제1회 채움 스펠링비 챔피언십 · 5×5</span>
     </div>
     <div class="b-right">
       <span class="bgm-group">
         <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
         <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
       </span>
-      <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
+      <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">연결 중...</span>
     </div>
   </div>
   <div class="b-row2">
@@ -41,11 +43,11 @@
       <div class="b-stat b-stat-alive"><small>생존</small><b><span id="aliveNum">0</span><i>/</i><span id="totalNum">0</span></b></div>
       <div class="b-timer" id="timerBox"><b id="timerNum">20</b><small>초</small></div>
     </div>
-    <div class="b-phase" id="phaseTag">🙋 학생 입장을 기다려요</div>
+    <div class="b-phase" id="phaseTag">학생 입장을 기다려요</div>
     <div class="b-ctrl">
-      <button type="button" class="btn primary b-ctrl-btn" id="nextBtn" disabled>🚀 게임 시작!</button>
-      <button type="button" class="btn ghost b-ctrl-btn" id="pauseBtn" disabled>⏸️ 정지</button>
-      <button type="button" class="btn ghost b-ctrl-btn" id="newRoomBtn">🔄 새 방</button>
+      <button type="button" class="btn primary b-ctrl-btn" id="nextBtn" disabled>게임 시작</button>
+      <button type="button" class="btn ghost b-ctrl-btn" id="pauseBtn" disabled>정지</button>
+      <button type="button" class="btn ghost b-ctrl-btn" id="newRoomBtn">새 방</button>
     </div>
   </div>
 </header>
@@ -54,20 +56,21 @@
 
   <!-- ================================================================ LOBBY -->
   <section id="lobbyView" class="b-lobby">
-    <div class="b-panel b-qr-card">
-      <h2 class="b-panel-title">📱 학생 폰으로 QR을 찍어요!</h2>
+    <div class="b-panel b-qr-card frame-gold">
+      <h2 class="b-panel-title">학생 폰으로 QR을 찍어요!</h2>
       <div class="b-qr-frame"><canvas id="qrCanvas" aria-label="학생 참가 QR 코드"></canvas></div>
       <div class="b-room">방 코드 <b id="roomCode">----</b></div>
       <div class="url-row">
         <div class="url-pill" id="joinUrlText">…</div>
         <button type="button" class="btn ghost small" id="copyLinkBtn">복사</button>
       </div>
-      <p class="b-hint">최대 <b>25명 = 5×5</b> · 같은 이름으로 다시 들어오면 생존/탈락 그대로!</p>
+      <p class="b-hint">최대 <b>25명 = 5×5</b> · 학생은 칠판에서 <b>내 이름 아래 #4자리 코드</b>를 보고 폰에 입력해요!</p>
+      <img class="b-qr-bee" src="../img/royal_bee.svg?v=2" alt="">
     </div>
 
     <div class="b-lobby-right">
-      <div class="b-panel b-set-panel">
-        <h2 class="b-panel-title">⚙ 게임 설정 <small>(로비에서 바꿀 수 있어요)</small></h2>
+      <div class="b-panel b-set-panel frame-gold">
+        <h2 class="b-panel-title">게임 설정 <small>(전체 기본값 · 로비에서 바꿀 수 있어요)</small></h2>
         <div class="b-set-grid">
           <label><span>VOCA 단계</span><select id="selLevel" class="select-b" aria-label="VOCA 단계"></select></label>
           <label><span>시작 Set</span><select id="selFrom" class="select-b" aria-label="시작 Set"></select></label>
@@ -75,14 +78,26 @@
           <label><span>라운드 시간</span><select id="selTime" class="select-b" aria-label="라운드 시간"></select></label>
           <label><span>대전 방식</span><select id="selTeam" class="select-b" aria-label="대전 방식"></select></label>
         </div>
-        <p class="b-set-summary" id="setSummary"></p>
+        <div class="b-set-foot">
+          <p class="b-set-summary" id="setSummary"></p>
+          <div class="b-set-actions">
+            <span class="b-save-note" id="saveNote">이 브라우저에 자동 저장 · 새로고침해도 명단·코드·범위가 그대로!</span>
+            <button type="button" class="btn ghost small" id="resetAllBtn">초기화</button>
+          </div>
+        </div>
       </div>
-      <div class="b-panel b-roster-panel">
-        <h2 class="b-panel-title">🎟 참가 학생 <span class="b-count" id="rosterCount">0/25</span>
-          <span class="b-team-note" id="teamNote" hidden></span></h2>
-        <div class="b-roster" id="rosterList"></div>
-        <p class="b-empty" id="rosterEmpty">아직 아무도 없어요.<br>학생 폰으로 왼쪽 QR을 찍어 들어오세요!</p>
-        <p class="b-hint b-rule">🐝 규칙: 라운드마다 생존자 전원에게 <b>랜덤 단어 1개 + 같은 제한시간</b> · 정답 <b style="color:#14804A">O 생존</b> / 오답·시간 초과 <b style="color:#E5484D">X 탈락</b> → 최후의 1인 우승!</p>
+
+      <div class="b-panel b-roster-panel frame-royal">
+        <div class="b-roster-head">
+          <h2 class="b-panel-title">참가자 명단 · 코드 발급 <span class="b-count" id="rosterCount">0/25</span>
+            <span class="b-count-in" id="rosterInCount">입장 0명</span></h2>
+          <div class="b-bulk">
+            <input id="rosterBulkInput" class="b-bulk-input" type="text" placeholder="이름 여러 명 한 번에 추가 — 민수, 지우, 서연" autocomplete="off" aria-label="학생 이름 여러 명 추가">
+            <button type="button" class="btn ghost small" id="rosterAddBtn">+ 학생 추가</button>
+          </div>
+        </div>
+        <div class="b-grid b-roster-grid" id="lobbyGrid" aria-label="참가자 명단 5×5 칠판"></div>
+        <p class="b-hint b-rule">학생은 칠판 타일의 <b>이름 아래 #4자리 코드</b>를 폰에 입력해요 · 타일을 누르면 이름·코드·단계·Set 수정! · 정답 <b class="t-ok">O 생존</b> / 오답·시간 초과 <b class="t-x">X 탈락</b> → 최후의 1인!</p>
       </div>
     </div>
   </section>
@@ -90,7 +105,7 @@
   <!-- ================================================================ GAME -->
   <section id="gameView" class="b-game" hidden>
     <div class="b-teamstrip" id="teamStrip" hidden></div>
-    <div class="b-grid-wrap">
+    <div class="b-grid-wrap frame-royal">
       <div class="b-grid" id="grid" aria-label="5×5 생존 칠판"></div>
     </div>
     <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕로 빼기)"></div>
@@ -100,6 +115,69 @@
 <p class="foot b-foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
 <svg class="hc-band hc-bottom" id="hcBottom" aria-hidden="true"></svg>
 
+<!-- ======================================================= ROSTER EDIT MODAL -->
+<div class="modal" id="rosterEdit" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card re-card">
+    <p class="winb-kicker" id="reTitle">STUDENT · 학생 설정</p>
+    <h2 class="win-title" id="reHeading">학생 설정</h2>
+    <div class="re-row2">
+      <label class="re-field"><span>학생 이름</span>
+        <input id="reName" class="re-input" type="text" maxlength="10" autocomplete="off" placeholder="이름">
+      </label>
+      <label class="re-field re-field-code"><span>코드번호 (4자리)</span>
+        <input id="reCode" class="re-input re-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+      </label>
+    </div>
+    <div class="re-row3">
+      <label class="re-field re-field-level"><span>VOCA 단계</span>
+        <select id="reLevel" class="select-b" aria-label="학생 VOCA 단계"></select>
+      </label>
+      <label class="re-field"><span>시작 Set</span>
+        <select id="reFrom" class="select-b" aria-label="학생 시작 Set"></select>
+      </label>
+      <label class="re-field"><span>끝 Set</span>
+        <select id="reTo" class="select-b" aria-label="학생 끝 Set"></select>
+      </label>
+    </div>
+    <p class="re-note" id="reNote"></p>
+    <div class="re-actions">
+      <button type="button" class="btn ghost small" id="reResetBtn">↺ 범위를 기본값으로</button>
+      <button type="button" class="btn danger small" id="reDeleteBtn">✕ 학생 삭제</button>
+    </div>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="reCancelBtn">취소</button>
+      <button type="button" class="btn primary" id="reSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================= RESET MODAL -->
+<div class="modal" id="resetModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card">
+    <p class="winb-kicker">RESET · 초기화</p>
+    <h2 class="win-title">무엇을 초기화할까요?</h2>
+    <p class="win-sub">명단 · 코드 · 범위는 이 브라우저에 자동 저장돼요.<br>아래에서 골라 주세요.</p>
+    <div class="reset-opts">
+      <button type="button" class="btn ghost reset-opt" id="resetRangesBtn">
+        <b>전체 범위만 기본값으로 리셋</b><small>이름·코드는 그대로! 모든 학생의 단계·Set을 위 기본값에 맞춰요</small>
+      </button>
+      <button type="button" class="btn danger reset-opt" id="resetRosterBtn">
+        <b>명단 전체 삭제</b><small>이름·코드·범위를 모두 지워요</small>
+      </button>
+    </div>
+    <div class="reset-confirm" id="resetConfirm" hidden>
+      <p class="reset-confirm-msg" id="resetConfirmMsg">정말 명단 전체를 삭제할까요?</p>
+      <div class="win-actions">
+        <button type="button" class="btn ghost" id="resetConfirmNo">취소</button>
+        <button type="button" class="btn danger" id="resetConfirmYes">명단 전체 삭제</button>
+      </div>
+    </div>
+    <div class="win-actions" id="resetCancelRow">
+      <button type="button" class="btn ghost" id="resetCancelBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
 <!-- ======================================================= KICK CONFIRM -->
 <div class="modal" id="kickConfirm" role="dialog" aria-modal="true" hidden>
   <div class="modal-card">
@@ -108,34 +186,42 @@
     <p class="win-sub" id="kickSub"></p>
     <div class="win-actions">
       <button type="button" class="btn ghost" id="kickCancelBtn">취소</button>
-      <button type="button" class="btn danger" id="kickOkBtn">🚪 빼기</button>
+      <button type="button" class="btn danger" id="kickOkBtn">빼기</button>
     </div>
   </div>
 </div>
 
 <!-- ========================================================== WINNER MODAL -->
 <div class="modal" id="winnerModal" role="dialog" aria-modal="true" hidden>
-  <div class="modal-card winb-card">
-    <p class="winb-kicker" id="winKicker">🏆 SURVIVOR · 최후의 1인</p>
-    <div class="winb-trophy" id="winTrophy">🏆</div>
+  <div class="modal-card winb-card frame-royal">
+    <img class="winb-bee" src="../img/royal_bee.svg?v=2" alt="축하하는 왕관 꿀벌">
+    <div class="winb-ribbon">
+      <b id="winKicker">CHAMPION!</b>
+      <span>제1회 채움 스펠링비 챔피언!</span>
+    </div>
+    <div class="winb-trophy" id="winTrophy"><img src="../img/trophy.svg?v=2" alt="챔피언 트로피"></div>
+    <div class="winb-name-wrap">
+      <img class="winb-laurel l" src="../img/laurel_branch.svg?v=2" alt="">
+      <p class="winb-name" id="winName">민수</p>
+      <img class="winb-laurel r" src="../img/laurel_branch.svg?v=2" alt="">
+    </div>
     <h2 class="winb-title" id="winTitle">최후의 1인!</h2>
-    <p class="winb-name" id="winName">민수</p>
     <p class="winb-sub" id="winSub"></p>
     <div class="win-actions">
-      <button type="button" class="btn ghost" id="toLobbyBtn">🏠 로비로</button>
-      <button type="button" class="btn primary" id="againBtn">🔁 다시 하기</button>
+      <button type="button" class="btn ghost" id="toLobbyBtn">로비로</button>
+      <button type="button" class="btn primary" id="againBtn">다시 하기</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="../data.js?v=1"></script>
-<script src="../config.js?v=1"></script>
-<script src="../core.js?v=1"></script>
-<script src="../qr.js?v=1"></script>
-<script src="../sfx.js?v=1"></script>
-<script src="../realtime.js?v=1"></script>
-<script src="board.js?v=1"></script>
+<script src="../data.js?v=2"></script>
+<script src="../config.js?v=2"></script>
+<script src="../core.js?v=2"></script>
+<script src="../qr.js?v=2"></script>
+<script src="../sfx.js?v=2"></script>
+<script src="../realtime.js?v=2"></script>
+<script src="board.js?v=2"></script>
 </body>
 </html>

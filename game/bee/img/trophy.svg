@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="황금 챔피언 트로피">
+  <defs>
+    <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF5CE"/><stop offset=".4" stop-color="#F7CE62"/><stop offset=".78" stop-color="#D99B26"/><stop offset="1" stop-color="#B57E12"/>
+    </linearGradient>
+    <linearGradient id="tg2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D99B26"/><stop offset=".5" stop-color="#FFE9A8"/><stop offset="1" stop-color="#C98A18"/>
+    </linearGradient>
+    <radialGradient id="thalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFE08A" stop-opacity=".5"/><stop offset="1" stop-color="#FFD86B" stop-opacity="0"/>
+    </radialGradient>
+    <path id="tsp" d="M0 -12 C 1.8 -3.6, 3.6 -1.8, 12 0 C 3.6 1.8, 1.8 3.6, 0 12 C -1.8 3.6, -3.6 1.8, -12 0 C -3.6 -1.8, -1.8 -3.6, 0 -12 Z"/>
+  </defs>
+  <circle cx="100" cy="106" r="98" fill="url(#thalo)"/>
+  <!-- handles -->
+  <path d="M 52 46 C 16 44, 12 92, 58 100" fill="none" stroke="url(#tg2)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M 148 46 C 184 44, 188 92, 142 100" fill="none" stroke="url(#tg2)" stroke-width="10" stroke-linecap="round"/>
+  <!-- cup -->
+  <path d="M 46 30 L 154 30 L 150 78 C 146 114, 124 134, 100 134 C 76 134, 54 114, 50 78 Z" fill="url(#tg)" stroke="#5A3A06" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M 64 42 C 62 70, 70 98, 88 116" fill="none" stroke="#FFF6DC" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+  <!-- crown emblem on cup -->
+  <g transform="translate(100 82) scale(.72)">
+    <path d="M -30 12 L -36 -16 L -16 -2 L 0 -22 L 16 -2 L 36 -16 L 30 12 Z" fill="#FFF3C2" stroke="#5A3A06" stroke-width="4.5" stroke-linejoin="round"/>
+    <rect x="-28" y="8" width="56" height="11" rx="4.5" fill="#FFF3C2" stroke="#5A3A06" stroke-width="4.2"/>
+    <circle cx="0" cy="-8" r="5" fill="#7FE0FF"/>
+  </g>
+  <!-- sparkle -->
+  <use href="#tsp" transform="translate(152 24) scale(.8)" fill="#FFF3C2"/>
+  <use href="#tsp" transform="translate(40 22) scale(.55)" fill="#FFF3C2"/>
+  <!-- stem & base -->
+  <rect x="88" y="130" width="24" height="24" rx="6" fill="url(#tg2)" stroke="#5A3A06" stroke-width="4.5"/>
+  <path d="M 66 156 L 134 156 L 140 174 L 60 174 Z" fill="url(#tg)" stroke="#5A3A06" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="40" y="172" width="120" height="26" rx="10" fill="url(#tg)" stroke="#5A3A06" stroke-width="5"/>
+  <rect x="52" y="180" width="52" height="5" rx="2.5" fill="#FFF6DC" opacity=".6"/>
+  <circle cx="100" cy="185" r="6" fill="#7FE0FF" stroke="#5A3A06" stroke-width="2.6"/>
+</svg>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
-<title>⚙ 선생님 설정 · 채움 게임관 3호 Spelling Bee 5×5 서바이벌</title>
-<meta name="description" content="Spelling Bee 5×5 서바이벌 선생님 설정 — VOCA 단계(Basic·Middle·High)와 Set 범위, 라운드 시간(15·20·30초), 개인전·팀전(2~4팀)을 고르고 칠판 보드를 여세요!">
+<meta name="theme-color" content="#1E2240">
+<title>선생님 설정 · 채움 스펠링비 챔피언십 Spelling Bee 5×5</title>
+<meta name="description" content="채움 스펠링비 챔피언십 선생님 설정 — VOCA 단계(Basic·Middle·High)와 Set 범위, 라운드 시간(15·20·30초), 개인전·팀전(2~4팀)을 고르고 칠판 보드를 여세요!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bee.css?v=1">
+<link rel="stylesheet" href="../bee.css?v=2">
 <style>
   :root { --band-top: 44px; --band-bot: 30px; }
   body.t-page { padding-top: var(--band-top); padding-bottom: calc(var(--band-bot) + 20px); }
@@ -17,27 +17,30 @@
   .t-wrap { max-width: 1040px; margin: 0 auto; padding: 8px 14px 8px; position: relative; z-index: 1; }
   .t-head { text-align: center; }
   .t-head .top-links { margin-bottom: 6px; }
+  .t-kicker { display: block; font-family: var(--f-en); font-size: 11px; letter-spacing: .2em; color: var(--champagne); margin-bottom: -2px; }
   .t-logo { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 0 2px; }
-  .t-bee { width: clamp(96px, 22vw, 136px); height: auto; }
+  .t-bee { width: clamp(96px, 22vw, 144px); height: auto; filter: drop-shadow(0 8px 16px rgba(8, 6, 22, .45)); animation: beeFloat 2.8s ease-in-out infinite alternate; }
   .t-brand { font-size: 15px; }
   .t-brand i { font-size: 1.6em; }
   .t-brand em { font-size: 1.95em; }
-  .t-title {
-    margin: 0 0 2px; font-family: var(--f-ko); font-weight: 400;
-    font-size: clamp(26px, 6.6vw, 38px); color: var(--ink);
+  .t-ribbon {
+    display: inline-block; background: linear-gradient(180deg, #FFE78F 0%, #F4C95D 48%, #D99B26 100%);
+    color: #3A2606; font-size: 13px; padding: 4px 24px 5px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
   }
-  .t-sub { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-soft); }
+  .t-title { margin: 8px 0 2px; font-family: var(--f-ko); font-weight: 400; font-size: clamp(26px, 6.6vw, 38px); color: #FFF6DC; text-shadow: 0 2px 0 rgba(8, 6, 22, .5); }
+  .t-sub { margin: 0 0 10px; font-size: 14.5px; color: var(--on-dark-soft); }
   .t-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .t-grid > * { min-width: 0; }
-  .t-panel {
-    background: #FFFFFF; border: 3px solid var(--line); border-radius: 20px;
-    box-shadow: 0 5px 0 rgba(43,42,38,.13); padding: 12px 13px 14px;
+  .t-panel { padding: 13px 14px 15px; }
+  .t-panel h2 {
+    margin: 0 0 9px; font-family: var(--f-ko); font-weight: 400; font-size: 20px; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
   }
-  .t-panel h2 { margin: 0 0 8px; font-family: var(--f-ko); font-weight: 400; font-size: 20px; display: flex; align-items: center; gap: 7px; }
   .t-panel h2 .n {
-    display: inline-flex; width: 27px; height: 27px; align-items: center; justify-content: center;
-    background: linear-gradient(180deg, #FFE255, #FFC61C); border: 2.5px solid var(--line); border-radius: 9px;
-    font-family: var(--f-en); font-size: 15px;
+    display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; flex: 0 0 auto;
+    background: linear-gradient(180deg, #FFE78F, #D99B26); border-radius: 9px; color: #3A2606;
+    font-family: var(--f-en); font-size: 15px; box-shadow: 0 2px 0 #8A5A0C;
   }
   .t-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; min-width: 0; }
   .t-field > span { font-size: 13px; color: var(--ink-soft); padding-left: 3px; }
@@ -46,48 +49,57 @@
   .t-range + .btn { margin-top: 8px; }
   .len-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
   .len-btn {
-    font-family: var(--f-ko); border: 3px solid var(--line); border-radius: 14px; background: #FFFDF4;
-    min-height: 64px; cursor: pointer; box-shadow: 0 4px 0 rgba(43,42,38,.16); padding: 4px 2px;
+    font-family: var(--f-ko); color: var(--ink); border: 2.5px solid transparent; border-radius: 14px;
+    background: linear-gradient(180deg, #FFFFFF, #FFF3D6) padding-box, linear-gradient(135deg, #F4C95D, #D99B26) border-box;
+    min-height: 64px; cursor: pointer; box-shadow: 0 4px 0 #8E6414; padding: 4px 2px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
   }
   .len-btn b { font-size: 22px; font-weight: 400; }
   .len-btn small { font-size: 12px; color: var(--ink-soft); }
-  .len-btn.on { background: linear-gradient(180deg, #FFE255, #FFC61C); box-shadow: 0 4px 0 var(--line); }
-  .len-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
+  .len-btn.on {
+    color: #3A2606;
+    background: linear-gradient(180deg, #FFE78F 0%, #F4C95D 48%, #D99B26 100%) padding-box, linear-gradient(135deg, #FFF3C4, #B97E17) border-box;
+    box-shadow: 0 4px 0 #8A5A0C, 0 0 18px rgba(244, 201, 93, .4);
+  }
+  .len-btn.on small { color: #6B4A08; }
+  .len-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #8A5A0C; }
   .word-count { font-size: 14px; color: var(--ink-soft); margin: 9px 0 0; }
   .word-count b { color: var(--ink); font-family: var(--f-en); font-size: 18px; }
   .prev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
   .prev-card {
-    display: flex; flex-direction: column; gap: 0; background: #FFFDF2; border: 2px solid var(--line);
-    border-radius: 12px; padding: 4px 8px; box-shadow: 0 2px 0 rgba(43,42,38,.12); min-width: 0; text-align: left;
+    display: flex; flex-direction: column; gap: 0; background: #FFF7E2; border: 2px solid #E2C266;
+    border-radius: 12px; padding: 4px 8px; box-shadow: 0 2px 0 rgba(90, 60, 10, .18); min-width: 0; text-align: left;
   }
-  .prev-card b { font-family: var(--f-en); font-size: 16px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prev-card b { font-family: var(--f-en); font-size: 16px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
   .prev-card small { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .prev-card .st { font-family: var(--f-en); font-size: 10.5px; color: var(--ink-faint); }
+  .prev-card .st { font-family: var(--f-en); font-size: 10.5px; color: #B08E44; }
   .hint { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
   .qr-box { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
   .t-summary {
-    width: 100%; font-size: 15px; background: var(--tint); border: 2px dashed #E5C84B; border-radius: 12px;
+    width: 100%; font-size: 15px; color: var(--ink); background: #FFF3CE; border: 2px dashed #D9B14A; border-radius: 12px;
     padding: 7px 9px; line-height: 1.4;
   }
   .qr-frame {
-    background: #FFFFFF; border: 3px solid var(--line); border-radius: 18px; padding: 9px;
-    box-shadow: 0 4px 0 rgba(43,42,38,.14); line-height: 0;
+    background: #FFFFFF; border-radius: 16px; padding: 9px; line-height: 0;
+    border: 2.5px solid transparent;
+    background: #FFFFFF padding-box, linear-gradient(135deg, #FFF2C4, #F4C95D 40%, #D99B26) border-box;
+    box-shadow: 0 4px 0 rgba(8, 6, 22, .4), 0 0 22px rgba(244, 201, 93, .22);
   }
   .qr-frame canvas { width: 220px; height: 220px; image-rendering: pixelated; display: block; }
   .qr-who { font-family: var(--f-ko); font-size: 16px; color: var(--ink); margin: 0; line-height: 1.35; }
   .url-row { display: flex; gap: 6px; width: 100%; align-items: stretch; }
   .url-pill {
     flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
-    background: #FFFBE6; border: 2px solid var(--line); border-radius: 10px; padding: 7px 8px;
+    background: #FFF6DC; border: 2px solid #E2C266; border-radius: 10px; padding: 7px 8px;
     color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center;
   }
   .qr-actions { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
   .board-link { font-size: 19px; text-decoration: none; white-space: normal; }
   .t-toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90;
-    background: #2B2A26; color: #FFE678; font-size: 16px; padding: 9px 16px;
-    border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.25); max-width: 90vw;
+    color: #FFE9A8; font-size: 16px; padding: 9px 16px; border-radius: 12px;
+    background: linear-gradient(180deg, #3A316B, #241E49); border: 2px solid rgba(244, 201, 93, .7);
+    box-shadow: 0 4px 0 rgba(8, 6, 22, .5); max-width: 90vw;
   }
   .t-col-qr .foot { margin-top: 4px; }
   @media (min-width: 880px) {
@@ -97,26 +109,29 @@
 </style>
 </head>
 <body class="t-page">
+<div class="royal-stage" aria-hidden="true"></div>
 <svg class="hc-band hc-top" id="hcTop" aria-hidden="true"></svg>
 
 <div class="t-wrap">
   <header class="t-head">
     <div class="top-links">
       <a class="pill-link" id="backLink" href="../board/">← 칠판 보드</a>
-      <a class="pill-link" href="../../hall/">🏠 게임관</a>
+      <a class="pill-link" href="../../hall/">게임관</a>
     </div>
+    <span class="t-kicker">CHAEUM SPELLING BEE CHAMPIONSHIP</span>
     <div class="t-logo">
-      <img class="t-bee" src="../img/bee.svg" alt="꿀벌">
+      <img class="t-bee" src="../img/royal_bee.svg?v=2" alt="왕관을 쓴 꿀벌 챔피언">
       <span class="brand-script t-brand"><i>Spelling</i> <em>Bee</em></span>
     </div>
-    <h1 class="t-title">⚙ 선생님 설정</h1>
+    <span class="t-ribbon">제1회 채움 스펠링비 챔피언십</span>
+    <h1 class="t-title">선생님 설정</h1>
     <p class="t-sub">VOCA 단계 · Set 범위 · 라운드 시간 · 개인전/팀전을 고르고 칠판 보드를 여세요!</p>
   </header>
 
   <main class="t-grid">
     <div class="t-col-set">
-      <section class="t-panel">
-        <h2><span class="n">1</span> VOCA 단계 · Set 범위</h2>
+      <section class="t-panel frame-gold">
+        <h2><span class="n">1</span> VOCA 단계 · Set 범위 <small style="font-size:12.5px;color:var(--ink-soft)">(전체 기본값)</small></h2>
         <label class="t-field"><span>VOCA 단계</span>
           <select id="tLevel" class="select-b t-select" aria-label="VOCA 단계 선택"></select>
         </label>
@@ -134,23 +149,23 @@
         <p class="hint" id="rangeNote"></p>
       </section>
 
-      <section class="t-panel" style="margin-top:12px">
+      <section class="t-panel frame-gold" style="margin-top:12px">
         <h2><span class="n">2</span> 한 라운드 시간</h2>
         <div class="len-seg" id="timeSeg" role="group" aria-label="라운드 시간 선택"></div>
-        <p class="hint">생존자 <b>전원에게 같은 제한시간</b>이 흐르고, 각자 <b>서로 다른 랜덤 단어</b>를 받아요. 0초가 되면 자동 제출!</p>
+        <p class="hint">생존자 <b>전원에게 같은 제한시간</b>이 흐르고, 각자 <b>내 범위에서 뽑은 서로 다른 랜덤 단어</b>를 받아요. 0초가 되면 자동 제출!</p>
       </section>
 
-      <section class="t-panel" style="margin-top:12px">
-        <h2><span class="n">3</span> 대전 방식</h2>
+      <section class="t-panel frame-gold" style="margin-top:12px">
+        <h2><span class="n">3</span> 대전 방식 · 학생별 범위</h2>
         <label class="t-field"><span>대전 방식 (팀전은 입장 순서대로 자동 배정!)</span>
           <select id="tTeam" class="select-b t-select" aria-label="대전 방식 선택"></select>
         </label>
-        <p class="hint" id="teamHint">👤 개인전 = 최후의 1인! · ⚔️ 팀전(2~4팀) = 빨강·파랑·초록·노랑으로 나누고, 칠판에 <b>팀별 생존 수</b>가 함께 보여요!</p>
+        <p class="hint" id="teamHint">개인전 = 최후의 1인! · 팀전(2~4팀) = 빨강·파랑·초록·노랑으로 나누고, 칠판에 <b>팀별 생존 수</b>가 함께 보여요! · 칠판 로비에서 <b>학생마다 VOCA 단계·Set을 따로</b> 지정할 수 있어요.</p>
       </section>
     </div>
 
     <div class="t-col-qr">
-      <section class="t-panel qr-box">
+      <section class="t-panel qr-box frame-gold">
         <h2><span class="n">4</span> 칠판 보드 시작</h2>
         <div class="t-summary" id="tSummary"></div>
         <div class="qr-frame"><canvas id="qrCanvas" aria-label="칠판 보드 링크 QR 코드"></canvas></div>
@@ -160,10 +175,10 @@
           <button type="button" class="btn ghost small" id="copyBtn">복사</button>
         </div>
         <div class="qr-actions">
-          <a class="btn primary big board-link" id="openBoard" href="../board/">🖥️ 칠판 보드 열기 (QR·방 코드 생성)</a>
-          <a class="btn ghost" id="openStudent" href="../" style="text-decoration:none">📱 학생 화면 열기</a>
+          <a class="btn primary big board-link" id="openBoard" href="../board/">칠판 보드 열기 (QR·방 코드·명단)</a>
+          <a class="btn ghost" id="openStudent" href="../" style="text-decoration:none">학생 화면 열기</a>
         </div>
-        <p class="hint" style="text-align:center">🖥️ 보드를 열면 학생용 <b>QR · 방 코드</b>가 크게 나와요!<br>학생이 QR을 찍고 이름을 넣으면 5×5 칠판에 입장!</p>
+        <p class="hint" style="text-align:center">보드를 열면 학생용 <b>QR · 방 코드</b>가 크게 나와요!<br>칠판 5×5 명단에 학생 이름을 넣으면 <b>4자리 코드</b>가 발급되고, 학생은 그 코드로 입장해요!</p>
       </section>
     </div>
   </main>
@@ -174,10 +189,10 @@
 <div class="t-toast" id="tToast" hidden role="status"></div>
 <svg class="hc-band hc-bottom" id="hcBottom" aria-hidden="true"></svg>
 
-<script src="../data.js?v=1"></script>
-<script src="../config.js?v=1"></script>
-<script src="../core.js?v=1"></script>
-<script src="../qr.js?v=1"></script>
-<script src="teacher.js?v=1"></script>
+<script src="../data.js?v=2"></script>
+<script src="../config.js?v=2"></script>
+<script src="../core.js?v=2"></script>
+<script src="../qr.js?v=2"></script>
+<script src="teacher.js?v=2"></script>
 </body>
 </html>

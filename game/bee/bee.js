@@ -1,10 +1,11 @@
 /* ==========================================================================
-   채움 게임관 3호 · Spelling Bee 서바이벌 5×5 — 학생 폰 클라이언트
+   채움 스펠링비 챔피언십 · Spelling Bee 서바이벌 5×5 — 학생 폰 클라이언트
    /game/bee/?room=XXXX&level=..&from=..&to=..&time=..&team=..
-   · QR(방 코드) + 이름으로 입장 → 대기실 → 라운드마다 랜덤 단어 1개
-   · 🔊 발음 듣기(TTS) + 한국어 뜻 힌트 + 알파벳 키보드 → 제출(1회) / 시간 0초 자동 제출
-   · 정답 = O 생존 / 오답·시간 초과 = X 탈락 → 최후의 1인까지!
-   · 같은 이름 재입장 → 생존/탈락 상태 그대로 이어받기 · bye · kicked · room_closed
+   · 칠판 5×5에 보이는 내 4자리 코드번호로 입장 (또는 코드가 없으면 이름으로 입장)
+   · 코드 확인(lookup) → 이름·내 단어 범위 자동 표시 → [입장!] → hello
+   · 라운드마다 내 범위에서 랜덤 단어 1개 → 🔊 발음 듣기(TTS) + 한국어 뜻 + 알파벳 키보드
+   · 정답 = O 생존(연속 정답 스트릭) / 오답·시간 초과 = X 탈락 → 최후의 1인까지!
+   · 같은 코드 재입장 → 생존/탈락 상태 그대로 이어받기 · bye · kicked · room_closed
    ========================================================================== */
 (function () {
   'use strict';
@@ -17,6 +18,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   var params = new URLSearchParams(location.search);
+  var HAS_ROOM_PARAM = !!params.get('room');
 
   var R = {
     room: RT.cleanRoom(params.get('room')) || '',
@@ -27,18 +29,21 @@
     word: null,                 // { round, w, m }
     localRound: 0, deadline: 0, frozenMs: null, paused: false,
     answer: '', submitted: false, submittedAuto: false,
-    resultData: null,           // { round, correct, timeout, word, meaning, answer, alive }
+    resultData: null,           // { round, correct, timeout, word, meaning, answer, alive, streak }
     spokenRound: 0, lastTickSec: -1,
-    leaveOpen: false
+    leaveOpen: false,
+    /* 개인 코드번호 입장 */
+    code: '', lookup: null, lookupCode: '', lookupBusy: false,
+    lookupTimeout: null, lookupTimer: null, helloCode: '', guestOpen: false
   };
   var VIEWS = { join: 'vJoin', lobby: 'vLobby', play: 'vPlay', result: 'vResult', wait: 'vWait', win: 'vWin' };
 
-  /* ---------------------------------------------------------------- 허니컴 */
+  /* ---------------------------------------------------------------- 허니컴 (황금 셔머) */
   function band(svg, Rr, mode) {
     if (!svg || !CORE.honeycomb) return;
     var h = svg.clientHeight || 60;
     var w = Math.ceil(((svg.clientWidth || window.innerWidth) + 30) * (5 * Rr) / h);
-    CORE.honeycomb(svg, { R: Rr, width: w, mode: mode, gap: Rr * 0.16 });
+    CORE.honeycomb(svg, { R: Rr, width: w, mode: mode, gap: Rr * 0.16, color: '#F4C95D', alpha: 0.30 });
   }
   var bandTimer = null;
   function drawBands() {
@@ -112,8 +117,21 @@
     var st = R.state;
     if (!st || !st.config) return '선생님 설정을 받는 중...';
     var c = st.config;
-    var t = c.teamCount ? ('⚔️ 팀전 ' + c.teamCount + '팀') : '👤 개인전';
-    return '🎟 ' + c.levelName + ' (' + c.levelKo + ') · Set ' + c.from + '~' + c.to + ' · ' + c.wordCount + '단어 · ' + c.time + '초 · ' + t;
+    var t = c.teamCount ? ('팀전 ' + c.teamCount + '팀') : '개인전';
+    return c.levelName + ' (' + c.levelKo + ') · Set ' + c.from + '~' + c.to + ' · ' + c.wordCount + '단어 · ' + c.time + '초 · ' + t;
+  }
+  function levelNameOf(id) { var lv = CORE.levelById(id); return lv ? lv.name : (id || ''); }
+  function levelKoOf(id) { var lv = CORE.levelById(id); return lv ? lv.ko : ''; }
+  function deckLongOf(p) {
+    if (!p) return '';
+    var nm = p.levelName || levelNameOf(p.levelId);
+    var ko = p.levelKo || levelKoOf(p.levelId);
+    return 'VOCA ' + nm + (ko ? ' (' + ko + ')' : '') + ' · Set ' + p.from + '~' + p.to;
+  }
+  function deckShortOf(p) {
+    if (!p) return '';
+    var nm = p.levelName || levelNameOf(p.levelId);
+    return nm + ' · Set ' + p.from + '~' + p.to;
   }
 
   /* ---------------------------------------------------------------- realtime */
@@ -124,16 +142,27 @@
       role: 'client',
       room: room,
       onMessage: function (msg) { if (conn === R.rt) onRtMessage(msg); },
-      onStatus: function () { if (conn === R.rt) updateConnUI(); },
+      onStatus: function () {
+        if (conn !== R.rt) return;
+        updateConnUI();
+        var stt = conn.getStatus().state;
+        if (stt === 'ready' && !R.joined && R.code.length === 4 && !R.lookupBusy && (!R.lookup || R.lookup.code !== R.code)) scheduleLookup();
+      },
       onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
       onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
     });
     R.rt = conn;
     R.connectedRoom = room;
+    if (R.playerId) conn.setPlayerId(R.playerId);
+  }
+  function ensurePid() {
+    if (!R.playerId) R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    if (R.rt) R.rt.setPlayerId(R.playerId);
+    return R.playerId;
   }
   function sendHello() {
     if (!R.rt || !R.playerId || !R.name) return;
-    try { R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name }); } catch (e) { }
+    try { R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, code: R.helloCode || '' }); } catch (e) { }
   }
   function onRtMessage(msg) {
     switch (msg.type) {
@@ -146,8 +175,38 @@
         clearTimeout(R.joinTimer);
         if (msg.state) R.state = msg.state;
         try { SFX.blip(); } catch (e) { }
-        toast(msg.rejoined ? '🔄 다시 입장! 이어서 플레이해요!' : '🎉 방에 입장했어요!', 1800);
+        toast(msg.rejoined ? '다시 입장! 이어서 플레이해요!' : '방에 입장했어요!', 1800);
         afterState();
+        break;
+      case 'lookup_ok':
+        if (msg.playerId !== R.playerId) break;
+        if (String(msg.code || '') !== R.lookupCode) break;
+        R.lookupBusy = false; clearTimeout(R.lookupTimeout);
+        R.lookup = msg.entry || null;
+        R.lookupErr = '';
+        joinError('');
+        if (R.lookup) {
+          R.name = R.lookup.name;
+          try { localStorage.setItem('chaeum_bee_code', R.lookup.code); } catch (e) { }
+        }
+        try { SFX.blip(); } catch (e) { }
+        render();
+        break;
+      case 'lookup_err':
+        if (msg.playerId !== R.playerId) break;
+        if (String(msg.code || '') !== R.lookupCode) break;
+        R.lookupBusy = false; clearTimeout(R.lookupTimeout);
+        R.lookup = null;
+        joinError(msg.message || '등록되지 않은 코드예요. 칠판의 내 코드번호를 다시 확인해 주세요!');
+        try { SFX.pop(); } catch (e) { }
+        render();
+        break;
+      case 'code_err':
+        R.joined = false; R.joining = false;
+        clearTimeout(R.joinTimer);
+        R.state = null; R.lookup = null; R.lookupBusy = false;
+        joinError(msg.message || '등록되지 않은 코드예요. 칠판의 내 코드번호를 다시 확인해 주세요!');
+        render();
         break;
       case 'word':
         onWord(msg);
@@ -156,8 +215,8 @@
         onResult(msg);
         break;
       case 'replaced':
-        R.joined = false; R.joining = false; R.state = null;
-        joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
+        R.joined = false; R.joining = false; R.state = null; R.lookup = null;
+        joinError('다른 기기에서 같은 코드로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
         render();
         break;
       case 'full':
@@ -169,6 +228,7 @@
       case 'kicked':
         R.joined = false; R.joining = false; R.state = null;
         R.playerId = null; R.word = null; R.resultData = null; R.submitted = false;
+        R.lookup = null; R.lookupBusy = false;
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
         render();
         break;
@@ -177,18 +237,18 @@
         R.joined = false; R.joining = false; R.state = null; R.view = '';
         R.playerId = null; R.word = null; R.resultData = null; R.submitted = false;
         R.localRound = 0; R.deadline = 0; R.frozenMs = null; R.paused = false; R.answer = '';
+        R.lookup = null; R.lookupBusy = false;
         try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
         R.connectedRoom = '';
         joinError(msg.reason === 'newroom'
-          ? '🆕 새 방이 열렸어요! 칠판의 새 QR을 다시 찍어 주세요.'
-          : '🚪 선생님이 방을 종료했어요!');
+          ? '새 방이 열렸어요! 칠판의 새 QR을 다시 찍어 주세요.'
+          : '선생님이 방을 종료했어요!');
         render();
         toast(msg.reason === 'newroom'
           ? '선생님이 새 방을 열었어요! 새 QR을 찍어 주세요.'
           : '선생님이 방을 종료했어요!', 3000);
         break;
       case 'pause':
-        // (state 의 paused 로도 동기화되지만 별도 메시지도 처리)
         if (R.state) { R.state.paused = !!msg.paused; }
         applyPause(!!msg.paused);
         break;
@@ -215,7 +275,6 @@
     R.state = st || null;
     if (st && st.phase === 'round') {
       applyPause(!!st.paused);
-      // 라운드가 새로 시작됐는데 내 단어가 아직 없으면 한 번만 다시 달라고 요청 (메시지 유실 대비)
       var me = myPlayer();
       if (me && me.alive && me.hasWord && !me.answered && (!R.word || R.word.round !== st.round) && R.syncRound !== st.round) {
         R.syncRound = st.round;
@@ -249,13 +308,13 @@
     R.resultData = {
       round: +msg.round || 0, correct: !!msg.correct, timeout: !!msg.timeout,
       word: String(msg.word || ''), meaning: String(msg.meaning || ''),
-      answer: String(msg.answer || ''), alive: !!msg.alive
+      answer: String(msg.answer || ''), alive: !!msg.alive, streak: +msg.streak || 0
     };
     try { if (msg.correct) SFX.correct(); else SFX.wrong(); } catch (e) { }
     render();
   }
 
-  /* ---------------------------------------------------------------- join */
+  /* ---------------------------------------------------------------- join (개인 코드번호 → 이름·범위 자동 표시) */
   function joinError(msg) { var el = $('#joinErr'); if (el) el.textContent = msg || ''; }
 
   function switchRoom(code) {
@@ -263,34 +322,68 @@
     if (R.joined) return;
     joinError('');
     R.state = null;
+    R.lookup = null; R.lookupBusy = false; R.lookupCode = '';
     if (code.length === 4) connect(code);
     updateJoinInfo();
   }
   function updateJoinInfo() {
     var info = $('#joinInfo');
     if (!info) return;
-    if (R.room.length !== 4) { info.textContent = '📱 칠판에 적힌 방 코드 4자리를 입력해 주세요!'; return; }
+    if (R.room.length !== 4) { info.textContent = '칠판에 적힌 우리 반 코드 4자리를 입력해 주세요!'; return; }
     var st = R.state;
-    if (st && st.config) info.textContent = cfgText();
-    else if (R.rt && R.rt.getStatus().state === 'ready') info.textContent = '🟢 방 ' + R.room + ' 연결됨! 이름을 입력하고 입장하세요!';
-    else info.textContent = '🟡 방 ' + R.room + ' · 선생님 칠판에 연결 중...';
+    if (R.rt && R.rt.getStatus().state === 'ready') {
+      info.textContent = '우리 반 ' + R.room + ' 연결됨! 칠판에서 내 코드번호 4자리를 확인해요!';
+    } else if (st && st.config) {
+      info.textContent = '우리 반 ' + R.room + ' · ' + cfgText();
+    } else {
+      info.textContent = '우리 반 ' + R.room + ' · 선생님 칠판에 연결 중...';
+    }
   }
 
-  function onEnter() {
+  function scheduleLookup() {
+    clearTimeout(R.lookupTimer);
+    if (R.joined || R.joining) return;
+    if (R.code.length !== 4 || R.room.length !== 4) return;
+    var code = R.code;
+    R.lookupTimer = setTimeout(function () { if (R.code === code && !R.joined && !R.joining) sendLookup(code); }, 320);
+  }
+  function sendLookup(code) {
+    if (!code || code.length !== 4) return;
+    if (R.room.length !== 4) { joinError('먼저 칠판 QR로 우리 반에 연결해 주세요!'); renderJoin(); return; }
+    if (!R.rt || R.connectedRoom !== R.room) connect(R.room);
+    ensurePid();
+    R.lookupCode = code; R.lookupBusy = true; R.lookup = null; joinError('');
+    try { R.rt.send({ type: 'lookup', playerId: R.playerId, code: code }); } catch (e) { }
+    renderJoin();
+    clearTimeout(R.lookupTimeout);
+    R.lookupTimeout = setTimeout(function () {
+      if (R.lookupBusy && R.lookupCode === code) {
+        R.lookupBusy = false;
+        joinError('확인 응답이 없어요. 칠판과 연결을 확인하고 다시 [확인]을 눌러 주세요.');
+        renderJoin();
+      }
+    }, 2600);
+  }
+  function doLookupNow() {
+    clearTimeout(R.lookupTimer);
     if (R.joining) return;
-    var room = RT.cleanRoom($('#roomInput').value);
-    if (room.length !== 4) { joinError('방 코드 4자리를 입력해 주세요! (칠판 QR을 찍으면 자동으로 채워져요)'); $('#roomInput').focus(); return; }
-    var name = ($('#nameInput').value || '').trim();
-    if (!name) { joinError('이름이나 별명을 입력해 주세요!'); $('#nameInput').focus(); return; }
-    joinError('');
-    try { localStorage.setItem('chaeum_bee_name', name); } catch (e) { }
-    if (R.room !== room || !R.rt || R.connectedRoom !== room) { R.room = room; connect(room); }
-    R.name = name.replace(/\s+/g, ' ').slice(0, 10);
-    R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
-    R.rt.setPlayerId(R.playerId);
-    R.joining = true; R.joined = false;
-    R.word = null; R.resultData = null; R.submitted = false; R.answer = '';
+    if (!R.code || R.code.length !== 4) { joinError('코드번호 4자리를 입력해 주세요!'); var ci = $('#codeInput'); if (ci) ci.focus(); return; }
+    sendLookup(R.code);
+  }
+
+  function resetPlayState() {
+    R.word = null; R.resultData = null; R.submitted = false; R.submittedAuto = false; R.answer = '';
     R.localRound = 0; R.deadline = 0; R.frozenMs = null; R.paused = false; R.spokenRound = 0;
+    R.lastTickSec = -1; R.syncRound = 0;
+  }
+  function enterWithHello(code) {
+    if (R.joining) return;
+    if (R.room.length !== 4) { joinError('먼저 칠판 QR로 우리 반에 연결해 주세요!'); render(); return; }
+    if (!R.rt || R.connectedRoom !== R.room) connect(R.room);
+    ensurePid();
+    R.helloCode = code || '';
+    R.joining = true; R.joined = false; R.state = null;
+    resetPlayState();
     warmTTS();
     sendHello();
     render();
@@ -298,10 +391,33 @@
     R.joinTimer = setTimeout(function () {
       if (R.joining && !R.joined) {
         R.joining = false;
-        joinError('선생님 화면(칠판)과 연결이 안 돼요. 방 코드와 칠판이 켜져 있는지 확인해 주세요!');
+        joinError('선생님 화면(칠판)과 연결이 안 돼요. 우리 반 코드와 칠판이 켜져 있는지 확인해 주세요!');
         render();
       }
     }, 6000);
+  }
+  function onEnterByCode() {
+    if (R.joining) return;
+    if (!R.code || R.code.length !== 4) { joinError('코드번호 4자리를 입력해 주세요!'); var ci = $('#codeInput'); if (ci) ci.focus(); return; }
+    if (R.lookupBusy) return;
+    var lk = R.lookup;
+    if (!lk || lk.code !== R.code) { doLookupNow(); return; }
+    joinError('');
+    R.name = lk.name;
+    enterWithHello(lk.code);
+  }
+  function onEnterGuest() {
+    if (R.joining) return;
+    var roomInput = $('#roomInput');
+    var room = RT.cleanRoom(roomInput ? roomInput.value : R.room);
+    if (room.length === 4 && room !== R.room) { R.room = room; connect(room); updateJoinInfo(); }
+    if (R.room.length !== 4) { joinError('우리 반 코드 4자리를 입력해 주세요! (칠판 QR을 찍으면 자동으로 채워져요)'); if (roomInput) roomInput.focus(); return; }
+    var name = ($('#nameInput').value || '').trim();
+    if (!name) { joinError('이름이나 별명을 입력해 주세요!'); $('#nameInput').focus(); return; }
+    joinError('');
+    try { localStorage.setItem('chaeum_bee_name', name); } catch (e) { }
+    R.name = name.replace(/\s+/g, ' ').slice(0, 10);
+    enterWithHello('');
   }
 
   /* ---------------------------------------------------------------- play input */
@@ -357,14 +473,14 @@
   /* ---------------------------------------------------------------- render */
   function updateRoomTags() {
     var tags = document.querySelectorAll('.rm-tag');
-    for (var i = 0; i < tags.length; i++) tags[i].textContent = '📱 방 코드 ' + (R.room || '----');
+    for (var i = 0; i < tags.length; i++) tags[i].textContent = '방 코드 ' + (R.room || '----');
   }
   function updateConnUI() {
     var st = R.rt ? R.rt.getStatus() : { state: 'connecting' };
-    var cls = 'connecting', txt = '🟡 연결 중...';
-    if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
-    else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
-    else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    var cls = 'connecting', txt = '연결 중...';
+    if (st.state === 'ready') { cls = 'ready'; txt = '연결됨'; }
+    else if (st.state === 'local') { cls = 'local'; txt = '같은 기기 연결'; }
+    else if (st.state === 'offline') { cls = 'offline'; txt = '연결 안 됨'; }
     var conns = document.querySelectorAll('.rm-conn');
     for (var i = 0; i < conns.length; i++) { conns[i].textContent = txt; conns[i].dataset.conn = cls; }
     if (R.view === 'join') updateJoinInfo();
@@ -372,15 +488,35 @@
 
   function renderJoin() {
     var pill = $('#joinRoomPill');
-    if (pill) pill.textContent = '📱 방 코드 ' + (R.room || '----');
+    if (pill) pill.textContent = '방 코드 ' + (R.room || '----');
     var inp = $('#roomInput');
     if (inp && document.activeElement !== inp && inp.value !== R.room) inp.value = R.room;
+    var ci = $('#codeInput');
+    if (ci && document.activeElement !== ci && ci.value !== R.code) ci.value = R.code;
     updateJoinInfo();
-    var btn = $('#enterBtn');
-    if (btn) {
-      btn.disabled = R.joining;
-      btn.textContent = R.joining ? '🟡 들어가는 중...' : '🐝 방 입장!';
+
+    var found = !!(R.lookup && R.lookup.code === R.code && R.code.length === 4 && !R.lookupBusy);
+    var foundEl = $('#codeFound');
+    if (foundEl) foundEl.hidden = !found;
+    var checkBtn = $('#codeCheckBtn');
+    if (checkBtn) {
+      checkBtn.hidden = found;
+      checkBtn.disabled = R.joining || R.lookupBusy || R.code.length !== 4;
+      checkBtn.textContent = R.lookupBusy ? '확인 중...' : '확인';
     }
+    if (found) {
+      var lk = R.lookup;
+      var hello = $('#codeHello'), deck = $('#codeDeck'), note = $('#codeNote'), eb = $('#enterBtn');
+      if (hello) hello.textContent = lk.name + '님 환영합니다!';
+      if (deck) deck.textContent = 'VOCA ' + lk.levelName + ' (' + lk.levelKo + ') · Set ' + lk.from + '~' + lk.to + ' · ' + lk.wordCount + '단어';
+      if (note) note.textContent = lk.joined
+        ? ((lk.alive === false ? '탈락 상태 그대로 이어서 플레이해요!' : '생존 상태 그대로 이어서 플레이해요!') + ' [입장!]을 눌러 주세요.')
+        : '칠판에 내 이름이 보이면 [입장!] 버튼을 눌러요!';
+      if (eb) { eb.disabled = R.joining; eb.textContent = R.joining ? '들어가는 중...' : '입장!'; }
+    }
+    var gb = $('#guestEnterBtn'); if (gb) gb.disabled = R.joining;
+    var gbox = $('#guestBox'); if (gbox) gbox.hidden = !R.guestOpen;
+    var gt = $('#guestToggle'); if (gt) gt.textContent = R.guestOpen ? '← 코드번호로 입장할래요' : '코드가 없어요 → 이름으로 입장';
   }
 
   function renderLobby() {
@@ -388,15 +524,15 @@
     $('#lobbyName').textContent = (me && me.name) || R.name;
     var n = st && st.players ? st.players : [];
     var aliveN = n.filter(function (p) { return p.alive; }).length;
-    $('#lobbySub').textContent = st ? ('방에 입장했어요! 🎉 (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중)') : '방에 입장했어요! 🎉';
+    $('#lobbySub').textContent = st ? ('방에 입장했어요! (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중 · 생존 ' + aliveN + '명)') : '방에 입장했어요!';
     var tb = $('#lobbyTeam');
     var td = teamOf(me);
     if (td) {
       tb.hidden = false;
       tb.style.background = td.bg;
-      tb.innerHTML = td.emoji + ' <b>' + esc(td.name) + '</b>' + (st && st.teamCount ? ' · 생존 ' + aliveN + '명' : '');
+      tb.innerHTML = '<i class="team-dot" style="background:' + td.color + '"></i><b>' + esc(td.name) + '</b>' + (st && st.teamCount ? ' · 생존 ' + aliveN + '명' : '');
     } else { tb.hidden = true; tb.innerHTML = ''; }
-    $('#lobbyConfig').textContent = cfgText();
+    $('#lobbyConfig').textContent = me ? ('내 단어 범위 · ' + deckLongOf(me)) : cfgText();
   }
 
   function renderPlay() {
@@ -405,8 +541,10 @@
     $('#playRound').textContent = 'ROUND ' + st.round;
     var pt = $('#playTeam');
     var td = teamOf(me);
-    if (td) { pt.hidden = false; pt.style.background = td.bg; pt.textContent = td.emoji + ' ' + td.name; }
+    if (td) { pt.hidden = false; pt.style.background = td.bg; pt.style.backgroundImage = 'none'; pt.innerHTML = '<i class="team-dot" style="background:' + td.color + '"></i>' + esc(td.name); }
     else { pt.hidden = true; }
+    var pd = $('#playDeck');
+    if (pd) { pd.textContent = deckShortOf(me); pd.hidden = !pd.textContent; }
     $('#meaning').textContent = R.word.m || '';
     renderSlots();
     var locked = R.submitted || R.paused;
@@ -416,10 +554,10 @@
     var sb = $('#submitBtn'), cb = $('#clearBtn');
     cb.disabled = locked || !R.answer.length;
     sb.disabled = R.submitted || R.paused || !R.answer.length;
-    sb.textContent = R.submitted ? '✓ 제출 완료!' : (R.paused ? '⏸️ 잠깐 멈춤' : '✔ 제출!');
+    sb.textContent = R.submitted ? '제출 완료!' : (R.paused ? '잠깐 멈춤' : '제출!');
     var note = $('#playNote');
     if (R.submitted) note.textContent = '제출 완료! 결과를 기다리는 중...';
-    else if (R.paused) note.textContent = '⏸️ 선생님이 잠깐 멈췄어요. 곧 이어서!';
+    else if (R.paused) note.textContent = '선생님이 잠깐 멈췄어요. 곧 이어서!';
     else note.textContent = '제출은 한 번만! 시간이 끝나면 자동으로 제출돼요.';
     var tts = $('#ttsBtn');
     if (tts && !tts.disabled) tts.setAttribute('aria-label', '발음 듣기: ' + (R.word.w || ''));
@@ -463,6 +601,7 @@
     var word = (d && d.word) ? d.word : ((R.word && R.word.round === st.round) ? R.word.w : '');
     var meaning = (d && d.meaning) ? d.meaning : ((R.word && R.word.round === st.round) ? R.word.m : '');
     var answer = d ? d.answer : (R.answer || '');
+    var streak = d ? (d.streak || 0) : (me.streak || 0);
     var stamp = $('#resultStamp'), title = $('#resultTitle');
     stamp.className = 'result-stamp ' + (correct ? 'ok' : 'x');
     stamp.textContent = correct ? 'O' : 'X';
@@ -473,38 +612,44 @@
     $('#resultMeaning').textContent = meaning || '';
     $('#resultMeaning').hidden = !meaning;
     var your = $('#resultYour');
-    if (correct) your.textContent = '✔ "' + word + '" 정확해요!';
+    if (correct) your.textContent = '✔ "' + word + '" 정확해요!' + (streak >= 2 ? ' · ' + streak + '연속 정답!' : '');
     else if (answer) your.textContent = '내 답: ' + answer + ' → 정답은 "' + word + '"';
     else your.textContent = '답을 적지 못했어요 → 정답은 "' + word + '"';
     $('#resultHint').textContent = correct
-      ? '✔ 다음 라운드를 기다려요! 🐝'
-      : '❌ 다음 라운드를 구경해요. 최후의 1인을 기다려요!';
+      ? '다음 라운드를 기다려요!'
+      : '다음 라운드를 구경해요. 최후의 1인을 기다려요!';
   }
 
   function renderWait() {
     var st = R.state, me = myPlayer();
     var alive = me ? !!me.alive : false;
     $('#waitName').textContent = (me && me.name) || R.name;
-    $('#waitEmoji').textContent = alive ? '🐝' : '😵';
-    $('#waitState').textContent = alive ? '생존!' : '탈락...';
+    var wm = $('#waitEmoji');
+    if (wm) wm.innerHTML = '<img class="' + (alive ? '' : 'out') + '" src="img/royal_bee.svg?v=2" alt="' + (alive ? '생존' : '탈락') + '">';
+    if (wm) wm.className = 'p-avatar' + (alive ? '' : ' out');
+    var ws = $('#waitState');
+    ws.textContent = alive ? '생존!' : '탈락...';
+    ws.style.color = alive ? 'var(--green)' : 'var(--ink-faint)';
     var tb = $('#waitTeam');
     var td = teamOf(me);
-    if (td) { tb.hidden = false; tb.style.background = td.bg; tb.innerHTML = td.emoji + ' <b>' + esc(td.name) + '</b>'; }
+    if (td) { tb.hidden = false; tb.style.background = td.bg; tb.innerHTML = '<i class="team-dot" style="background:' + td.color + '"></i><b>' + esc(td.name) + '</b>'; }
     else { tb.hidden = true; tb.innerHTML = ''; }
+    var wd = $('#waitDeck');
+    if (wd) { wd.textContent = me ? ('내 단어 범위 · ' + deckShortOf(me)) : ''; wd.hidden = !me; }
     var title = $('#waitTitle'), sub = $('#waitSub');
     if (!st || !me) { title.textContent = '연결을 기다리는 중...'; sub.textContent = ''; return; }
     var aliveN = st.aliveCount || 0, total = st.totalCount || 0;
     if (st.phase === 'round') {
       if (alive) {
-        if (me.hasWord) { title.textContent = '🐝 단어가 곧 나와요!'; sub.textContent = 'ROUND ' + st.round + ' · 생존자 ' + aliveN + '명'; }
+        if (me.hasWord) { title.textContent = '단어가 곧 나와요!'; sub.textContent = 'ROUND ' + st.round + ' · 생존자 ' + aliveN + '명'; }
         else { title.textContent = '이번 라운드는 잠시 구경!'; sub.textContent = '다음 라운드부터 참여해요 · 생존자 ' + aliveN + '명'; }
       } else {
-        title.textContent = '❌ 탈락! 친구들을 구경해요';
+        title.textContent = '탈락! 친구들을 구경해요';
         sub.textContent = 'ROUND ' + st.round + ' 진행 중 · 생존자 ' + aliveN + '/' + total + '명';
       }
     } else if (st.phase === 'reveal') {
-      if (alive) { title.textContent = '⭕ 생존! 다음 라운드를 기다려요!'; sub.textContent = 'ROUND ' + st.round + ' 끝 · 생존자 ' + aliveN + '/' + total + '명'; }
-      else { title.textContent = '❌ 탈락! 다음 라운드를 구경해요'; sub.textContent = 'ROUND ' + st.round + ' 끝 · 생존자 ' + aliveN + '/' + total + '명'; }
+      if (alive) { title.textContent = '생존! 다음 라운드를 기다려요!'; sub.textContent = 'ROUND ' + st.round + ' 끝 · 생존자 ' + aliveN + '/' + total + '명'; }
+      else { title.textContent = '탈락! 다음 라운드를 구경해요'; sub.textContent = 'ROUND ' + st.round + ' 끝 · 생존자 ' + aliveN + '/' + total + '명'; }
     } else {
       title.textContent = alive ? '생존!' : '탈락...'; sub.textContent = '';
     }
@@ -518,21 +663,26 @@
     var iAm = wins.some(function (w) { return w.id === R.playerId; });
     var names = wins.map(function (w) { return w.name; }).join(', ');
     var title = $('#winTitle'), sub = $('#winSub');
-    if (iAm) { title.textContent = st.coWin ? '🏆 공동 우승!' : '🏆 최후의 1인!'; sub.textContent = '축하해요, ' + ((me && me.name) || R.name) + '님!'; }
-    else { title.textContent = st.coWin ? '🏆 공동 우승!' : '🏆 우승자 발표!'; sub.textContent = (names || '？') + (st.teamCount && wins.length && wins[0].team >= 0 ? ' (' + CORE.teamLabel(wins[0].team) + ')' : ''); }
+    if (iAm) {
+      title.textContent = st.coWin ? '공동 우승!' : '최후의 1인!';
+      sub.textContent = '축하해요, ' + ((me && me.name) || R.name) + '님! 제1회 채움 스펠링비 챔피언!';
+    } else {
+      title.textContent = st.coWin ? '공동 우승!' : '우승자 발표!';
+      sub.textContent = (names || '？') + (st.teamCount && wins.length && wins[0].team >= 0 ? ' (' + CORE.teamLabel(wins[0].team) + ')' : '');
+    }
     var ol = $('#winRank');
     ol.innerHTML = '';
     wins.forEach(function (w) {
       var li = document.createElement('li');
       var td = (w.team >= 0 && st.teamCount) ? CORE.teamDef(w.team) : null;
-      li.innerHTML = '<span class="rk-crown">👑</span>' +
+      li.innerHTML = '<img class="rk-crown" src="img/crown.svg?v=2" alt="왕관">' +
         (td ? '<span class="rk-dot" style="background:' + td.color + '"></span>' : '') +
         '<b>' + esc(w.name) + '</b><span style="color:var(--ink-soft);font-size:14px">정답 ' + (w.correctCount || 0) + '개</span>';
       ol.appendChild(li);
     });
     if (me && !iAm) {
       var li2 = document.createElement('li');
-      li2.style.background = '#F4F2EA';
+      li2.className = 'mine';
       li2.innerHTML = '내 결과 · <b>' + (me.alive ? '생존' : ('ROUND ' + (me.eliminatedRound || '?') + ' 탈락')) + '</b> · 정답 ' + (me.correctCount || 0) + '개';
       ol.appendChild(li2);
     }
@@ -586,9 +736,10 @@
     R.joined = false; R.joining = false; R.state = null; R.view = '';
     R.playerId = null; R.word = null; R.resultData = null; R.submitted = false; R.answer = '';
     R.localRound = 0; R.deadline = 0; R.frozenMs = null; R.paused = false; R.spokenRound = 0;
+    R.lookup = null; R.lookupBusy = false;
     joinError('');
     render();
-    toast('🚪 방에서 나왔어요. 같은 이름으로 다시 들어오면 이어서 할 수 있어요!', 2600);
+    toast('방에서 나왔어요. 같은 코드번호로 다시 들어오면 이어서 할 수 있어요!', 2600);
   }
 
   /* ---------------------------------------------------------------- timer loop */
@@ -619,20 +770,49 @@
     roomInput.addEventListener('input', function () {
       var v = RT.cleanRoom(this.value).slice(0, 4);
       if (this.value !== v) this.value = v;
-      if (v.length === 4 && v !== R.room) switchRoom(v);
-      else if (v.length < 4 && !R.joined) { updateJoinInfo(); }
+      if (v.length === 4 && v !== R.room) {
+        switchRoom(v);
+        if (R.code.length === 4) scheduleLookup();
+      } else if (v.length < 4 && !R.joined) { updateJoinInfo(); }
     });
     roomInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); var n = $('#nameInput'); if (n) n.focus(); }
+      if (e.key === 'Enter') { e.preventDefault(); var ci = $('#codeInput'); if (ci) ci.focus(); }
     });
   }
+  var codeInput = $('#codeInput');
+  if (codeInput) {
+    codeInput.addEventListener('input', function () {
+      var v = this.value.replace(/\D/g, '').slice(0, 4);
+      if (this.value !== v) this.value = v;
+      if (v !== R.code) {
+        R.code = v; R.lookup = null; R.lookupBusy = false; R.lookupCode = '';
+        clearTimeout(R.lookupTimer); clearTimeout(R.lookupTimeout);
+        joinError('');
+        renderJoin();
+        if (v.length === 4) scheduleLookup();
+      }
+    });
+    codeInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (R.lookup && R.lookup.code === R.code && !R.lookupBusy) onEnterByCode(); else doLookupNow();
+      }
+    });
+  }
+  var codeCheckBtn = $('#codeCheckBtn');
+  if (codeCheckBtn) codeCheckBtn.addEventListener('click', doLookupNow);
+  var enterBtn = $('#enterBtn');
+  if (enterBtn) enterBtn.addEventListener('click', onEnterByCode);
+  var guestToggle = $('#guestToggle');
+  if (guestToggle) guestToggle.addEventListener('click', function () { R.guestOpen = !R.guestOpen; renderJoin(); });
+  var guestEnterBtn = $('#guestEnterBtn');
+  if (guestEnterBtn) guestEnterBtn.addEventListener('click', onEnterGuest);
   var nameInput = $('#nameInput');
   if (nameInput) {
     nameInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); onEnter(); }
+      if (e.key === 'Enter') { e.preventDefault(); onEnterGuest(); }
     });
   }
-  $('#enterBtn').addEventListener('click', onEnter);
   $('#ttsBtn').addEventListener('click', function () {
     warmTTS();
     if (R.word) speak(R.word.w);
@@ -654,15 +834,20 @@
   function init() {
     drawBands();
     buildKeyboard();
+    var roomBox = $('#roomBox');
+    if (roomBox) roomBox.hidden = HAS_ROOM_PARAM;
     try {
       var savedName = localStorage.getItem('chaeum_bee_name') || '';
       if (savedName && nameInput) nameInput.value = savedName.slice(0, 10);
+      var savedCode = localStorage.getItem('chaeum_bee_code') || '';
+      if (/^\d{4}$/.test(savedCode)) { R.code = savedCode; if (codeInput) codeInput.value = savedCode; }
     } catch (e) { }
     if (R.room) {
       if (roomInput) roomInput.value = R.room;
       connect(R.room);
     }
     render();
+    if (R.room.length === 4 && R.code.length === 4) setTimeout(scheduleLookup, 500);
     R.tickTimer = setInterval(tick, 100);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

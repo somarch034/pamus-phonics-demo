@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 56" role="img" aria-label="황금 왕관">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF3C2"/><stop offset=".45" stop-color="#F7CE62"/><stop offset="1" stop-color="#D08F1B"/>
+    </linearGradient>
+  </defs>
+  <path d="M 10 46 L 4 12 L 22 26 L 36 4 L 50 26 L 68 12 L 62 46 Z" fill="url(#cg)" stroke="#5A3A06" stroke-width="3.6" stroke-linejoin="round"/>
+  <circle cx="4" cy="10" r="4.4" fill="#FFF0B8" stroke="#5A3A06" stroke-width="3"/>
+  <circle cx="36" cy="4" r="5.2" fill="#FFF0B8" stroke="#5A3A06" stroke-width="3"/>
+  <circle cx="68" cy="10" r="4.4" fill="#FFF0B8" stroke="#5A3A06" stroke-width="3"/>
+  <rect x="9" y="38" width="54" height="12" rx="5" fill="url(#cg)" stroke="#5A3A06" stroke-width="3.2"/>
+  <circle cx="25" cy="44" r="2.8" fill="#FF7FA8"/>
+  <circle cx="36" cy="44" r="3.4" fill="#7FE0FF"/>
+  <circle cx="47" cy="44" r="2.8" fill="#FF7FA8"/>
+</svg>

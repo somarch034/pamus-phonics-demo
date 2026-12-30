@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 424" role="img" aria-label="왕관을 쓰고 월계수관을 두른 귀여운 꿀벌 챔피언">
+  
+  <style>
+    .wing { transform-box: view-box; }
+    .wing-l { transform-origin: 168px 232px; animation: flapL 1.05s ease-in-out infinite alternate; }
+    .wing-r { transform-origin: 272px 232px; animation: flapR 1.05s ease-in-out infinite alternate; }
+    @keyframes flapL { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+    @keyframes flapR { from { transform: rotate(5deg); } to { transform: rotate(-7deg); } }
+    .crown-glint { transform-box: view-box; transform-origin: 220px 60px; animation: glint 2.8s ease-in-out infinite; }
+    @keyframes glint { 0%, 100% { opacity: .95; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+    .halo { animation: haloPulse 3.6s ease-in-out infinite alternate; }
+    @keyframes haloPulse { from { opacity: .7; } to { opacity: 1; } }
+  </style>
+
+  
+  <defs>
+    <linearGradient id="leafGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF2BE"/><stop offset=".45" stop-color="#F4C95D"/><stop offset="1" stop-color="#D99B26"/>
+    </linearGradient>
+    <linearGradient id="leafDeep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/><stop offset=".5" stop-color="#E2AE3A"/><stop offset="1" stop-color="#B97E17"/>
+    </linearGradient>
+    <radialGradient id="berryGold" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#FFF6DA"/><stop offset=".55" stop-color="#F4C95D"/><stop offset="1" stop-color="#C98A18"/>
+    </radialGradient>
+    <linearGradient id="honey" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFEB9C"/><stop offset=".55" stop-color="#FFCE45"/><stop offset="1" stop-color="#F5A81C"/>
+    </linearGradient>
+    <linearGradient id="honeyHead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF0B4"/><stop offset=".6" stop-color="#FFD251"/><stop offset="1" stop-color="#F7AC22"/>
+    </linearGradient>
+    <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF3C2"/><stop offset=".45" stop-color="#F7CE62"/><stop offset="1" stop-color="#D08F1B"/>
+    </linearGradient>
+    <linearGradient id="wingIce" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".86"/><stop offset="1" stop-color="#CFE6FF" stop-opacity=".38"/>
+    </linearGradient>
+    <radialGradient id="beeHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFE08A" stop-opacity=".38"/><stop offset=".6" stop-color="#FFD86B" stop-opacity=".1"/><stop offset="1" stop-color="#FFD86B" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="beeBodyClip"><ellipse cx="220" cy="262" rx="86" ry="72"/></clipPath>
+    <clipPath id="beeHeadClip"><circle cx="220" cy="172" r="64"/></clipPath>
+    <clipPath id="mouthClip"><path d="M 203 198 Q 220 224 237 198 Z"/></clipPath>
+    <path id="spark" d="M0 -11 C 1.6 -3.4, 3.4 -1.6, 11 0 C 3.4 1.6, 1.6 3.4, 0 11 C -1.6 3.4, -3.4 1.6, -11 0 C -3.4 -1.6, -1.6 -3.4, 0 -11 Z"/>
+  </defs>
+
+  <!-- warm halo -->
+  <circle class="halo" cx="220" cy="215" r="205" fill="url(#beeHalo)"/>
+
+  <!-- golden laurel wreath -->
+  <path d="M 316.0 85.1 A 156 156 0 0 1 230.9 363.6" fill="none" stroke="#C98F1F" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 209.1 363.6 A 156 156 0 0 1 124.0 85.1" fill="none" stroke="#C98F1F" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(319.1 81.1) rotate(244.0) scale(1.000)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(314.3 103.2) rotate(190.0) scale(0.860)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(342.4 103.4) rotate(255.5) scale(0.991)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(333.3 124.1) rotate(201.5) scale(0.852)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="315.5" cy="132.1" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(360.8 129.9) rotate(267.0) scale(0.976)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(347.8 148.4) rotate(213.0) scale(0.839)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(373.5 159.6) rotate(278.5) scale(0.957)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(357.1 175.1) rotate(224.5) scale(0.823)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="337.6" cy="175.4" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(380.1 191.2) rotate(290.0) scale(0.936)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(360.9 203.1) rotate(236.0) scale(0.805)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(380.3 223.4) rotate(301.5) scale(0.912)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(359.1 231.3) rotate(247.5) scale(0.784)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="341.0" cy="223.9" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(374.0 255.1) rotate(313.0) scale(0.886)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(351.6 258.5) rotate(259.0) scale(0.762)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(361.5 284.8) rotate(324.5) scale(0.859)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(338.9 283.8) rotate(270.5) scale(0.739)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="325.1" cy="269.9" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(343.3 311.5) rotate(336.0) scale(0.830)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(321.4 305.9) rotate(282.0) scale(0.714)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(320.2 334.0) rotate(347.5) scale(0.799)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(299.9 324.2) rotate(293.5) scale(0.688)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="292.6" cy="306.1" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(293.1 351.5) rotate(359.0) scale(0.768)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(275.1 337.8) rotate(305.0) scale(0.660)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(263.0 363.1) rotate(370.5) scale(0.734)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(248.1 346.2) rotate(316.5) scale(0.632)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="248.5" cy="326.6" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(231.2 368.6) rotate(382.0) scale(0.700)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(220.0 349.0) rotate(328.0) scale(0.602)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(120.9 81.1) rotate(-64.0) scale(1.000)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(125.7 103.2) rotate(-10.0) scale(0.860)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(97.6 103.4) rotate(-75.5) scale(0.991)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(106.7 124.1) rotate(-21.5) scale(0.852)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="124.5" cy="132.1" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(79.2 129.9) rotate(-87.0) scale(0.976)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(92.2 148.4) rotate(-33.0) scale(0.839)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(66.5 159.6) rotate(-98.5) scale(0.957)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(82.9 175.1) rotate(-44.5) scale(0.823)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="102.4" cy="175.4" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(59.9 191.2) rotate(-110.0) scale(0.936)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(79.1 203.1) rotate(-56.0) scale(0.805)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(59.7 223.4) rotate(-121.5) scale(0.912)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(80.9 231.3) rotate(-67.5) scale(0.784)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="99.0" cy="223.9" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(66.0 255.1) rotate(-133.0) scale(0.886)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(88.4 258.5) rotate(-79.0) scale(0.762)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(78.5 284.8) rotate(-144.5) scale(0.859)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(101.1 283.8) rotate(-90.5) scale(0.739)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="114.9" cy="269.9" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(96.7 311.5) rotate(-156.0) scale(0.830)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(118.6 305.9) rotate(-102.0) scale(0.714)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(119.8 334.0) rotate(-167.5) scale(0.799)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(140.1 324.2) rotate(-113.5) scale(0.688)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="147.4" cy="306.1" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(146.9 351.5) rotate(-179.0) scale(0.768)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(164.9 337.8) rotate(-125.0) scale(0.660)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <g transform="translate(177.0 363.1) rotate(-190.5) scale(0.734)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(191.9 346.2) rotate(-136.5) scale(0.632)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+  <circle cx="191.5" cy="326.6" r="5.2" fill="url(#berryGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".7"/>
+  <g transform="translate(208.8 368.6) rotate(-202.0) scale(0.700)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafGold)" stroke="#B57E12" stroke-width="1.6" stroke-opacity=".55"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFF3C4" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round"/></g>
+  <g transform="translate(220.0 349.0) rotate(-148.0) scale(0.602)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
+
+  <!-- ribbon bow at the bottom of the wreath -->
+  <g transform="translate(220 364)">
+    <path d="M-4 4 L -17 34 L -5 29 L 0 10 Z" fill="#D99B26" stroke="#8C5E12" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M4 4 L 17 34 L 5 29 L 0 10 Z" fill="#D99B26" stroke="#8C5E12" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M0 0 C -12 -20, -46 -22, -50 -4 C -53 13, -18 14, 0 2 Z" fill="url(#leafGold)" stroke="#8C5E12" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0 0 C 12 -20, 46 -22, 50 -4 C 53 13, 18 14, 0 2 Z" fill="url(#leafGold)" stroke="#8C5E12" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="0" cy="2" r="8.5" fill="#FFF0B8" stroke="#8C5E12" stroke-width="3"/>
+  </g>
+
+  <!-- translucent flapping wings -->
+  <g class="wing wing-l">
+    <ellipse cx="134" cy="206" rx="64" ry="38" transform="rotate(-32 134 206)" fill="url(#wingIce)" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="4"/>
+    <path d="M 118 214 C 126 196, 146 184, 170 178" fill="none" stroke="#BFD9F2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+    <path d="M 126 228 C 138 214, 152 204, 172 196" fill="none" stroke="#BFD9F2" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g class="wing wing-r">
+    <ellipse cx="306" cy="206" rx="64" ry="38" transform="rotate(32 306 206)" fill="url(#wingIce)" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="4"/>
+    <path d="M 322 214 C 314 196, 294 184, 270 178" fill="none" stroke="#BFD9F2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+    <path d="M 314 228 C 302 214, 288 204, 268 196" fill="none" stroke="#BFD9F2" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  </g>
+
+  <!-- cheering nub arms -->
+  <g stroke="#2A2340" stroke-width="5" stroke-linejoin="round">
+    <ellipse cx="131" cy="248" rx="22" ry="13" transform="rotate(-42 131 248)" fill="url(#honey)"/>
+    <ellipse cx="309" cy="248" rx="22" ry="13" transform="rotate(42 309 248)" fill="url(#honey)"/>
+  </g>
+
+  <!-- feet + stinger -->
+  <ellipse cx="180" cy="330" rx="18" ry="11" fill="#2A2340"/>
+  <ellipse cx="260" cy="330" rx="18" ry="11" fill="#2A2340"/>
+  <path d="M 206 328 L 220 356 L 234 328 Z" fill="#2A2340" stroke="#2A2340" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- chubby striped royal body -->
+  <ellipse cx="220" cy="262" rx="86" ry="72" fill="url(#honey)"/>
+  <g clip-path="url(#beeBodyClip)">
+    <path d="M 118 238 Q 220 268 322 238 L 322 264 Q 220 296 118 264 Z" fill="#2A2340"/>
+    <path d="M 122 292 Q 220 322 318 292 L 314 314 Q 220 346 126 314 Z" fill="#2A2340"/>
+    <ellipse cx="172" cy="212" rx="22" ry="10" fill="#FFFFFF" opacity=".45" transform="rotate(-22 172 212)"/>
+  </g>
+  <ellipse cx="220" cy="262" rx="86" ry="72" fill="none" stroke="#2A2340" stroke-width="5.5"/>
+
+  <!-- antennae -->
+  <g fill="none" stroke="#2A2340" stroke-width="5.5" stroke-linecap="round">
+    <path d="M 182 120 C 172 100, 160 86, 152 76"/>
+    <path d="M 258 120 C 268 100, 280 86, 288 76"/>
+  </g>
+  <circle cx="150" cy="73" r="10" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.5"/>
+  <circle cx="290" cy="73" r="10" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.5"/>
+
+  <!-- big round head -->
+  <circle cx="220" cy="172" r="64" fill="url(#honeyHead)"/>
+  <g clip-path="url(#beeHeadClip)">
+    <ellipse cx="190" cy="142" rx="20" ry="11" fill="#FFFFFF" opacity=".42" transform="rotate(-24 190 142)"/>
+  </g>
+  <circle cx="220" cy="172" r="64" fill="none" stroke="#2A2340" stroke-width="5.5"/>
+
+  <!-- crown (tiny, glittering) -->
+  <g transform="rotate(-3 220 86)">
+    <path d="M 178 100 L 170 54 L 196 76 L 220 36 L 244 76 L 270 54 L 262 100 Z" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.6" stroke-linejoin="round"/>
+    <circle cx="170" cy="52" r="7.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
+    <circle cx="220" cy="33" r="9.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
+    <circle cx="270" cy="52" r="7.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
+    <rect x="176" y="88" width="88" height="18" rx="8" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.4"/>
+    <circle cx="197" cy="97" r="4.6" fill="#FF7FA8"/>
+    <circle cx="220" cy="97" r="5.6" fill="#7FE0FF"/>
+    <circle cx="243" cy="97" r="4.6" fill="#FF7FA8"/>
+    <use href="#spark" transform="translate(152 44) scale(.85)" fill="#FFE9A8"/>
+    <use href="#spark" transform="translate(292 40) scale(.95)" fill="#FFE9A8"/>
+  </g>
+
+  <!-- eyes -->
+  <g>
+    <circle cx="194" cy="174" r="14.5" fill="#FFFFFF" stroke="#2A2340" stroke-width="3.6"/>
+    <circle cx="246" cy="174" r="14.5" fill="#FFFFFF" stroke="#2A2340" stroke-width="3.6"/>
+    <circle cx="196" cy="176" r="8.4" fill="#2A2340"/>
+    <circle cx="248" cy="176" r="8.4" fill="#2A2340"/>
+    <circle cx="199" cy="171.5" r="3" fill="#FFFFFF"/>
+    <circle cx="251" cy="171.5" r="3" fill="#FFFFFF"/>
+    <circle cx="193" cy="181" r="1.7" fill="#FFFFFF" opacity=".8"/>
+    <circle cx="245" cy="181" r="1.7" fill="#FFFFFF" opacity=".8"/>
+  </g>
+
+  <!-- blush cheeks -->
+  <ellipse cx="163" cy="193" rx="14" ry="9" fill="#FF9BB0" opacity=".8"/>
+  <ellipse cx="277" cy="193" rx="14" ry="9" fill="#FF9BB0" opacity=".8"/>
+
+  <!-- happy open smile -->
+  <path d="M 203 198 Q 220 224 237 198 Z" fill="#7A2A40" stroke="#2A2340" stroke-width="4.2" stroke-linejoin="round"/>
+  <g clip-path="url(#mouthClip)">
+    <ellipse cx="220" cy="218" rx="9" ry="5.5" fill="#FF8FA8"/>
+  </g>
+
+  <!-- little glints around -->
+  <g class="crown-glint" fill="#FFE9A8">
+    <use href="#spark" transform="translate(86 138) scale(.62)"/>
+    <use href="#spark" transform="translate(354 132) scale(.72)"/>
+    <use href="#spark" transform="translate(64 292) scale(.5)"/>
+    <use href="#spark" transform="translate(378 286) scale(.55)"/>
+  </g>
+</svg>

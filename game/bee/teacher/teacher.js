@@ -102,17 +102,17 @@
   }
   function renderQR() {
     var url = buildBoardUrl();
-    try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 248, quiet: 4, dark: '#2B2A26', light: '#FFFFFF' }); }
+    try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 248, quiet: 4, dark: '#241F45', light: '#FFFFFF' }); }
     catch (e) { console.error('QR error', e); }
     $('#urlText').textContent = url;
     $('#urlText').title = url;
     var lv = CORE.levelById(st.levelId);
-    $('#qrWho').innerHTML = '🖥️ ' + esc(lv.name) + ' · Set ' + st.from + '~' + st.to + ' · ' + st.time + '초 · ' +
+    $('#qrWho').innerHTML = '칠판 보드 · ' + esc(lv.name) + ' · Set ' + st.from + '~' + st.to + ' · ' + st.time + '초 · ' +
       (st.teamCount ? st.teamCount + '팀전' : '개인전') + '<br><small style="color:var(--ink-soft)">다른 기기에서 칠판 보드를 열 때 이 QR을 찍어요</small>';
     $('#openBoard').href = url;
     $('#openStudent').href = buildStudentUrl();
-    $('#tSummary').innerHTML = '🎟 <b>' + esc(lv.name) + '</b> (' + esc(lv.ko) + ') · Set <b>' + st.from + '~' + st.to + '</b><br>' +
-      pool().length + '단어 · <b>' + st.time + '초</b> · ' + (st.teamCount ? CORE.teamList(st.teamCount).map(function (t) { return t.emoji + t.name; }).join(' ') : '👤 개인전');
+    $('#tSummary').innerHTML = '<b>' + esc(lv.name) + '</b> (' + esc(lv.ko) + ') · Set <b>' + st.from + '~' + st.to + '</b><br>' +
+      pool().length + '단어 · <b>' + st.time + '초</b> · ' + (st.teamCount ? CORE.teamList(st.teamCount).map(function (t) { return t.name; }).join(' · ') : '개인전');
   }
   function refresh() {
     renderPreview();
@@ -121,7 +121,7 @@
   }
   function copyUrl() {
     var url = buildBoardUrl();
-    var done = function () { toast('🔗 칠판 보드 링크가 복사됐어요!'); };
+    var done = function () { toast('칠판 보드 링크가 복사됐어요!'); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url, done); });
     } else fallbackCopy(url, done);
@@ -137,7 +137,7 @@
     if (!svg || !CORE.honeycomb) return;
     var h = svg.clientHeight || 40;
     var w = Math.ceil(((svg.clientWidth || window.innerWidth) + 30) * (5 * Rr) / h);
-    CORE.honeycomb(svg, { R: Rr, width: w, mode: mode, gap: Rr * 0.16 });
+    CORE.honeycomb(svg, { R: Rr, width: w, mode: mode, gap: Rr * 0.16, color: '#F4C95D', alpha: 0.30 });
   }
   function drawBands() { band($('#hcTop'), 9.5, 'top'); band($('#hcBottom'), 7, 'bottom'); }
 

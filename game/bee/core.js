@@ -152,6 +152,7 @@
     var W = opt.width || 1200;
     var mode = opt.mode || 'top';
     var color = opt.color || '#F5E03C';
+    var alpha = opt.alpha == null ? 1 : +opt.alpha;
     var w = Math.sqrt(3) * R, vstep = 1.5 * R;
     var height = Math.round(R * 5);
     var ns = 'http://www.w3.org/2000/svg';
@@ -174,6 +175,7 @@
         var poly = document.createElementNS(ns, 'polygon');
         poly.setAttribute('points', pts);
         poly.setAttribute('fill', color);
+        poly.setAttribute('fill-opacity', (row === 2 ? alpha * 0.72 : alpha).toFixed(3));
         g.appendChild(poly);
       }
     }
