@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2D6A7">
+<title>⚙ 선생님 설정 · 채움 게임관 스피드 단어 만들기</title>
+<meta name="description" content="채움 게임관 스피드 단어 만들기 선생님 설정 — SD 1~6 · VOCA Basic 1·2 덱, 라운드 수(10·15·20), 한 단어 제한 시간(10·15·20초), 개인전·팀전을 고르고 QR로 학생들을 바로 초대하세요!">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="../speed.css?v=1">
+</head>
+<body class="t-page">
+
+<header class="t-head">
+  <div class="top-links">
+    <a class="pill-link" id="backLink" href="../">← 뒤로가기</a>
+    <a class="pill-link" href="../../hall/">🏠 게임관 허브</a>
+  </div>
+  <p class="kicker">CHAEUM GAME HALL · 스피드 단어 만들기</p>
+  <h1 class="t-title">⚙ 선생님 설정</h1>
+  <p class="t-sub">덱과 라운드 수, 제한 시간, 개인전·팀전을 고르면 학생 QR이 바로 만들어져요!</p>
+</header>
+
+<main class="t-grid">
+  <div class="t-col-set">
+    <section class="t-panel">
+      <h2><span class="n">1</span> 교재 · 덱 고르기</h2>
+      <label class="t-field"><span>교재</span>
+        <select id="tGroup" class="t-select" aria-label="교재 선택"></select>
+      </label>
+      <label class="t-field"><span>덱 (SD 유닛 · VOCA 세트)</span>
+        <select id="tDeck" class="t-select" aria-label="덱 선택"></select>
+      </label>
+      <p class="word-count" id="deckCount"></p>
+      <div class="prev-grid" id="prevGrid"></div>
+      <p class="hint">알파벳 카드로 만들 수 있는 영문 단어만 출제돼요(구·숙어·하이픈 제외).</p>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">2</span> 라운드 수 (단어 수)</h2>
+      <div class="len-seg" id="roundsSeg" role="group" aria-label="라운드 수 선택"></div>
+      <p class="hint">마지막 라운드까지 끝나면 개인 우승 / 팀 우승(TEAM WIN!)을 발표해요.</p>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">3</span> 한 단어 제한 시간</h2>
+      <div class="len-seg" id="timeSeg" role="group" aria-label="제한 시간 선택"></div>
+      <p class="hint">라운드가 시작되면 단어 발음이 들려요. 가장 먼저 정답을 제출한 학생이 +1점! 시간이 끝나면 정답을 보여주고 다음 단어로 넘어가요.</p>
+    </section>
+
+    <section class="t-panel" style="margin-top:12px">
+      <h2><span class="n">4</span> 개인전 · 팀전</h2>
+      <label class="t-field"><span>대전 방식 (팀전은 자동으로 팀을 고르게 나눠요!)</span>
+        <select id="tTeam" class="t-select" aria-label="대전 방식 선택"></select>
+      </label>
+      <p class="hint" id="teamHint">👤 개인전 = 학생마다 점수 · ⚔️ 팀전(2·3·4팀) = 빨강·파랑·초록·노랑팀으로 자동 배정, 팀 점수 합산으로 우승!</p>
+    </section>
+  </div>
+
+  <div class="t-col-qr">
+    <section class="t-panel qr-box">
+      <h2><span class="n">5</span> 학생 QR · 링크</h2>
+      <div class="qr-frame"><canvas id="qrCanvas" aria-label="게임 링크 QR 코드"></canvas></div>
+      <p class="qr-who" id="qrWho">SD 1 U1 · 10문제 · 15초<small id="qrWords">개인전</small></p>
+      <div class="url-row">
+        <div class="url-pill" id="urlText">…</div>
+        <button type="button" class="btn ghost small" id="copyBtn">복사</button>
+      </div>
+      <div class="qr-actions">
+        <a class="btn board-link" id="boardLink" href="../board/">🖥️ 실시간 칠판 보드 열기</a>
+        <button type="button" class="btn primary" id="startBtn">🎧 바로 게임 시작!</button>
+        <a class="btn ghost" href="../" id="openLink" style="text-decoration:none">학생 화면 열기</a>
+      </div>
+      <p class="hint" style="text-align:center">🖥️ 칠판 보드: 학생 폰이 <b>실시간 알파벳 카드 컨트롤러</b> (0원)</p>
+      <p class="hint" style="text-align:center">학생이 QR을 찍으면 이 덱·라운드 수·제한 시간·대전 방식이 그대로 열려요!</p>
+    </section>
+  </div>
+</main>
+
+<p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+<div class="t-toast" id="tToast" hidden role="status"></div>
+
+<script src="../data.js?v=1"></script>
+<script src="../config.js?v=1"></script>
+<script src="../core.js?v=1"></script>
+<script src="../qr.js?v=1"></script>
+<script src="teacher.js?v=1"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF8E6">
 <title>🏠 채움 게임관 · 게임 허브</title>
-<meta name="description" content="채움 게임관 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · Spelling Bee 5×5 서바이벌. 우리 학원 단어로 노는 0원 수업 게임 3종!">
+<meta name="description" content="채움 게임관 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · Spelling Bee 5×5 서바이벌 · 스피드 단어 만들기. 우리 학원 단어로 노는 0원 수업 게임 4종!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -44,7 +44,7 @@
   }
   .hall-sub { margin: 0; font-size: 15.5px; color: var(--ink-soft); }
   .hall-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
-  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
 
   .hall-card {
     background: var(--cream); border: 4px solid var(--brick); border-radius: 30px;
@@ -74,6 +74,7 @@
   .hall-card .go:focus-visible { outline: 3px solid #3E6BFF; outline-offset: 3px; }
   .hall-card.g1 .go { background: linear-gradient(180deg, #A8DB79, #8CC85C); }
   .hall-card.g3 .go { background: linear-gradient(180deg, #FFE255, #FFC61C); }
+  .hall-card.g4 .go { background: linear-gradient(180deg, #B7E9DF, #7FD8C6); }
 
   .hall-foot { text-align: center; font-size: 12px; color: var(--ink-faint); letter-spacing: .02em; margin: 22px 0 4px; }
 </style>
@@ -82,7 +83,7 @@
 <main class="hall-page">
   <header class="hall-head">
     <h1 class="hall-title">🏠 채움 게임관</h1>
-    <p class="hall-sub">우리 학원 단어로 노는 0원 수업 게임 3종</p>
+    <p class="hall-sub">우리 학원 단어로 노는 0원 수업 게임 4종</p>
   </header>
 
   <div class="hall-grid">
@@ -105,6 +106,13 @@
       <div class="art" aria-hidden="true">🐝</div>
       <h2>Spelling Bee 서바이벌 5×5</h2>
       <a class="go" href="../bee/">학생 게임 시작</a>
+    </section>
+
+    <!-- 4호 -->
+    <section class="hall-card g4">
+      <div class="art" aria-hidden="true">🔤</div>
+      <h2>스피드 단어 만들기</h2>
+      <a class="go" href="../speed/">학생 게임 시작</a>
     </section>
   </div>
 

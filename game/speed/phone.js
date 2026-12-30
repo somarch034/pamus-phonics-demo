@@ -1,0 +1,815 @@
+/* ==========================================================================
+   채움 게임관 · 스피드 단어 만들기 — 학생 폰 (솔로 연습 + 실시간 컨트롤러 ?room=XXXX)
+   --------------------------------------------------------------------------
+   ① 솔로 모드 (room 파라미터 없음): 교재/덱 고르고 혼자 10문제 연습
+   ② 방 모드 (?room=XXXX): /game/speed/board/ 칠판과 realtime.js 로 연결
+      · 입장(이름) → 로비 → 라운드마다 발음 듣고 알파벳 카드 탭 → [제출!]
+      · 가장 먼저 정답 제출 = +1점 (칠판이 판정 · 선착순 1등)
+      · 오답 = 부드러운 흔들림 + "다시 확인해 보세요!" (그대로 고쳐서 다시 제출)
+      · 선생님이 방을 닫으면 room_closed → 입장 화면으로
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var CFG = window.CHAEUM_SPEED;
+  var CORE = window.ChaeumSpeedCore;
+  var SFX = window.ChaeumSfx;
+  var RT = window.ChaeumRealtime;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0] || CFG.connies[0]; }
+  function norm(s) { return CORE.norm(s); }
+
+  /* ======================================================================
+     🔊 TTS — 영어 단어 발음 (en-US · 조금 또박또박)
+     ====================================================================== */
+  var ttsVoice = null;
+  function loadVoices() {
+    try {
+      if (!window.speechSynthesis) return;
+      var vs = window.speechSynthesis.getVoices() || [];
+      var pref = ['Samantha', 'Google US English', 'Karen', 'Daniel', 'Microsoft Zira', 'Microsoft Aria', 'Alex'];
+      var en = vs.filter(function (v) { return /^en[-_]US/i.test(v.lang) || /^en[-_]GB/i.test(v.lang) || /^en/i.test(v.lang); });
+      if (!en.length) return;
+      for (var p = 0; p < pref.length; p++) {
+        for (var i = 0; i < en.length; i++) {
+          if (en[i].name.indexOf(pref[p]) >= 0) { ttsVoice = en[i]; return; }
+        }
+      }
+      ttsVoice = en.filter(function (v) { return /^en[-_]US/i.test(v.lang); })[0] || en[0];
+    } catch (e) { }
+  }
+  if (window.speechSynthesis) {
+    loadVoices();
+    try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) { }
+  }
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis || !text) return;
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(String(text));
+      u.lang = 'en-US'; u.rate = 0.84; u.pitch = 1.04;
+      if (ttsVoice) u.voice = ttsVoice;
+      try { if (SFX && SFX.bgmDuck) SFX.bgmDuck(true); } catch (e) { }
+      u.onend = function () { try { if (SFX && SFX.bgmDuck) SFX.bgmDuck(false); } catch (e) { } };
+      u.onerror = function () { try { if (SFX && SFX.bgmDuck) SFX.bgmDuck(false); } catch (e) { } };
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+  function primeTTS() {
+    try {
+      if (!window.speechSynthesis) return;
+      var u = new window.SpeechSynthesisUtterance(' ');
+      u.lang = 'en-US'; u.volume = 0;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2000);
+  }
+
+  function setTimerEl(el, sec) {
+    if (!el) return;
+    var s = Math.max(0, Math.round(sec || 0));
+    el.innerHTML = '<b>' + s + '</b>초';
+    el.classList.toggle('low', s <= 5);
+  }
+
+  function meaningLine(item) {
+    if (!item) return '';
+    if (item.m) return item.m;
+    var bits = [];
+    if (item.grp) bits.push(item.grp);
+    if (item.ipa) bits.push(item.ipa);
+    return bits.join(' · ');
+  }
+
+  function coverHTML(o) {
+    return '<div class="round-cover-card' + (o.cls ? ' ' + o.cls : '') + '">' +
+      '<div class="round-cover-stamp">' + o.stamp + '</div>' +
+      '<p class="round-cover-title">' + esc(o.title) + '</p>' +
+      '<p class="round-cover-word">' + esc(o.word || '') + '</p>' +
+      (o.line ? '<p class="round-cover-sub">' + esc(o.line) + '</p>' : '') +
+      (o.sub ? '<p class="round-cover-sub">' + esc(o.sub) + '</p>' : '') +
+      (o.plus ? '<span class="round-cover-plus">' + esc(o.plus) + '</span>' : '') +
+      '</div>';
+  }
+
+  /* ======================================================================
+     🎧 SOLO MODE
+     ====================================================================== */
+  var SOLO_TOTAL = 10, SOLO_TIME = 15;
+  var SOLO_LS = 'chaeum_speed_solo_v1';
+  var BGM_LS = 'chaeum_speed_solo_bgm';
+  var BGM_TRACK_LS = 'chaeum_speed_solo_bgm_track';
+  var S = {
+    deckId: 'sd1_u1', queue: [], idx: -1, score: 0, correct: 0, word: null,
+    pool: [], cardById: {}, slots: [], used: {},
+    timeLimit: SOLO_TIME, timeLeft: SOLO_TIME, deadline: 0,
+    tickId: null, autoId: null, phase: 'join', revealed: false, lockUntil: 0
+  };
+
+  function soloShow(view) {
+    S.phase = view;
+    $('#soloJoin').hidden = view !== 'join';
+    $('#soloGame').hidden = view !== 'game';
+    $('#soloWin').hidden = view !== 'win';
+    soloBgmSync();
+  }
+  function soloBgmSync() {
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(S.phase !== 'game'); } catch (e) { }
+  }
+  function soloGroupFill() {
+    var sel = $('#soloGroup'); sel.innerHTML = '';
+    CORE.groups().forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g.id; o.textContent = g.label + ' (' + g.count + '단어)';
+      sel.appendChild(o);
+    });
+    sel.value = CORE.deckById(S.deckId).group;
+  }
+  function soloDeckFill() {
+    var group = CORE.deckById(S.deckId).group;
+    var sel = $('#soloDeck'); sel.innerHTML = '';
+    CORE.groupDecks(group).forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d.id; o.textContent = d.label + ' · ' + d.items.length + '단어';
+      sel.appendChild(o);
+    });
+    sel.value = S.deckId;
+    var d = CORE.deckById(S.deckId);
+    $('#soloInfo').textContent = d.label + ' · ' + d.items.length + '단어 · ' + d.items.slice(0, 5).map(function (it) { return it.w; }).join(', ') + ' …';
+  }
+  function soloSave() { try { localStorage.setItem(SOLO_LS, JSON.stringify({ deckId: S.deckId })); } catch (e) { } }
+  function soloInit() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SOLO_LS) || '{}') || {};
+      if (o.deckId && CORE.decks().some(function (d) { return d.id === o.deckId; })) S.deckId = o.deckId;
+    } catch (e) { }
+    soloGroupFill(); soloDeckFill();
+    $('#soloGroup').addEventListener('change', function () {
+      var list = CORE.groupDecks(this.value);
+      if (list.length) S.deckId = list[0].id;
+      soloDeckFill(); soloSave();
+    });
+    $('#soloDeck').addEventListener('change', function () { S.deckId = this.value; soloDeckFill(); soloSave(); });
+    $('#soloStartBtn').addEventListener('click', function () { primeTTS(); soloStart(); });
+    $('#soloListen').addEventListener('click', function () { if (S.word) { speak(S.word.say || S.word.w); pulse($('#soloListen')); } });
+    $('#soloErase').addEventListener('click', soloErase);
+    $('#soloSubmit').addEventListener('click', soloSubmit);
+    $('#soloAgainBtn').addEventListener('click', function () { primeTTS(); soloStart(); });
+    $('#soloAgainDeck').addEventListener('click', function () { soloShow('join'); });
+    $('#soloCards').addEventListener('click', function (e) {
+      var b = e.target.closest('.acard'); if (!b) return;
+      soloTapCard(+b.dataset.card, b);
+    });
+    $('#soloSlots').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-slot]'); if (!b) return;
+      soloRemoveSlot(+b.dataset.slot);
+    });
+    // BGM 4트랙 (게임 중에만 들려요)
+    if (SFX && SFX.bgmEnable) {
+      var saved = '1'; try { saved = localStorage.getItem(BGM_LS) || '1'; } catch (e) { }
+      SFX.bgmEnable(saved !== '0');
+      try { SFX.bgmPause(true); } catch (e) { }
+      var tr = 'marimba'; try { tr = localStorage.getItem(BGM_TRACK_LS) || 'marimba'; } catch (e) { }
+      if (SFX.bgmTrack) SFX.bgmTrack(tr);
+      var sel = $('#bgmTrackSel'), list = (SFX.bgmTracks ? SFX.bgmTracks() : []) || [];
+      var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
+      sel.innerHTML = list.map(function (t) { return '<option value="' + t.id + '">' + (icons[t.id] || '🎵') + ' ' + esc(t.name) + '</option>'; }).join('');
+      sel.value = SFX.bgmGetTrack ? SFX.bgmGetTrack() : 'marimba';
+      var updateBtn = function () {
+        var on = SFX.bgmIsOn();
+        $('#bgmBtn').textContent = on ? '🎵' : '🔇';
+        $('#bgmBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+        $('#bgmBtn').classList.toggle('on', on);
+      };
+      updateBtn();
+      $('#bgmBtn').addEventListener('click', function () {
+        var now = SFX.bgmEnable(!SFX.bgmIsOn());
+        try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
+        try { SFX.warm(); } catch (e) { }
+        updateBtn(); soloBgmSync();
+      });
+      sel.addEventListener('change', function () {
+        var picked = SFX.bgmTrack(sel.value);
+        try { localStorage.setItem(BGM_TRACK_LS, picked); } catch (e) { }
+        try { SFX.warm(); } catch (e) { }
+      });
+      window.addEventListener('pointerdown', function once() { try { SFX.warm(); } catch (e) { } window.removeEventListener('pointerdown', once); });
+    }
+    soloShow('join');
+    window.__phone = { S: S };
+  }
+  function pulse(el) { if (!el) return; el.classList.remove('playing'); void el.offsetWidth; el.classList.add('playing'); }
+
+  function soloStart() {
+    var deck = CORE.deckById(S.deckId);
+    S.queue = CORE.buildQueue(deck.items, SOLO_TOTAL);
+    S.idx = -1; S.score = 0; S.correct = 0;
+    soloShow('game');
+    try { SFX.warm(); } catch (e) { }
+    soloNext();
+  }
+  function soloNext() {
+    clearTimeout(S.autoId); clearInterval(S.tickId);
+    S.idx++;
+    if (S.idx >= S.queue.length) return soloFinish();
+    S.word = S.queue[S.idx];
+    S.pool = CORE.buildPool(S.word.w);
+    S.cardById = {}; S.pool.forEach(function (c) { S.cardById[c.id] = c; });
+    S.slots = []; S.used = {}; S.revealed = false; S.lockUntil = 0;
+    S.timeLeft = S.timeLimit; S.deadline = Date.now() + S.timeLimit * 1000;
+    $('#soloResult').hidden = true;
+    setFb($('#soloFb'), '듣고 알파벳 카드를 톡톡!', '');
+    $('#soloCards').innerHTML = '';
+    S.pool.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'acard'; b.dataset.card = String(c.id); b.textContent = c.ch;
+      $('#soloCards').appendChild(b);
+    });
+    $('#soloCards').scrollLeft = 0;
+    renderSoloTop(); renderSoloSlots(); renderSoloCards();
+    try { SFX.blip(); } catch (e) { }
+    speak(S.word.say || S.word.w);
+    startSoloTick();
+  }
+  function startSoloTick() {
+    clearInterval(S.tickId);
+    S.tickId = setInterval(function () {
+      if (S.phase !== 'game' || S.revealed) return;
+      var left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000));
+      if (left !== S.timeLeft) { S.timeLeft = left; renderSoloTop(); }
+      if (Date.now() >= S.deadline) soloTimeout();
+    }, 200);
+  }
+  function renderSoloTop() {
+    $('#soloRound').textContent = 'ROUND ' + Math.min(S.idx + 1, SOLO_TOTAL) + '/' + SOLO_TOTAL;
+    $('#soloScore').innerHTML = '⭐ <b>' + S.score + '</b>점';
+    setTimerEl($('#soloTimer'), S.timeLeft);
+  }
+  function renderSoloSlots() {
+    var el = $('#soloSlots'); var n = S.word ? S.word.w.length : 0;
+    el.style.setProperty('--n', n || 1);
+    if (S.revealed && S.word) {
+      var w = String(S.word.w).toLowerCase();
+      el.innerHTML = w.split('').map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      var cid = S.slots[i];
+      if (cid == null) html += '<div class="slot empty' + (i === S.slots.length ? ' next' : '') + '">·</div>';
+      else html += '<button type="button" class="slot filled" data-slot="' + i + '">' + esc(S.cardById[cid] ? S.cardById[cid].ch : '?') + '</button>';
+    }
+    el.innerHTML = html;
+    $('#soloSubmit').disabled = !(S.slots.length === n && !S.revealed && Date.now() >= S.lockUntil);
+    $('#soloErase').disabled = S.revealed || !S.slots.length;
+  }
+  function renderSoloCards() {
+    var cards = $('#soloCards').children;
+    for (var i = 0; i < cards.length; i++) {
+      var id = +cards[i].dataset.card;
+      cards[i].classList.toggle('used', !!S.used[id]);
+    }
+  }
+  function setFb(el, text, cls) {
+    el.textContent = text;
+    el.className = 'play-feedback' + (cls ? ' ' + cls : '');
+  }
+  function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+  function soloTapCard(id, btn) {
+    if (S.phase !== 'game' || S.revealed || !S.word) return;
+    if (S.used[id]) return;
+    if (S.slots.length >= S.word.w.length) { setFb($('#soloFb'), '칸이 다 찼어요! [제출!] 을 눌러요!', 'bad'); return; }
+    S.slots.push(id); S.used[id] = true;
+    try { SFX.pop(); } catch (e) { }
+    if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    setFb($('#soloFb'), S.slots.length === S.word.w.length ? '다 만들었어요! [제출!] 을 눌러요!' : '듣고 알파벳 카드를 톡톡!', '');
+    renderSoloSlots(); renderSoloCards();
+  }
+  function soloRemoveSlot(i) {
+    if (S.phase !== 'game' || S.revealed) return;
+    var cid = S.slots[i];
+    if (cid == null) return;
+    S.slots.splice(i, 1); delete S.used[cid];
+    try { SFX.flipBack(); } catch (e) { }
+    setFb($('#soloFb'), '듣고 알파벳 카드를 톡톡!', '');
+    renderSoloSlots(); renderSoloCards();
+  }
+  function soloErase() {
+    if (S.phase !== 'game' || S.revealed || !S.slots.length) return;
+    soloRemoveSlot(S.slots.length - 1);
+  }
+  function soloSubmit() {
+    if (S.phase !== 'game' || S.revealed || !S.word) return;
+    if (S.slots.length !== S.word.w.length) return;
+    if (Date.now() < S.lockUntil) return;
+    var text = S.slots.map(function (id) { return S.cardById[id].ch; }).join('');
+    if (norm(text) === norm(S.word.w)) {
+      S.revealed = true; clearInterval(S.tickId);
+      S.score++; S.correct++;
+      try { SFX.correct(); SFX.cheer(); } catch (e) { }
+      renderSoloTop(); renderSoloSlots(); renderSoloCards();
+      var line = meaningLine(S.word);
+      $('#soloResult').innerHTML = coverHTML({
+        stamp: '🏆', title: '정답! +1점!', word: S.word.w, line: line,
+        sub: '다음 단어를 준비해요…', plus: '+1점', cls: 'win'
+      });
+      $('#soloResult').hidden = false;
+      S.autoId = setTimeout(soloNext, 1750);
+    } else {
+      S.lockUntil = Date.now() + 400;
+      try { SFX.wrong(); } catch (e) { }
+      setFb($('#soloFb'), '❌ 다시 확인해 보세요!', 'bad');
+      shake($('#soloSlots'));
+      renderSoloSlots();
+      setTimeout(function () { if (S.phase === 'game' && !S.revealed) renderSoloSlots(); }, 420);
+    }
+  }
+  function soloTimeout() {
+    if (S.revealed || !S.word) return;
+    S.revealed = true; clearInterval(S.tickId);
+    try { SFX.flipBack(); } catch (e) { }
+    renderSoloSlots(); renderSoloCards();
+    $('#soloResult').innerHTML = coverHTML({
+      stamp: '⏰', title: '시간 초과!', word: S.word.w, line: meaningLine(S.word),
+      sub: '다음 단어를 준비해요…'
+    });
+    $('#soloResult').hidden = false;
+    S.autoId = setTimeout(soloNext, 1900);
+  }
+  function soloFinish() {
+    clearInterval(S.tickId); clearTimeout(S.autoId);
+    $('#soloResult').hidden = true;
+    soloShow('win');
+    var d = CORE.deckById(S.deckId);
+    $('#soloWinScore').textContent = S.score + '점 / ' + SOLO_TOTAL + '문제';
+    $('#soloWinSub').textContent = d.label + ' · 정답 ' + S.correct + '개';
+    try { SFX.win(); } catch (e) { }
+  }
+
+  /* ======================================================================
+     📱 ROOM MODE (?room=XXXX)
+     ====================================================================== */
+  function cleanRoom(r) { return String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+  var params = new URLSearchParams(location.search);
+  var roomParam = cleanRoom(params.get('room')) || '';
+
+  if (!roomParam) {
+    soloInit();
+    return;   // ── 솔로 모드 ──
+  }
+
+  /* ---------- room mode: hide solo screens -------------------------------- */
+  document.body.classList.add('room-mode');
+  ['soloJoin', 'soloGame', 'soloWin'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.hidden = true;
+  });
+  try { document.title = '📱 스피드 단어 만들기 · 채움 게임관'; } catch (e) { }
+
+  var R = {
+    room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
+    paused: false, rt: null, joinTimer: null, view: '', avKey: '', poolKey: '',
+    slots: [], cardById: {}, used: {}, roundLen: 0, revealed: false,
+    lockUntil: 0, lockTimer: null, leaveOpen: false, lastRound: -1
+  };
+  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', play: 'rmPlay', winner: 'rmWinner' };
+
+  function myPlayer() {
+    var st = R.state;
+    if (!st || !st.players) return null;
+    return st.players.filter(function (p) { return p.id === R.playerId; })[0] || null;
+  }
+  function playerById(id) {
+    var st = R.state;
+    if (!st || !st.players) return null;
+    return st.players.filter(function (p) { return p.id === id; })[0] || null;
+  }
+  function teamOf(p) { return (p && p.team >= 0 && R.state && R.state.teamCount) ? CORE.teamDef(p.team) : null; }
+
+  /* ---------- realtime ---------------------------------------------------- */
+  function connect() {
+    var conn = RT.create({
+      role: 'client', room: R.room,
+      onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
+      onStatus: function () { if (conn === R.rt) updateConnUI(); },
+      onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
+      onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
+    });
+    R.rt = conn;
+  }
+  function sendHello() {
+    if (!R.playerId || !R.name) return;
+    R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name });
+  }
+  function onRtMessage(msg) {
+    switch (msg.type) {
+      case 'state':
+        R.state = msg.state || null; afterState(); break;
+      case 'welcome':
+        if (msg.playerId !== R.playerId) break;
+        R.joined = true; R.joining = false;
+        clearTimeout(R.joinTimer);
+        if (msg.state) R.state = msg.state;
+        try { SFX.blip(); } catch (e) { }
+        toast(msg.rejoined ? '🔄 다시 입장! 이어서 플레이해요!' : '🎉 방에 입장했어요!', 1700);
+        afterState(); break;
+      case 'replaced':
+        R.joined = false; R.joining = false; R.state = null;
+        joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
+        render(); break;
+      case 'full':
+        R.joining = false; R.joined = false;
+        clearTimeout(R.joinTimer);
+        joinError('방이 가득 찼어요! 선생님께 말해 주세요.');
+        render(); break;
+      case 'kicked':
+        R.joined = false; R.joining = false; R.state = null;
+        joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
+        render(); break;
+      case 'room_closed':
+        R.leaveOpen = false;
+        R.joined = false; R.joining = false; R.state = null; R.view = '';
+        R.playerId = null; R.poolKey = ''; R.lastRound = -1; R.slots = []; R.used = {};
+        try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
+        joinError(msg.reason === 'newroom' ? '🆕 새 방이 열렸어요! QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!');
+        render();
+        toast(msg.reason === 'newroom' ? '선생님이 새 방을 열었어요! QR을 다시 찍어 주세요.' : '선생님이 방을 종료했어요!', 2800);
+        break;
+      case 'wrong':
+        onWrong(); break;
+    }
+  }
+  function onWrong() {
+    var st = R.state;
+    if (!st || st.phase !== 'playing' || st.roundState !== 'active') return;
+    R.lockUntil = Date.now() + 380;
+    clearTimeout(R.lockTimer);
+    try { SFX.wrong(); } catch (e) { }
+    setFb($('#rmFb'), '❌ 다시 확인해 보세요!', 'bad');
+    shake($('#rmSlots'));
+    R.lockTimer = setTimeout(function () { if (R.view === 'play') renderRoomPlay(); }, 400);
+  }
+  function afterState() {
+    var st = R.state;
+    R.paused = !!(st && st.paused);
+    if (st && st.phase === 'playing' && st.round && st.round.slots) {
+      if (R.poolKey !== st.roundIndex) {
+        R.poolKey = st.roundIndex;
+        R.slots = []; R.used = {}; R.revealed = false; R.lockUntil = 0;
+        R.cardById = {};
+        (st.round.pool || []).forEach(function (c) { R.cardById[c.id] = c; });
+        R.roundLen = st.round.slots || 0;
+        buildRoomPool(st);
+        setFb($('#rmFb'), '듣고 알파벳 카드를 톡톡!', '');
+        try { SFX.blip(); } catch (e) { }
+        speak(st.round.say);
+      }
+      R.revealed = st.roundState === 'reveal';
+    } else {
+      R.poolKey = ''; R.lastRound = -1;
+    }
+    render();
+  }
+
+  /* ---------- join --------------------------------------------------------- */
+  function joinError(msg) {
+    var el = $('#rmJoinError'); if (el) el.textContent = msg || '';
+  }
+  function onEnterClick() {
+    if (R.joining) return;
+    var input = $('#rmName');
+    var name = (input.value || '').trim();
+    if (!name) { joinError('이름이나 별명을 입력해 주세요!'); input.focus(); return; }
+    joinError('');
+    primeTTS();
+    R.name = name.slice(0, 10);
+    R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    if (!R.rt) connect();
+    R.rt.setPlayerId(R.playerId);
+    R.joining = true;
+    sendHello();
+    render();
+    clearTimeout(R.joinTimer);
+    R.joinTimer = setTimeout(function () {
+      if (R.joining && !R.joined) {
+        R.joining = false;
+        joinError('선생님 화면(칠판)과 연결이 안 돼요. 칠판이 켜져 있는지 확인해 주세요!');
+        render();
+      }
+    }, 6000);
+  }
+
+  /* ---------- render ------------------------------------------------------- */
+  function deriveView() {
+    if (!R.joined) return 'join';
+    var st = R.state;
+    if (!st) return 'lobby';
+    if (st.phase === 'lobby') return 'lobby';
+    if (st.phase === 'winner') return 'winner';
+    return 'play';
+  }
+  function render() {
+    var view = deriveView(); R.view = view;
+    Object.keys(VIEW_IDS).forEach(function (v) {
+      var el = document.getElementById(VIEW_IDS[v]);
+      if (el) el.hidden = v !== view;
+    });
+    switch (view) {
+      case 'join': renderJoin(); break;
+      case 'lobby': renderLobby(); break;
+      case 'play': renderRoomPlay(); break;
+      case 'winner': renderWinner(); break;
+    }
+    updateConnUI();
+    renderConfirm();
+  }
+  function updateConnUI() {
+    var st = R.rt ? R.rt.getStatus() : { state: 'connecting' };
+    var cls = 'connecting', txt = '🟡 연결 중...';
+    if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
+    else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
+    else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    var conns = document.querySelectorAll('.rm-conn');
+    for (var i = 0; i < conns.length; i++) {
+      conns[i].className = 'rm-conn ' + cls;
+      conns[i].textContent = txt;
+    }
+    var j = $('#rmJoinConn');
+    if (j) {
+      var c2 = cls, t2 = txt;
+      if (R.joining) { c2 = 'connecting'; t2 = '🟡 방에 들어가는 중...'; }
+      else if (st.state === 'ready') { c2 = 'ready'; t2 = '🟢 선생님 화면에 연결됐어요!'; }
+      else if (st.state === 'connecting') { c2 = 'connecting'; t2 = '🟡 선생님 화면에 연결 중...'; }
+      j.className = 'rm-conn-line ' + c2;
+      j.textContent = t2;
+    }
+  }
+  function renderJoin() {
+    $('#rmJoinRoom').textContent = '📱 방 코드 ' + R.room;
+    var btn = $('#rmEnterBtn');
+    btn.disabled = R.joining;
+    btn.textContent = R.joining ? '🟡 들어가는 중...' : '입장!';
+  }
+  function roomTags() {
+    ['#rmLobbyRoom', '#rmPlayRoom', '#rmWinRoom'].forEach(function (s) {
+      var el = $(s); if (el) el.textContent = '📱 방 코드 ' + R.room;
+    });
+  }
+  function renderMiniRoster(el) {
+    if (!el) return;
+    var st = R.state; if (!st) { el.innerHTML = ''; return; }
+    var list = st.players.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    el.innerHTML = '';
+    list.forEach(function (p) {
+      var c = connyById(p.conny);
+      var td = teamOf(p);
+      var span = document.createElement('span');
+      span.className = 'rm-mini' + (p.id === R.playerId ? ' me' : '') + (p.connected === false ? ' gone' : '');
+      span.innerHTML = (td ? '<span class="team-dot" style="background:' + td.color + '"></span>' : '') +
+        '<img src="' + c.img + '" alt="">' + esc(p.name) +
+        ' <span class="rm-mini-score">' + (p.score || 0) + '</span>';
+      el.appendChild(span);
+    });
+  }
+  function renderTeamBar(el) {
+    if (!el) return;
+    var st = R.state;
+    if (!st || !st.teamCount || !st.teams) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false; el.innerHTML = '';
+    var max = 0;
+    st.teams.forEach(function (t) { if (t.score > max) max = t.score; });
+    st.teams.forEach(function (t) {
+      var td = CORE.teamDef(t.team);
+      var span = document.createElement('span');
+      span.className = 'team-chip' + (t.score === max && max > 0 ? ' lead' : '');
+      span.style.setProperty('--team-bg', td.bg);
+      span.innerHTML = td.emoji + ' ' + td.name + ' <b>' + t.score + '</b>';
+      el.appendChild(span);
+    });
+  }
+  function renderLobby() {
+    var st = R.state, me = myPlayer();
+    roomTags();
+    var connyId = (me && me.conny) || 1;
+    var c = connyById(connyId);
+    $('#rmLobbyArt').style.setProperty('--cbg', c.bg);
+    $('#rmLobbyImg').src = c.img; $('#rmLobbyImg').alt = c.name;
+    $('#rmLobbyName').textContent = (me && me.name) || R.name;
+    $('#rmLobbySub').textContent = st ? '방에 입장했어요! 🎉 (' + st.players.length + '명 참가 중)' : '방에 입장했어요! 🎉';
+    var td = teamOf(me);
+    var hint = '단어 발음을 듣고 알파벳 카드를 톡톡 눌러 단어를 만들어요! 가장 먼저 제출하면 +1점!';
+    if (td) hint = td.emoji + ' ' + td.name + ' 소속! 친구들과 힘을 합쳐 점수를 모아요!';
+    if (st && st.settings) {
+      hint += ' · ' + st.settings.short + ' · ' + st.totalRounds + '문제 · ' + st.settings.time + '초';
+    }
+    $('#rmLobbyHint').textContent = hint;
+    renderTeamBar($('#rmLobbyTeams'));
+    renderMiniRoster($('#rmLobbyRoster'));
+  }
+
+  /* ---------- room play (builder) ----------------------------------------- */
+  function buildRoomPool(st) {
+    var box = $('#rmCards');
+    box.innerHTML = '';
+    (st.round.pool || []).forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'acard'; b.dataset.card = String(c.id); b.textContent = c.ch;
+      box.appendChild(b);
+    });
+    box.scrollLeft = 0;
+  }
+  function updateRoomSlots() {
+    var el = $('#rmSlots'); var n = R.roundLen || 0;
+    if (!n) { el.innerHTML = ''; return; }
+    el.style.setProperty('--n', n);
+    var st = R.state;
+    if (R.revealed && st && st.reveal) {
+      var w = String(st.reveal.word || '').toLowerCase();
+      el.innerHTML = w.split('').map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      var cid = R.slots[i];
+      if (cid == null) html += '<div class="slot empty' + (i === R.slots.length && !R.paused ? ' next' : '') + '">·</div>';
+      else html += '<button type="button" class="slot filled" data-slot="' + i + '">' + esc(R.cardById[cid] ? R.cardById[cid].ch : '?') + '</button>';
+    }
+    el.innerHTML = html;
+  }
+  function updateRoomCards() {
+    var cards = $('#rmCards').children;
+    for (var i = 0; i < cards.length; i++) {
+      var id = +cards[i].dataset.card;
+      cards[i].classList.toggle('used', !!R.used[id]);
+    }
+  }
+  function roomCoverHTML(st) {
+    var w = st.roundWinner, rv = st.reveal || {};
+    var line = rv.meaning || [rv.grp, rv.ipa].filter(Boolean).join(' · ');
+    if (w && w.id === R.playerId) {
+      return coverHTML({ stamp: '🏆', title: '정답! +1점!', word: rv.word, line: line, sub: '다음 단어를 준비해요…', plus: '+1점', cls: 'win' });
+    }
+    if (w) {
+      var td = (w.team >= 0 && st.teamCount) ? CORE.teamDef(w.team) : null;
+      return coverHTML({
+        stamp: '🏆', title: (w.name || '친구') + '님 선착순 정답!', word: rv.word, line: line,
+        sub: (td ? td.emoji + ' ' + td.name + ' +1점 · ' : '') + '다음 단어를 준비해요…', plus: '+1점'
+      });
+    }
+    return coverHTML({ stamp: '⏰', title: '시간 초과!', word: rv.word, line: line, sub: '다음 단어를 준비해요…' });
+  }
+  function renderRoomPlay() {
+    var st = R.state;
+    if (!st || !st.players || !st.round) return;
+    roomTags();
+    var me = myPlayer();
+    $('#rmRound').textContent = 'ROUND ' + (st.roundIndex || 0) + '/' + (st.totalRounds || 0);
+    $('#rmScore').innerHTML = '⭐ <b>' + ((me && me.score) || 0) + '</b>점';
+    setTimerEl($('#rmTimer'), st.timeLeft != null ? st.timeLeft : 0);
+    renderTeamBar($('#rmTeams'));
+    renderMiniRoster($('#rmPlayRoster'));
+    updateRoomSlots();
+    updateRoomCards();
+    var cover = $('#rmResult');
+    if (st.roundState === 'reveal') {
+      cover.innerHTML = roomCoverHTML(st);
+      cover.hidden = false;
+    } else {
+      cover.hidden = true;
+    }
+    $('#rmPaused').hidden = !(st.paused && st.roundState === 'active');
+    var canSubmit = st.roundState === 'active' && !st.paused && R.slots.length === R.roundLen && Date.now() >= R.lockUntil;
+    $('#rmSubmit').disabled = !canSubmit;
+    $('#rmErase').disabled = !(st.roundState === 'active' && !st.paused && R.slots.length > 0);
+  }
+  function renderWinner() {
+    var st = R.state, me = myPlayer();
+    roomTags();
+    if (!st) return;
+    $('#rmWinWho').textContent = st.winnerLabel || '🏆 게임 끝!';
+    $('#rmWinSub').textContent = (me ? me.name + ' · ' + (me.score || 0) + '점' : '') + (st.totalRounds ? ' · ' + st.totalRounds + '문제 완주' : '');
+    var ol = $('#rmWinRank'); ol.innerHTML = '';
+    (st.rank || []).forEach(function (r, i) {
+      var li = document.createElement('li');
+      if (i === 0) li.className = 'first';
+      if (r.team >= 0) {
+        var td = CORE.teamDef(r.team);
+        li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span><span class="rk-dot" style="background:' + td.color + '"></span>' +
+          '<span class="rk-name">' + td.name + '</span><span class="rk-score">' + r.score + '점</span>';
+      } else {
+        var cc = connyById(r.conny || 1);
+        li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span><img class="rk-av" src="' + cc.img + '" alt="">' +
+          '<span class="rk-name">' + esc(r.name) + '</span><span class="rk-score">' + r.score + '점</span>';
+      }
+      ol.appendChild(li);
+    });
+  }
+
+  /* ---------- play interactions ------------------------------------------- */
+  function tapCard(cardId, btn) {
+    var st = R.state;
+    if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused || R.revealed) return;
+    if (R.used[cardId]) return;
+    if (R.slots.length >= R.roundLen) { setFb($('#rmFb'), '칸이 다 찼어요! [제출!] 을 눌러요!', 'bad'); return; }
+    R.slots.push(cardId); R.used[cardId] = true;
+    try { SFX.pop(); } catch (e) { }
+    if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    setFb($('#rmFb'), R.slots.length === R.roundLen ? '다 만들었어요! [제출!] 을 눌러요!' : '듣고 알파벳 카드를 톡톡!', '');
+    renderRoomPlay();
+  }
+  function removeSlot(i) {
+    var st = R.state;
+    if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused || R.revealed) return;
+    var cid = R.slots[i];
+    if (cid == null) return;
+    R.slots.splice(i, 1); delete R.used[cid];
+    try { SFX.flipBack(); } catch (e) { }
+    setFb($('#rmFb'), '듣고 알파벳 카드를 톡톡!', '');
+    renderRoomPlay();
+  }
+  function eraseLast() {
+    var st = R.state;
+    if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused || R.revealed) return;
+    if (!R.slots.length) return;
+    removeSlot(R.slots.length - 1);
+  }
+  function submitRoom() {
+    var st = R.state;
+    if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused) return;
+    if (R.slots.length !== R.roundLen) return;
+    if (Date.now() < R.lockUntil) return;
+    var text = R.slots.map(function (id) { return R.cardById[id] ? R.cardById[id].ch : ''; }).join('');
+    R.lockUntil = Date.now() + 450;
+    try { SFX.blip(); } catch (e) { }
+    try { R.rt.send({ type: 'submit', text: text }); } catch (e) { }
+    $('#rmSubmit').disabled = true;
+    clearTimeout(R.lockTimer);
+    R.lockTimer = setTimeout(function () { if (R.view === 'play') renderRoomPlay(); }, 900);
+  }
+
+  /* ---------- leave confirm ------------------------------------------------ */
+  function renderConfirm() {
+    var c = $('#rmConfirm'); if (c) c.hidden = !R.leaveOpen;
+  }
+  function openLeaveConfirm() { R.leaveOpen = true; renderConfirm(); }
+  function closeLeaveConfirm() { R.leaveOpen = false; renderConfirm(); }
+  function doLeave() {
+    closeLeaveConfirm();
+    try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
+    R.joined = false; R.joining = false; R.state = null; R.view = '';
+    R.playerId = null; R.poolKey = ''; R.slots = []; R.used = {};
+    joinError('');
+    render();
+    toast('🚪 방에서 나왔어요. 같은 이름으로 다시 들어오면 이어서 할 수 있어요!', 2400);
+  }
+
+  /* ---------- events ------------------------------------------------------- */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
+    if (e.target.closest('#rmLeaveNo')) { closeLeaveConfirm(); return; }
+    if (e.target.closest('#rmLeaveYes')) { doLeave(); return; }
+  });
+  var nameInput = $('#rmName');
+  if (nameInput) nameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onEnterClick(); } });
+  $('#rmEnterBtn').addEventListener('click', onEnterClick);
+  $('#rmListen').addEventListener('click', function () {
+    var st = R.state;
+    if (st && st.round && st.round.say) { speak(st.round.say); pulse($('#rmListen')); }
+  });
+  $('#rmErase').addEventListener('click', eraseLast);
+  $('#rmSubmit').addEventListener('click', submitRoom);
+  $('#rmCards').addEventListener('click', function (e) {
+    var b = e.target.closest('.acard'); if (!b) return;
+    tapCard(+b.dataset.card, b);
+  });
+  $('#rmSlots').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-slot]'); if (!b) return;
+    removeSlot(+b.dataset.slot);
+  });
+  window.addEventListener('pagehide', function () {
+    if (R.joined && R.rt) { try { R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { } }
+  });
+  window.addEventListener('pointerdown', function once() {
+    try { SFX.warm(); } catch (e) { }
+    window.removeEventListener('pointerdown', once);
+  });
+
+  /* ---------- boot --------------------------------------------------------- */
+  window.__phone = { R: R };
+  connect();
+  render();
+})();

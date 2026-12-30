@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2D6A7">
+<title>🔤 채움 게임관 · 스피드 단어 만들기</title>
+<meta name="description" content="채움 게임관 스피드 단어 만들기 — 단어 발음을 듣고, 알파벳 카드를 넘기며 톡톡 눌러 단어를 완성해요! 가장 먼저 제출하면 +1점! SD 1~6 · VOCA Basic 1·2, 개인전·팀전, 0원.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="speed.css?v=1">
+</head>
+<body class="page-phone">
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<!-- ============================================================ SOLO JOIN -->
+<section id="soloJoin" class="screen join-screen">
+  <header class="join-head">
+    <div class="top-links">
+      <a class="pill-link" href="../hall/">🏠 게임관</a>
+      <span class="pill-link" id="soloTag">🎧 연습 모드</span>
+    </div>
+    <p class="kicker">CHAEUM GAME HALL</p>
+    <h1 class="join-title">스피드 단어 만들기</h1>
+  </header>
+  <main class="join-card">
+    <label class="field-label" for="soloGroup">교재</label>
+    <select id="soloGroup" class="t-select" aria-label="교재 선택"></select>
+    <label class="field-label" for="soloDeck">덱 (유닛 · 세트)</label>
+    <select id="soloDeck" class="t-select" aria-label="덱 선택"></select>
+    <p class="field-label" style="margin-bottom:6px">이 덱 미리보기</p>
+    <div class="deck-pill" id="soloInfo">…</div>
+    <div class="join-actions">
+      <button type="button" class="btn primary big" id="soloStartBtn">🎧 듣고 단어 만들기!</button>
+    </div>
+    <p class="hint" style="text-align:center">10문제 · 한 단어 15초 · 혼자 연습하는 모드예요</p>
+    <div class="bgm-row" style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px">
+      <button type="button" class="chip-btn" id="bgmBtn" aria-pressed="true" title="배경음악 켜기/끄기">🎵</button>
+      <select id="bgmTrackSel" class="t-select" style="width:auto;min-height:40px;font-size:14px;padding:5px 8px" aria-label="배경음악 고르기"></select>
+    </div>
+  </main>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ SOLO GAME -->
+<section id="soloGame" class="screen phone-play" hidden>
+  <div class="play-top">
+    <span class="round-pill" id="soloRound">ROUND 1/10</span>
+    <span class="play-score" id="soloScore">⭐ <b>0</b>점</span>
+    <span class="timer-pill" id="soloTimer"><b>15</b>초</span>
+  </div>
+  <button type="button" class="listen-btn" id="soloListen">🔊 다시 듣기</button>
+  <div class="slots" id="soloSlots" aria-label="내가 만든 단어"></div>
+  <p class="play-feedback" id="soloFb">듣고 알파벳 카드를 톡톡!</p>
+  <div class="deck-scroll" id="soloCards" aria-label="알파벳 카드 — 옆으로 넘겨요"></div>
+  <div class="play-actions">
+    <button type="button" class="btn ghost" id="soloErase">⌫ 지우기</button>
+    <button type="button" class="btn primary" id="soloSubmit" disabled>제출!</button>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+  <div class="round-cover" id="soloResult" hidden></div>
+</section>
+
+<!-- ============================================================ SOLO WIN -->
+<section id="soloWin" class="screen phone-win" hidden>
+  <div class="win-card">
+    <p class="win-kicker">✨ ALL DONE ✨</p>
+    <h2 class="win-title">🎉 완성!</h2>
+    <p class="win-name" id="soloWinScore">7점 / 10문제</p>
+    <p class="win-stats" id="soloWinSub"></p>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="soloAgainDeck">📚 덱 바꾸기</button>
+      <button type="button" class="btn primary" id="soloAgainBtn">🔁 한 번 더!</button>
+    </div>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM JOIN -->
+<section id="rmJoin" class="screen join-screen rm-screen" hidden>
+  <header class="join-head">
+    <div class="top-links">
+      <span class="rm-tag" id="rmJoinRoom">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+    </div>
+    <p class="kicker">CHAEUM GAME HALL</p>
+    <h1 class="join-title">스피드 단어 만들기</h1>
+    <p class="rm-conn-line connecting" id="rmJoinConn">🟡 선생님 화면에 연결 중...</p>
+  </header>
+  <main class="join-card">
+    <div class="join-form">
+      <label class="field-label" for="rmName">이름이나 별명</label>
+      <input id="rmName" class="name-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="이름을 입력하세요" enterkeyhint="done">
+      <p class="join-error" id="rmJoinError" role="alert"></p>
+    </div>
+    <div class="join-actions">
+      <button type="button" class="btn primary big" id="rmEnterBtn">입장!</button>
+    </div>
+  </main>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM LOBBY -->
+<section id="rmLobby" class="screen rm-screen" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmLobbyRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="rm-card rm-me-card">
+    <div class="rm-me-art" id="rmLobbyArt"><img id="rmLobbyImg" alt=""></div>
+    <h2 class="rm-me-name" id="rmLobbyName">민수</h2>
+    <p class="rm-me-sub" id="rmLobbySub">방에 입장했어요! 🎉</p>
+    <div class="team-bar" id="rmLobbyTeams" hidden></div>
+    <div class="rm-mini-row" id="rmLobbyRoster"></div>
+  </div>
+  <div class="rm-card" style="text-align:center">
+    <p class="rm-big-who">🎧 선생님이 시작할 때까지 기다려요!</p>
+    <p class="rm-big-hint" id="rmLobbyHint">단어 발음을 듣고 알파벳 카드를 톡톡 눌러 단어를 만들어요! 가장 먼저 제출하면 +1점!</p>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM PLAY -->
+<section id="rmPlay" class="screen phone-play rm-screen" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmPlayRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="play-top">
+    <span class="round-pill" id="rmRound">ROUND 1/10</span>
+    <span class="play-score" id="rmScore">⭐ <b>0</b>점</span>
+    <span class="timer-pill" id="rmTimer"><b>15</b>초</span>
+  </div>
+  <div class="team-bar" id="rmTeams" hidden style="margin-top:0"></div>
+  <button type="button" class="listen-btn" id="rmListen">🔊 다시 듣기</button>
+  <div class="slots" id="rmSlots" aria-label="내가 만든 단어"></div>
+  <p class="play-feedback" id="rmFb">듣고 알파벳 카드를 톡톡!</p>
+  <div class="deck-scroll" id="rmCards" aria-label="알파벳 카드 — 옆으로 넘겨요"></div>
+  <div class="play-actions">
+    <button type="button" class="btn ghost" id="rmErase">⌫ 지우기</button>
+    <button type="button" class="btn primary" id="rmSubmit" disabled>제출!</button>
+  </div>
+  <div class="rm-mini-row" id="rmPlayRoster"></div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+  <div class="round-cover" id="rmResult" hidden></div>
+  <div class="play-paused" id="rmPaused" hidden>⏸ 선생님이 잠깐 멈췄어요</div>
+</section>
+
+<!-- ============================================================ ROOM WINNER -->
+<section id="rmWinner" class="screen phone-win" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmWinRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="win-card">
+    <p class="win-kicker">✨ GAME OVER ✨</p>
+    <h2 class="win-title" id="rmWinWho">🏆 우승!</h2>
+    <p class="win-name" id="rmWinSub"></p>
+    <ol class="rank-list" id="rmWinRank"></ol>
+    <p class="rm-big-hint" style="margin-top:10px">다음 판도 기대해요!</p>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ LEAVE CONFIRM -->
+<div class="rm-confirm" id="rmConfirm" hidden>
+  <div class="rm-confirm-card">
+    <p>방에서 나갈까요?<br><small style="font-size:13px;color:var(--ink-soft)">같은 이름으로 다시 들어오면 점수를 이어서 할 수 있어요!</small></p>
+    <div class="rm-confirm-btns">
+      <button type="button" class="btn ghost small" id="rmLeaveNo">계속 하기</button>
+      <button type="button" class="btn small" id="rmLeaveYes" style="background:#FFD9CF">🚪 나가기</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="qr.js?v=1"></script>
+<script src="sfx.js?v=1"></script>
+<script src="realtime.js?v=1"></script>
+<script src="phone.js?v=1"></script>
+</body>
+</html>
