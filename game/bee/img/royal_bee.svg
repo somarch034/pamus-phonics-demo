@@ -1,18 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 424" role="img" aria-label="왕관을 쓰고 월계수관을 두른 귀여운 꿀벌 챔피언">
-  
   <style>
     .wing { transform-box: view-box; }
-    .wing-l { transform-origin: 168px 232px; animation: flapL 1.05s ease-in-out infinite alternate; }
-    .wing-r { transform-origin: 272px 232px; animation: flapR 1.05s ease-in-out infinite alternate; }
-    @keyframes flapL { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
-    @keyframes flapR { from { transform: rotate(5deg); } to { transform: rotate(-7deg); } }
-    .crown-glint { transform-box: view-box; transform-origin: 220px 60px; animation: glint 2.8s ease-in-out infinite; }
-    @keyframes glint { 0%, 100% { opacity: .95; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+    .wing-l { transform-origin: 168px 252px; animation: flapL 1.15s ease-in-out infinite alternate; }
+    .wing-r { transform-origin: 272px 252px; animation: flapR 1.15s ease-in-out infinite alternate; }
+    @keyframes flapL { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+    @keyframes flapR { from { transform: rotate(5deg); } to { transform: rotate(-6deg); } }
+    .crown-glint { transform-box: view-box; transform-origin: 220px 64px; animation: glint 2.8s ease-in-out infinite; }
+    @keyframes glint { 0%, 100% { opacity: .95; transform: scale(1); } 50% { opacity: .4; transform: scale(.82); } }
     .halo { animation: haloPulse 3.6s ease-in-out infinite alternate; }
-    @keyframes haloPulse { from { opacity: .7; } to { opacity: 1; } }
+    @keyframes haloPulse { from { opacity: .72; } to { opacity: 1; } }
   </style>
 
-  
   <defs>
     <linearGradient id="leafGold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFF2BE"/><stop offset=".45" stop-color="#F4C95D"/><stop offset="1" stop-color="#D99B26"/>
@@ -23,29 +21,31 @@
     <radialGradient id="berryGold" cx=".35" cy=".3" r=".8">
       <stop offset="0" stop-color="#FFF6DA"/><stop offset=".55" stop-color="#F4C95D"/><stop offset="1" stop-color="#C98A18"/>
     </radialGradient>
-    <linearGradient id="honey" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFEB9C"/><stop offset=".55" stop-color="#FFCE45"/><stop offset="1" stop-color="#F5A81C"/>
+    <linearGradient id="honeyBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF0A8"/><stop offset=".5" stop-color="#FFD150"/><stop offset="1" stop-color="#F3A61C"/>
     </linearGradient>
     <linearGradient id="honeyHead" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF0B4"/><stop offset=".6" stop-color="#FFD251"/><stop offset="1" stop-color="#F7AC22"/>
+      <stop offset="0" stop-color="#FFF5C6"/><stop offset=".55" stop-color="#FFDC66"/><stop offset="1" stop-color="#F8B028"/>
     </linearGradient>
     <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF3C2"/><stop offset=".45" stop-color="#F7CE62"/><stop offset="1" stop-color="#D08F1B"/>
+      <stop offset="0" stop-color="#FFF7D4"/><stop offset=".45" stop-color="#F9CF63"/><stop offset="1" stop-color="#CF8E1B"/>
     </linearGradient>
-    <linearGradient id="wingIce" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".86"/><stop offset="1" stop-color="#CFE6FF" stop-opacity=".38"/>
+    <linearGradient id="wingSoft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".92"/><stop offset=".6" stop-color="#EAF4FF" stop-opacity=".62"/><stop offset="1" stop-color="#CDE3FF" stop-opacity=".34"/>
     </linearGradient>
+    <radialGradient id="blushPink" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FF8FA9" stop-opacity=".88"/><stop offset=".62" stop-color="#FF9DB4" stop-opacity=".55"/><stop offset="1" stop-color="#FF9DB4" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="beeHalo" cx=".5" cy=".5" r=".5">
       <stop offset="0" stop-color="#FFE08A" stop-opacity=".38"/><stop offset=".6" stop-color="#FFD86B" stop-opacity=".1"/><stop offset="1" stop-color="#FFD86B" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="beeBodyClip"><ellipse cx="220" cy="262" rx="86" ry="72"/></clipPath>
-    <clipPath id="beeHeadClip"><circle cx="220" cy="172" r="64"/></clipPath>
-    <clipPath id="mouthClip"><path d="M 203 198 Q 220 224 237 198 Z"/></clipPath>
+    <clipPath id="beeBodyClip"><ellipse cx="220" cy="282" rx="78" ry="62"/></clipPath>
+    <clipPath id="beeHeadClip"><circle cx="220" cy="178" r="80"/></clipPath>
     <path id="spark" d="M0 -11 C 1.6 -3.4, 3.4 -1.6, 11 0 C 3.4 1.6, 1.6 3.4, 0 11 C -1.6 3.4, -3.4 1.6, -11 0 C -3.4 -1.6, -1.6 -3.4, 0 -11 Z"/>
   </defs>
 
   <!-- warm halo -->
-  <circle class="halo" cx="220" cy="215" r="205" fill="url(#beeHalo)"/>
+  <circle class="halo" cx="220" cy="218" r="205" fill="url(#beeHalo)"/>
 
   <!-- golden laurel wreath -->
   <path d="M 316.0 85.1 A 156 156 0 0 1 230.9 363.6" fill="none" stroke="#C98F1F" stroke-width="7" stroke-linecap="round"/>
@@ -116,7 +116,7 @@
   <g transform="translate(220.0 349.0) rotate(-148.0) scale(0.602)"><path d="M0 0 C 9 -14, 31 -17, 47 -3 C 43 9, 17 15, 0 0 Z" fill="url(#leafDeep)" stroke="#A97110" stroke-width="1.6" stroke-opacity=".6"/><path d="M 6 -1 Q 24 -3 40 -2" fill="none" stroke="#FFE9A8" stroke-width="1.5" stroke-opacity=".55" stroke-linecap="round"/></g>
 
   <!-- ribbon bow at the bottom of the wreath -->
-  <g transform="translate(220 364)">
+  <g transform="translate(220 368)">
     <path d="M-4 4 L -17 34 L -5 29 L 0 10 Z" fill="#D99B26" stroke="#8C5E12" stroke-width="2.6" stroke-linejoin="round"/>
     <path d="M4 4 L 17 34 L 5 29 L 0 10 Z" fill="#D99B26" stroke="#8C5E12" stroke-width="2.6" stroke-linejoin="round"/>
     <path d="M0 0 C -12 -20, -46 -22, -50 -4 C -53 13, -18 14, 0 2 Z" fill="url(#leafGold)" stroke="#8C5E12" stroke-width="3" stroke-linejoin="round"/>
@@ -124,94 +124,88 @@
     <circle cx="0" cy="2" r="8.5" fill="#FFF0B8" stroke="#8C5E12" stroke-width="3"/>
   </g>
 
-  <!-- translucent flapping wings -->
+  <!-- softer translucent fluttering wings -->
   <g class="wing wing-l">
-    <ellipse cx="134" cy="206" rx="64" ry="38" transform="rotate(-32 134 206)" fill="url(#wingIce)" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="4"/>
-    <path d="M 118 214 C 126 196, 146 184, 170 178" fill="none" stroke="#BFD9F2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-    <path d="M 126 228 C 138 214, 152 204, 172 196" fill="none" stroke="#BFD9F2" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <ellipse cx="116" cy="212" rx="64" ry="38" transform="rotate(-30 116 212)" fill="url(#wingSoft)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="3.6"/>
+    <path d="M 96 216 C 108 198, 130 186, 158 180" fill="none" stroke="#BFD9F2" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+    <path d="M 106 232 C 120 218, 136 208, 158 200" fill="none" stroke="#BFD9F2" stroke-width="1.9" stroke-linecap="round" opacity=".5"/>
   </g>
   <g class="wing wing-r">
-    <ellipse cx="306" cy="206" rx="64" ry="38" transform="rotate(32 306 206)" fill="url(#wingIce)" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="4"/>
-    <path d="M 322 214 C 314 196, 294 184, 270 178" fill="none" stroke="#BFD9F2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-    <path d="M 314 228 C 302 214, 288 204, 268 196" fill="none" stroke="#BFD9F2" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <ellipse cx="324" cy="212" rx="64" ry="38" transform="rotate(30 324 212)" fill="url(#wingSoft)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="3.6"/>
+    <path d="M 344 216 C 332 198, 310 186, 282 180" fill="none" stroke="#BFD9F2" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+    <path d="M 334 232 C 320 218, 304 208, 282 200" fill="none" stroke="#BFD9F2" stroke-width="1.9" stroke-linecap="round" opacity=".5"/>
   </g>
 
-  <!-- cheering nub arms -->
-  <g stroke="#2A2340" stroke-width="5" stroke-linejoin="round">
-    <ellipse cx="131" cy="248" rx="22" ry="13" transform="rotate(-42 131 248)" fill="url(#honey)"/>
-    <ellipse cx="309" cy="248" rx="22" ry="13" transform="rotate(42 309 248)" fill="url(#honey)"/>
-  </g>
-
-  <!-- feet + stinger -->
-  <ellipse cx="180" cy="330" rx="18" ry="11" fill="#2A2340"/>
-  <ellipse cx="260" cy="330" rx="18" ry="11" fill="#2A2340"/>
-  <path d="M 206 328 L 220 356 L 234 328 Z" fill="#2A2340" stroke="#2A2340" stroke-width="4" stroke-linejoin="round"/>
-
-  <!-- chubby striped royal body -->
-  <ellipse cx="220" cy="262" rx="86" ry="72" fill="url(#honey)"/>
-  <g clip-path="url(#beeBodyClip)">
-    <path d="M 118 238 Q 220 268 322 238 L 322 264 Q 220 296 118 264 Z" fill="#2A2340"/>
-    <path d="M 122 292 Q 220 322 318 292 L 314 314 Q 220 346 126 314 Z" fill="#2A2340"/>
-    <ellipse cx="172" cy="212" rx="22" ry="10" fill="#FFFFFF" opacity=".45" transform="rotate(-22 172 212)"/>
-  </g>
-  <ellipse cx="220" cy="262" rx="86" ry="72" fill="none" stroke="#2A2340" stroke-width="5.5"/>
-
-  <!-- antennae -->
+  <!-- antennae (behind head) -->
   <g fill="none" stroke="#2A2340" stroke-width="5.5" stroke-linecap="round">
-    <path d="M 182 120 C 172 100, 160 86, 152 76"/>
-    <path d="M 258 120 C 268 100, 280 86, 288 76"/>
+    <path d="M 190 108 C 180 88, 166 72, 150 60"/>
+    <path d="M 250 108 C 260 88, 274 72, 290 60"/>
   </g>
-  <circle cx="150" cy="73" r="10" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.5"/>
-  <circle cx="290" cy="73" r="10" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.5"/>
+  <circle cx="147" cy="57" r="8.5" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.4"/>
+  <circle cx="293" cy="57" r="8.5" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.4"/>
 
-  <!-- big round head -->
-  <circle cx="220" cy="172" r="64" fill="url(#honeyHead)"/>
+  <!-- tiny feet (behind body) -->
+  <ellipse cx="194" cy="337" rx="13" ry="8" fill="#2A2340"/>
+  <ellipse cx="246" cy="337" rx="13" ry="8" fill="#2A2340"/>
+
+  <!-- chubbier round striped body -->
+  <ellipse cx="220" cy="282" rx="78" ry="62" fill="url(#honeyBody)"/>
+  <g clip-path="url(#beeBodyClip)">
+    <path d="M 132 276 Q 220 306 308 276" fill="none" stroke="#33284E" stroke-width="21" stroke-linecap="round"/>
+    <path d="M 134 312 Q 220 340 306 312" fill="none" stroke="#33284E" stroke-width="21" stroke-linecap="round"/>
+    <path d="M 152 268 Q 220 292 288 268" fill="none" stroke="#8A7AB0" stroke-width="3.4" stroke-linecap="round" opacity=".38"/>
+    <path d="M 154 304 Q 220 326 286 304" fill="none" stroke="#8A7AB0" stroke-width="3.4" stroke-linecap="round" opacity=".32"/>
+    <ellipse cx="170" cy="262" rx="18" ry="8" fill="#FFFFFF" opacity=".42" transform="rotate(-24 170 262)"/>
+  </g>
+  <ellipse cx="220" cy="282" rx="78" ry="62" fill="none" stroke="#2A2340" stroke-width="6"/>
+
+  <!-- tiny cheering nub arms -->
+  <g stroke="#2A2340" stroke-width="5.5" stroke-linejoin="round">
+    <ellipse cx="133" cy="268" rx="21" ry="12.5" transform="rotate(-36 133 268)" fill="url(#honeyBody)"/>
+    <ellipse cx="307" cy="268" rx="21" ry="12.5" transform="rotate(36 307 268)" fill="url(#honeyBody)"/>
+  </g>
+
+  <!-- big ultra-round soft head -->
+  <circle cx="220" cy="178" r="80" fill="url(#honeyHead)"/>
   <g clip-path="url(#beeHeadClip)">
-    <ellipse cx="190" cy="142" rx="20" ry="11" fill="#FFFFFF" opacity=".42" transform="rotate(-24 190 142)"/>
+    <ellipse cx="190" cy="130" rx="26" ry="13" fill="#FFFFFF" opacity=".45" transform="rotate(-24 190 130)"/>
   </g>
-  <circle cx="220" cy="172" r="64" fill="none" stroke="#2A2340" stroke-width="5.5"/>
+  <circle cx="220" cy="178" r="80" fill="none" stroke="#2A2340" stroke-width="6"/>
 
-  <!-- crown (tiny, glittering) -->
-  <g transform="rotate(-3 220 86)">
-    <path d="M 178 100 L 170 54 L 196 76 L 220 36 L 244 76 L 270 54 L 262 100 Z" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.6" stroke-linejoin="round"/>
-    <circle cx="170" cy="52" r="7.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
-    <circle cx="220" cy="33" r="9.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
-    <circle cx="270" cy="52" r="7.5" fill="#FFE9A8" stroke="#2A2340" stroke-width="4"/>
-    <rect x="176" y="88" width="88" height="18" rx="8" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.4"/>
-    <circle cx="197" cy="97" r="4.6" fill="#FF7FA8"/>
-    <circle cx="220" cy="97" r="5.6" fill="#7FE0FF"/>
-    <circle cx="243" cy="97" r="4.6" fill="#FF7FA8"/>
-    <use href="#spark" transform="translate(152 44) scale(.85)" fill="#FFE9A8"/>
-    <use href="#spark" transform="translate(292 40) scale(.95)" fill="#FFE9A8"/>
+  <!-- cute little tilted royal mini crown -->
+  <g transform="rotate(-7 220 96)">
+    <path d="M 187 98 L 180 60 Q 179 51 187 56 L 206 72 L 220 44 Q 222 39 224 44 L 238 72 L 257 56 Q 265 51 264 60 L 257 98 Z" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.6" stroke-linejoin="round"/>
+    <circle cx="222" cy="42" r="6" fill="#FFF0B8" stroke="#2A2340" stroke-width="3.8"/>
+    <rect x="184" y="90" width="72" height="15" rx="7.5" fill="url(#crownGold)" stroke="#2A2340" stroke-width="4.4"/>
+    <circle cx="202" cy="97.5" r="4" fill="#FF7FA8"/>
+    <circle cx="220" cy="97.5" r="5" fill="#7FE0FF"/>
+    <circle cx="238" cy="97.5" r="4" fill="#FF7FA8"/>
+    <use href="#spark" transform="translate(160 44) scale(.75)" fill="#FFE9A8"/>
+    <use href="#spark" transform="translate(284 38) scale(.85)" fill="#FFE9A8"/>
   </g>
 
-  <!-- eyes -->
+  <!-- large pure glossy black round bean eyes (no brows / lashes / sclera) -->
   <g>
-    <circle cx="194" cy="174" r="14.5" fill="#FFFFFF" stroke="#2A2340" stroke-width="3.6"/>
-    <circle cx="246" cy="174" r="14.5" fill="#FFFFFF" stroke="#2A2340" stroke-width="3.6"/>
-    <circle cx="196" cy="176" r="8.4" fill="#2A2340"/>
-    <circle cx="248" cy="176" r="8.4" fill="#2A2340"/>
-    <circle cx="199" cy="171.5" r="3" fill="#FFFFFF"/>
-    <circle cx="251" cy="171.5" r="3" fill="#FFFFFF"/>
-    <circle cx="193" cy="181" r="1.7" fill="#FFFFFF" opacity=".8"/>
-    <circle cx="245" cy="181" r="1.7" fill="#FFFFFF" opacity=".8"/>
+    <ellipse cx="190" cy="186" rx="16.5" ry="20" fill="#16111F"/>
+    <ellipse cx="250" cy="186" rx="16.5" ry="20" fill="#16111F"/>
+    <circle cx="185.5" cy="177.5" r="6" fill="#FFFFFF"/>
+    <circle cx="245.5" cy="177.5" r="6" fill="#FFFFFF"/>
+    <circle cx="196" cy="195" r="2.6" fill="#FFFFFF" opacity=".82"/>
+    <circle cx="256" cy="195" r="2.6" fill="#FFFFFF" opacity=".82"/>
   </g>
 
-  <!-- blush cheeks -->
-  <ellipse cx="163" cy="193" rx="14" ry="9" fill="#FF9BB0" opacity=".8"/>
-  <ellipse cx="277" cy="193" rx="14" ry="9" fill="#FF9BB0" opacity=".8"/>
+  <!-- tiny soft rosy pink oval blush cheeks -->
+  <ellipse cx="160" cy="211" rx="14.5" ry="9" fill="url(#blushPink)"/>
+  <ellipse cx="280" cy="211" rx="14.5" ry="9" fill="url(#blushPink)"/>
 
-  <!-- happy open smile -->
-  <path d="M 203 198 Q 220 224 237 198 Z" fill="#7A2A40" stroke="#2A2340" stroke-width="4.2" stroke-linejoin="round"/>
-  <g clip-path="url(#mouthClip)">
-    <ellipse cx="220" cy="218" rx="9" ry="5.5" fill="#FF8FA8"/>
-  </g>
+  <!-- sweet tiny closed smiling curve -->
+  <path d="M 206 215 Q 220 228 234 215" fill="none" stroke="#2A2340" stroke-width="4.8" stroke-linecap="round"/>
 
   <!-- little glints around -->
   <g class="crown-glint" fill="#FFE9A8">
     <use href="#spark" transform="translate(86 138) scale(.62)"/>
     <use href="#spark" transform="translate(354 132) scale(.72)"/>
-    <use href="#spark" transform="translate(64 292) scale(.5)"/>
-    <use href="#spark" transform="translate(378 286) scale(.55)"/>
+    <use href="#spark" transform="translate(64 300) scale(.5)"/>
+    <use href="#spark" transform="translate(378 294) scale(.55)"/>
   </g>
 </svg>

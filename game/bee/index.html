@@ -8,7 +8,7 @@
 <meta name="description" content="제1회 채움 스펠링비 챔피언십 — 5×5 서바이벌! 칠판의 내 4자리 코드번호로 입장, 내 단어 범위의 VOCA 단어를 듣고 철자해요. 맞히면 O 생존, 틀리거나 시간 초과면 X 탈락 — 최후의 1인까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="bee.css?v=2">
+<link rel="stylesheet" href="bee.css?v=3">
 </head>
 <body class="bee-page">
 
@@ -27,12 +27,9 @@
       <div class="j-crest">
         <span class="j-kicker">CHAEUM SPELLING BEE CHAMPIONSHIP</span>
         <div class="j-logo">
-          <img class="j-bee" src="img/royal_bee.svg?v=2" alt="왕관을 쓴 꿀벌 챔피언">
-          <div class="j-title">
-            <span class="j-spell">Spelling</span>
-            <span class="j-bee-word">Bee</span>
-          </div>
+          <img class="j-bee" src="img/royal_bee.svg?v=3" alt="왕관을 쓴 꿀벌 챔피언">
         </div>
+        <h1 class="j-hero gold-word">Spelling Bee</h1>
         <p class="j-ribbon"><span>제1회 채움 스펠링비 챔피언십</span></p>
         <p class="j-sub">5×5 서바이벌 · 최후의 1인을 가려라!</p>
       </div>
@@ -72,13 +69,17 @@
 
   <!-- ================================================================ LOBBY -->
   <section id="vLobby" class="screen" hidden>
+    <div class="lobby-brand">
+      <img class="lb-bee" src="img/royal_bee.svg?v=3" alt="">
+      <span class="lb-hero gold-word">Spelling Bee</span>
+    </div>
     <div class="p-top">
       <span class="rm-tag" id="lobbyRoomTag">방 코드 ----</span>
       <span class="rm-conn" data-conn="connecting">연결 중...</span>
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
     <div class="p-card p-me frame-gold">
-      <div class="p-avatar"><img src="img/royal_bee.svg?v=2" alt=""></div>
+      <div class="p-avatar"><img src="img/royal_bee.svg?v=3" alt=""></div>
       <h2 class="p-name" id="lobbyName">민수</h2>
       <p class="p-sub" id="lobbySub">방에 입장했어요!</p>
       <div class="p-teambadge" id="lobbyTeam" hidden></div>
@@ -145,7 +146,7 @@
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
     <div class="p-card p-me frame-gold">
-      <div class="p-avatar" id="waitEmoji"><img src="img/royal_bee.svg?v=2" alt=""></div>
+      <div class="p-avatar" id="waitEmoji"><img src="img/royal_bee.svg?v=3" alt=""></div>
       <h2 class="p-name" id="waitName">민수</h2>
       <p class="p-sub" id="waitState">생존!</p>
       <div class="p-teambadge" id="waitTeam" hidden></div>
@@ -173,7 +174,7 @@
       </div>
       <div class="win-crest">
         <img class="wl l" src="img/laurel_branch.svg?v=2" alt="">
-        <img class="win-bee" src="img/royal_bee.svg?v=2" alt="축하하는 왕관 꿀벌">
+        <img class="win-bee" src="img/royal_bee.svg?v=3" alt="축하하는 왕관 꿀벌">
         <img class="wl r" src="img/laurel_branch.svg?v=2" alt="">
       </div>
       <h2 id="winTitle">최후의 1인!</h2>
@@ -204,6 +205,6 @@
 <script src="core.js?v=2"></script>
 <script src="sfx.js?v=2"></script>
 <script src="realtime.js?v=2"></script>
-<script src="bee.js?v=2"></script>
+<script src="bee.js?v=3"></script>
 </body>
 </html>

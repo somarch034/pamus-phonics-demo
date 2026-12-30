@@ -625,7 +625,7 @@
     var alive = me ? !!me.alive : false;
     $('#waitName').textContent = (me && me.name) || R.name;
     var wm = $('#waitEmoji');
-    if (wm) wm.innerHTML = '<img class="' + (alive ? '' : 'out') + '" src="img/royal_bee.svg?v=2" alt="' + (alive ? '생존' : '탈락') + '">';
+    if (wm) wm.innerHTML = '<img class="' + (alive ? '' : 'out') + '" src="img/royal_bee.svg?v=3" alt="' + (alive ? '생존' : '탈락') + '">';
     if (wm) wm.className = 'p-avatar' + (alive ? '' : ' out');
     var ws = $('#waitState');
     ws.textContent = alive ? '생존!' : '탈락...';
