@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2D6A7">
+<title>🃏 채움 게임관 2호 · 단어·그림 짝 맞추기</title>
+<meta name="description" content="채움 게임관 2호 — 3D 코니 이디엄 150장과 Sound Doctor SD 1~6 단어로 즐기는 단어·그림 짝 맞추기 카드 게임! 혼자서도, 친구와 번갈아서도, 교실 칠판에서도!">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="match.css?v=1">
+</head>
+<body class="page-join">
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<!-- ================================================================ JOIN -->
+<section id="joinScreen" class="screen join-screen">
+  <header class="join-head">
+    <div class="top-links">
+      <a class="pill-link" href="../hall/">🏠 게임관 허브</a>
+      <a class="pill-link" href="teacher/">⚙ 선생님 설정</a>
+    </div>
+    <p class="kicker">CHAEUM GAME HALL · 2호</p>
+    <h1 class="join-title">단어·그림 짝 맞추기</h1>
+    <div class="deck-row">
+      <span class="deck-pill" id="deckPill">이디엄 · 001~010</span>
+      <button type="button" class="chip-btn" id="changeDeckBtn" aria-expanded="false">덱 바꾸기 ▾</button>
+    </div>
+    <div class="deck-picker" id="deckPicker" hidden>
+      <label class="sel-wrap"><span>덱 종류</span>
+        <select id="joinGroup" aria-label="덱 종류 선택"></select>
+      </label>
+      <label class="sel-wrap"><span>덱 (세트 · 유닛)</span>
+        <select id="joinDeck" aria-label="덱 선택"></select>
+      </label>
+      <div class="opt-block"><span class="opt-label">쌍 수</span>
+        <div class="seg" id="joinPairs" role="group" aria-label="쌍 수 선택"></div>
+      </div>
+      <label class="sel-wrap"><span>난이도 · 힌트</span>
+        <select id="joinDiff" aria-label="난이도 선택"></select>
+      </label>
+      <label class="sel-wrap"><span>대전 방식</span>
+        <select id="joinTeam" aria-label="대전 방식 선택"></select>
+      </label>
+      <p class="pick-note" id="pairNote"></p>
+    </div>
+  </header>
+
+  <main class="join-card">
+    <div class="roster" id="roster" hidden></div>
+
+    <div class="join-form" id="joinForm">
+      <label class="field-label" for="nameInput">이름이나 별명</label>
+      <input id="nameInput" class="name-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="이름이나 별명을 입력하세요" enterkeyhint="done">
+
+      <p class="pick-title">함께할 코니를 골라요! <small>8마리 중 1마리</small></p>
+      <div class="av-grid" id="avGrid" role="radiogroup" aria-label="코니 8마리 선택"></div>
+      <p class="join-error" id="joinError" role="alert"></p>
+    </div>
+
+    <div class="join-actions">
+      <button type="button" class="btn ghost" id="addFriendBtn">+ 같이 할 친구 추가</button>
+      <button type="button" class="btn primary big" id="enterBtn">🃏 게임 입장!</button>
+    </div>
+  </main>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ================================================================ GAME -->
+<section id="gameScreen" class="screen game-screen" hidden>
+  <header class="game-head">
+    <span class="deck-tag" id="deckTag">이디엄 · 001~010</span>
+    <span class="bgm-group">
+      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
+      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+    </span>
+  </header>
+
+  <div class="turn-bar" id="turnBar">
+    <div class="turn-avatar" id="turnAvatar"><img id="turnImg" alt=""></div>
+    <div class="turn-text">
+      <strong id="turnWho">누구 차례일까요?</strong>
+      <span id="turnSub">카드를 두 장 뒤집어 짝을 맞춰요!</span>
+    </div>
+    <div class="score-row" id="scoreRow"></div>
+  </div>
+  <div class="team-bar" id="teamBar" hidden></div>
+
+  <div class="hint-banner" id="hintBanner" hidden></div>
+
+  <div class="grid-wrap">
+    <div class="mgrid grid-solo" id="cardGrid" aria-label="단어·그림 짝 맞추기 카드판"></div>
+  </div>
+
+  <div class="game-dock">
+    <button type="button" class="btn ghost small" id="restartBtn">🔁 다시 섞기</button>
+    <button type="button" class="btn ghost small" id="backBtn">📚 덱 바꾸기</button>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ======================================================== PAIR FLASH -->
+<div class="pair-flash" id="pairFlash" role="status" aria-live="polite" hidden>
+  <img id="pfImg" alt="">
+  <div class="pf-body">
+    <strong id="pfText">wake up</strong>
+    <span id="pfSub">깨다, 일어나다</span>
+  </div>
+  <button type="button" class="pf-speak" id="pfSpeak" aria-label="발음 듣기" title="발음 듣기">🔊</button>
+</div>
+
+<!-- ========================================================== WIN MODAL -->
+<div class="modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+  <div class="modal-card win-card">
+    <p class="win-kicker">✨ ALL MATCHED ✨</p>
+    <h2 class="win-title" id="winTitle">완성!</h2>
+    <div class="win-avatar"><img id="winImg" alt=""></div>
+    <p class="win-name" id="winName">민수 · 아침 코니</p>
+    <p class="win-stats" id="winStats"></p>
+    <ol class="rank-list" id="rankList"></ol>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="otherDeckBtn">📚 다른 덱 고르기</button>
+      <button type="button" class="btn primary" id="againBtn">🔁 다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="qr.js?v=2"></script>
+<script src="sfx.js?v=8"></script>
+<script src="realtime.js?v=3"></script>
+<script src="match.js?v=1"></script>
+<script src="room.js?v=1"></script>
+</body>
+</html>

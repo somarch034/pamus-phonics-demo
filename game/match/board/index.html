@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2D6A7">
+<title>🖥️ 실시간 칠판 보드 · 채움 게임관 2호 단어·그림 짝 맞추기</title>
+<meta name="description" content="채움 게임관 2호 실시간 칠판 보드 — 학생 폰이 카드 컨트롤러가 되는 교실 멀티플레이! QR만 찍으면 바로 참가, 개인전·팀전(2~4팀), 0원.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="../match.css?v=1">
+<link rel="stylesheet" href="board.css?v=1">
+</head>
+<body class="board-page">
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<!-- ================================================================ TOP BAR -->
+<header class="b-top">
+  <a class="pill-link" href="../teacher/" id="tLink">← 선생님 설정</a>
+  <a class="pill-link" href="../../hall/">🏠 게임관</a>
+  <div class="b-brand">
+    <p class="kicker">CHAEUM GAME HALL · 2호 · 실시간 칠판</p>
+    <h1>단어·그림 짝 맞추기 <small>BOARD</small></h1>
+  </div>
+  <div class="b-top-right">
+    <div class="b-set" id="setWrap">
+      <select id="selDeck" aria-label="덱 선택"></select>
+      <select id="selPairs" aria-label="쌍 수 선택"></select>
+      <select id="selDiff" aria-label="난이도 선택"></select>
+      <select id="selTeam" aria-label="개인전·팀전 선택"></select>
+    </div>
+    <span class="bgm-group">
+      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
+      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+    </span>
+    <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
+    <button type="button" class="btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방</button>
+  </div>
+</header>
+
+<main class="b-main">
+
+  <!-- ================================================================ LOBBY -->
+  <section id="lobbyView" class="b-lobby">
+    <div class="b-qr-card">
+      <h2>📱 학생 폰으로 QR을 찍어요!</h2>
+      <div class="b-qr-frame"><canvas id="qrCanvas" aria-label="학생 참가 QR 코드"></canvas></div>
+      <div class="b-room">방 코드 <b id="roomCode">----</b></div>
+      <div class="url-row">
+        <div class="url-pill" id="joinUrlText">…</div>
+        <button type="button" class="btn ghost small" id="copyLinkBtn">복사</button>
+      </div>
+      <p class="b-hint">학생 폰이 <b>실시간 카드 컨트롤러</b>가 돼요! · 최대 8명</p>
+    </div>
+
+    <div class="b-side">
+      <div class="b-panel b-roster-panel">
+        <h2>🎟 참가 학생 <span class="b-count" id="rosterCount">0/8</span>
+          <span class="b-team-note" id="teamNote" hidden></span>
+        </h2>
+        <div class="b-roster" id="rosterList"></div>
+        <p class="b-empty" id="rosterEmpty">아직 아무도 없어요.<br>학생 폰으로 왼쪽 QR을 찍어 들어오세요!</p>
+      </div>
+
+      <div class="b-panel b-start-panel">
+        <div class="b-mode-row">
+          <span class="b-mode-label">차례 정하기</span>
+          <div class="b-mode-btns" id="modeWrap" role="group" aria-label="차례 정하기">
+            <button type="button" class="chip-btn b-mode-btn" data-mode="random">🎲 랜덤</button>
+            <button type="button" class="chip-btn b-mode-btn" data-mode="seq">1·2·3 순서</button>
+          </div>
+          <span class="b-mode-label" id="teamSummary">👤 개인전</span>
+        </div>
+        <button type="button" class="btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
+        <p class="b-hint" id="startHint">학생 폰에서 QR을 찍어 들어오세요!</p>
+        <p class="b-hint b-mode-note" id="modeNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ GAME -->
+  <section id="gameView" class="b-game" hidden>
+    <div class="turn-bar b-turnbar" id="turnBar">
+      <div class="turn-avatar" id="turnAvatar"><img id="turnImg" alt=""></div>
+      <div class="turn-text">
+        <strong id="turnWho">차례를 정하는 중...</strong>
+        <span id="turnSub">카드를 두 장 뒤집어 짝을 맞춰요!</span>
+      </div>
+      <div class="b-turn-btns">
+        <button type="button" class="chip-btn b-ctrl-btn" id="skipBtn">⏭ 차례 넘기기</button>
+        <button type="button" class="chip-btn b-ctrl-btn" id="pauseBtn">⏸ 정지</button>
+        <button type="button" class="chip-btn b-ctrl-btn" id="toLobbyBtn">🏠 로비로</button>
+      </div>
+    </div>
+
+    <div class="b-scorebar" id="scoreBar" aria-label="점수판"></div>
+    <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
+
+    <div class="b-board-wrap">
+      <div class="mgrid grid-board" id="board" aria-label="단어·그림 짝 맞추기 실시간 카드판"></div>
+      <div class="cheer-banner" id="cheerBanner" hidden></div>
+    </div>
+  </section>
+</main>
+
+<p class="foot b-foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+
+<!-- ======================================================= KICK CONFIRM -->
+<div class="modal" id="kickConfirm" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card">
+    <p class="win-kicker">TEACHER ONLY</p>
+    <h2 class="win-title" style="font-size:24px" id="kickMsg">학생을 뺄까요?</h2>
+    <p class="win-stats" id="kickSub"></p>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="kickCancelBtn">취소</button>
+      <button type="button" class="btn" id="kickOkBtn" style="background:#FFD9CF">🚪 빼기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================== WINNER MODAL -->
+<div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+  <div class="modal-card win-card">
+    <p class="win-kicker">✨ ALL MATCHED ✨</p>
+    <h2 class="win-title" id="winTitle">우승!</h2>
+    <div class="win-avatar" id="winAvatarWrap"><img id="winImg" alt=""></div>
+    <p class="win-name" id="winName">민수 · 아침 코니</p>
+    <p class="win-stats" id="winStats"></p>
+    <ol class="rank-list" id="rankList"></ol>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="toLobbyBtn2">🏠 로비로</button>
+      <button type="button" class="btn primary" id="againBtn">🔁 다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../data.js?v=1"></script>
+<script src="../config.js?v=1"></script>
+<script src="../core.js?v=1"></script>
+<script src="../qr.js?v=2"></script>
+<script src="../sfx.js?v=8"></script>
+<script src="../realtime.js?v=3"></script>
+<script src="board.js?v=1"></script>
+</body>
+</html>
