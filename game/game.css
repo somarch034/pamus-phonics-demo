@@ -474,6 +474,7 @@ img.px, .px img, img.pix { image-rendering: pixelated; image-rendering: crisp-ed
    ========================================================================== */
 @media (min-width: 640px) {
   .join-actions { flex-direction: row; }
+  .join-actions .pix-btn { width: auto; }
   .join-actions .pix-btn.ghost { flex: 0 0 auto; min-height: 62px; }
   .join-actions .pix-btn.big { flex: 1; }
   .conny-opt .cname { font-size: 14px; }
