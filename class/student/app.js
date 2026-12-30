@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v1)
+   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v2 · Level 1·2 통합 검색)
    · 큰 검색창 하나 · 검색어를 입력하면 맞는 유닛 카드만 표시
-   · ../data.js 의 목차 전체 keywords + 공백 무시 매칭
+   · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) 목차 전체 keywords + 공백 무시 매칭
    · 카드 클릭 → 플레이어 모달(이전/다음은 검색 결과 안에서만 이동)
    · AI 호출 0회 — 100% 브라우저 안에서만 동작
    ════════════════════════════════════════════════════════════════ */
@@ -23,35 +23,40 @@
     return { kind: 'making', text: '제작 중' };
   }
 
-  /* ── 데이터 펼치기 ─────────────────────────────────────────── */
-  var RAW = DATA.levels && DATA.levels[0];
-  if (!RAW) return;
-  var chapters = (RAW.chapters || []).map(function (ch, ci) {
-    var status = ch.status === 'ready' ? 'ready' : 'making';
-    var hue = ci % 8;
-    return {
-      no: ch.no, title: ch.title, status: status,
-      units: (ch.units || []).map(function (u) {
+  /* ── 데이터 펼치기: data.js 의 모든 레벨(Level 1 · 2 · 3 …) 합치기 ── */
+  var RAW_LEVELS = Array.isArray(DATA.levels) ? DATA.levels : [];
+  var CHAPTERS = [];
+  var UNITS = [], UNIT_BY_KEY = {};
+  RAW_LEVELS.forEach(function (raw, li) {
+    var levelNo = Number(raw.level) || (li + 1);
+    var levelName = raw.name || ('Level ' + levelNo);
+    var prefix = levelNo === 1 ? '' : 'l' + levelNo + '-';   // Level 1 은 기존 key 그대로(ch01-u01)
+    (raw.chapters || []).forEach(function (ch, ci) {
+      var status = ch.status === 'ready' ? 'ready' : 'making';
+      var hue = ci % 8;
+      var units = (ch.units || []).map(function (u) {
         var yt = String(u.yt || '').trim();
         var kw = Array.isArray(u.keywords) ? u.keywords.join(' ') : String(u.keywords || '');
         return {
-          key: 'ch' + pad2(ch.no) + '-u' + pad2(u.no),
+          key: prefix + 'ch' + pad2(ch.no) + '-u' + pad2(u.no),
           no: u.no, title: u.title, hint: u.hint || '', yt: yt, keywords: kw,
           chKeywords: Array.isArray(ch.keywords) ? ch.keywords.join(' ') : String(ch.keywords || ''),
           chNo: ch.no, chTitle: ch.title, chStatus: status, hue: hue,
+          level: levelNo, levelName: levelName,
           badge: badgeOf(status, yt)
         };
-      })
-    };
-  });
-  var UNITS = [], UNIT_BY_KEY = {};
-  chapters.forEach(function (ch) {
-    ch.units.forEach(function (u) {
-      u.index = UNITS.length;
-      UNITS.push(u);
-      UNIT_BY_KEY[u.key] = u;
+      });
+      if (!units.length) return;
+      CHAPTERS.push({ key: levelNo + '-' + ch.no, level: levelNo, levelName: levelName, no: ch.no, title: ch.title, units: units });
+      units.forEach(function (u) {
+        u.index = UNITS.length;
+        UNITS.push(u);
+        UNIT_BY_KEY[u.key] = u;
+      });
     });
   });
+  if (!UNITS.length) return;
+  function chapLabel(u) { return (u.level !== 1 ? u.levelName + ' · ' : '') + u.chTitle; }
 
   /* ── DOM ──────────────────────────────────────────────────── */
   function $(id) { return document.getElementById(id); }
@@ -131,7 +136,7 @@
       glyph = '<span class="thumb-play" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#ic-play"></use></svg></span>';
     }
     return '<article class="card hue-' + u.hue + '" data-key="' + u.key + '">' +
-      '<button class="card-open" type="button" data-open="' + u.key + '" aria-label="' + esc(u.chTitle) + ' · UNIT ' + pad2(u.no) + ' ' + esc(u.title) + ' 열기">' +
+      '<button class="card-open" type="button" data-open="' + u.key + '" aria-label="' + esc(chapLabel(u)) + ' · UNIT ' + pad2(u.no) + ' ' + esc(u.title) + ' 열기">' +
         '<span class="thumb">' +
           '<span class="thumb-no">UNIT ' + pad2(u.no) + '</span>' +
           glyph +
@@ -168,16 +173,18 @@
     emptyEl.hidden = true;
     var byCh = {};
     results.forEach(function (u) {
-      if (!byCh[u.chNo]) byCh[u.chNo] = [];
-      byCh[u.chNo].push(u);
+      var k = u.level + '-' + u.chNo;
+      if (!byCh[k]) byCh[k] = [];
+      byCh[k].push(u);
     });
     var html = '';
-    chapters.forEach(function (ch) {
-      var units = byCh[ch.no];
+    CHAPTERS.forEach(function (ch) {
+      var units = byCh[ch.key];
       if (!units) return;
-      html += '<section class="chapter" data-ch="' + ch.no + '">' +
+      var label = (ch.level !== 1 ? ch.levelName + ' · ' : '') + ch.title;
+      html += '<section class="chapter" data-ch="' + ch.no + '" data-level="' + ch.level + '">' +
         '<header class="ch-head">' +
-          '<div class="ch-title"><h3><span class="ch-bar" aria-hidden="true"></span>' + esc(ch.title) + '</h3></div>' +
+          '<div class="ch-title"><h3><span class="ch-bar" aria-hidden="true"></span>' + esc(label) + '</h3></div>' +
         '</header>' +
         '<div class="grid">' + units.map(cardHTML).join('') + '</div>' +
       '</section>';
@@ -188,7 +195,7 @@
 
   /* ── 플레이어 모달 ─────────────────────────────────────────── */
   function fillModal(u) {
-    mChap.textContent = u.chTitle;
+    mChap.textContent = chapLabel(u);
     mTitle.textContent = 'UNIT ' + pad2(u.no) + ' · ' + u.title;
     mHint.textContent = u.hint;
     mBadge.className = 'm-badge ' + u.badge.kind;

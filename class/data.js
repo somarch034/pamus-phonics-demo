@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
-   Level 1 · Chapter 01 ~ 15 · 54 UNIT
+   Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
+   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 3/63)
    ────────────────────────────────────────────────────────────────────
    ▶ 레벨 구조: levels 배열 하나가 레벨 하나입니다.
      · chapters 에 유닛이 있으면 → 레벨 드롭다운·문법 파트 드롭다운·목록이 바로 열림
@@ -204,6 +205,214 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["접속사", "종속접속사", "종속 접속사", "when", "before", "after", "while", "시간", "시간 접속사", "종속접속사 I"] },
             { no: 3, title: "because, if, that", hint: "이유 · 조건 · 명사절", yt: "1vbCmTdV9I4",
               keywords: ["접속사", "종속접속사", "종속 접속사", "because", "if", "that", "although", "because of", "이유", "조건", "명사절", "명사절 접속사", "if 접속사", "조건 접속사", "이유 접속사", "종속접속사 II"] }
+          ]
+        }
+      ]
+    },
+    {
+      level: 2,
+      name: "Level 2",
+      series: "채움 Grammar Level 2",
+      chapters: [
+        {
+          no: 1, title: "문장의 형식", status: "ready",
+          units: [
+            { no: 1, title: "SV, SVC", hint: "1형식 · 2형식 · 감각동사", yt: "ZW_dIaKyquA",
+              keywords: ["문장의 형식", "SV", "SVC", "1형식", "2형식", "감각동사", "인식 동사", "생각 동사", "seem", "appear", "보어"] },
+            { no: 2, title: "SVO, SVOO", hint: "3형식 · 4형식 · 수여동사", yt: "wmHLFk2-XxY",
+              keywords: ["문장의 형식", "SVO", "SVOO", "3형식", "4형식", "수여동사", "간접목적어", "직접목적어", "to", "for", "of"] },
+            { no: 3, title: "SVOC(명사, 형용사, to부정사 보어)", hint: "5형식 · 명사·형용사·to부정사 보어", yt: "",
+              keywords: ["문장의 형식", "SVOC", "5형식", "목적격보어", "목적격 보어", "명사 보어", "형용사 보어", "to부정사 보어"] },
+            { no: 4, title: "SVOC(동사원형 보어)", hint: "5형식 · 동사원형 보어", yt: "",
+              keywords: ["문장의 형식", "SVOC", "5형식", "동사원형", "원형부정사", "사역동사", "지각동사", "make", "let", "have"] }
+          ]
+        },
+        {
+          no: 2, title: "문장의 종류", status: "ready",
+          units: [
+            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "",
+              keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
+            { no: 2, title: "의문사 의문문", hint: "who · what · when · where · why · how", yt: "",
+              keywords: ["문장의 종류", "의문사 의문문", "의문사", "who", "what", "when", "where", "why", "how"] },
+            { no: 3, title: "부가의문문", hint: "~지, 그렇지?", yt: "",
+              keywords: ["문장의 종류", "부가의문문", "부가 의문문", "확인", "대답"] }
+          ]
+        },
+        {
+          no: 3, title: "시제", status: "ready",
+          units: [
+            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "",
+              keywords: ["시제", "현재시제", "과거시제", "현재 시제", "과거 시제", "현재", "과거"] },
+            { no: 2, title: "미래시제와 진행형", hint: "will · be going to · 진행형", yt: "",
+              keywords: ["시제", "미래시제", "진행형", "현재진행형", "과거진행형", "will", "be going to", "미래"] },
+            { no: 3, title: "현재완료의 형태", hint: "have/has + p.p.", yt: "",
+              keywords: ["시제", "현재완료", "현재 완료", "형태", "have", "has", "과거분사", "p.p."] },
+            { no: 4, title: "현재완료의 부정문과 의문문", hint: "부정문과 의문문", yt: "",
+              keywords: ["시제", "현재완료", "현재 완료", "부정문", "의문문", "haven't", "hasn't", "ever", "yet"] },
+            { no: 5, title: "현재완료의 의미", hint: "완료 · 경험 · 계속 · 결과", yt: "gxmzVzgAyBc",
+              keywords: ["시제", "현재완료", "현재 완료", "현재완료의 의미", "완료", "경험", "계속", "결과"] }
+          ]
+        },
+        {
+          no: 4, title: "조동사", status: "ready",
+          units: [
+            { no: 1, title: "can/could", hint: "능력 · 가능 · 요청", yt: "",
+              keywords: ["조동사", "can", "could", "능력", "가능", "요청"] },
+            { no: 2, title: "may/might, will/would", hint: "추측 · 허가 · 미래", yt: "",
+              keywords: ["조동사", "may", "might", "will", "would", "추측", "허가", "미래"] },
+            { no: 3, title: "must, have to, should", hint: "의무 · 조언", yt: "",
+              keywords: ["조동사", "must", "have to", "should", "의무", "조언"] },
+            { no: 4, title: "had better, used to, would like to", hint: "충고 · 과거 습관 · 희망", yt: "",
+              keywords: ["조동사", "had better", "used to", "would like to", "충고", "과거 습관"] }
+          ]
+        },
+        {
+          no: 5, title: "수동태", status: "ready",
+          units: [
+            { no: 1, title: "수동태의 형태와 쓰임", hint: "be + p.p.", yt: "",
+              keywords: ["수동태", "형태", "쓰임", "be + p.p.", "과거분사", "by"] },
+            { no: 2, title: "수동태의 여러 가지 형태", hint: "부정문 · 의문문 · 진행 · 완료", yt: "",
+              keywords: ["수동태", "수동태의 여러 가지 형태", "부정문", "의문문", "진행형", "완료"] },
+            { no: 3, title: "주의해야 할 수동태", hint: "주의할 수동태 표현", yt: "",
+              keywords: ["수동태", "주의해야 할 수동태", "주의 수동태", "수동태 표현"] }
+          ]
+        },
+        {
+          no: 6, title: "to부정사", status: "ready",
+          units: [
+            { no: 1, title: "명사적 I", hint: "주어 · 보어", yt: "",
+              keywords: ["to부정사", "to 부정사", "명사적", "명사적 I", "주어", "보어"] },
+            { no: 2, title: "명사적 II", hint: "목적어 · 의문사+to부정사", yt: "",
+              keywords: ["to부정사", "to 부정사", "명사적", "명사적 II", "목적어", "의문사+to부정사"] },
+            { no: 3, title: "형용사적", hint: "명사 수식", yt: "",
+              keywords: ["to부정사", "to 부정사", "형용사적", "형용사적 쓰임", "명사 수식"] },
+            { no: 4, title: "부사적", hint: "목적 · 감정 · 판단", yt: "",
+              keywords: ["to부정사", "to 부정사", "부사적", "부사적 쓰임", "목적", "감정", "판단"] },
+            { no: 5, title: "주요 구문", hint: "too ~ to · enough to", yt: "",
+              keywords: ["to부정사", "to 부정사", "주요 구문", "too ~ to", "enough to", "seem to"] }
+          ]
+        },
+        {
+          no: 7, title: "동명사", status: "ready",
+          units: [
+            { no: 1, title: "형태와 역할", hint: "주어 · 보어 · 목적어", yt: "",
+              keywords: ["동명사", "형태와 역할", "형태", "역할", "주어", "보어", "목적어"] },
+            { no: 2, title: "동명사 vs. to부정사 I", hint: "목적어로 쓰는 동사", yt: "",
+              keywords: ["동명사", "to부정사", "동명사 vs. to부정사", "목적어", "동명사 목적어"] },
+            { no: 3, title: "동명사 vs. to부정사 II", hint: "뜻이 다른 동명사·to부정사", yt: "",
+              keywords: ["동명사", "to부정사", "동명사 vs. to부정사", "뜻이 다른", "remember", "forget", "stop", "try"] },
+            { no: 4, title: "주요 표현", hint: "자주 쓰는 표현", yt: "",
+              keywords: ["동명사", "주요 표현", "동명사 표현"] }
+          ]
+        },
+        {
+          no: 8, title: "분사", status: "ready",
+          units: [
+            { no: 1, title: "명사 수식", hint: "현재분사 · 과거분사", yt: "",
+              keywords: ["분사", "명사 수식", "수식", "현재분사", "과거분사"] },
+            { no: 2, title: "보어 역할과 주의 쓰임", hint: "보어 · 주의할 쓰임", yt: "",
+              keywords: ["분사", "보어", "보어 역할", "주의 쓰임", "현재분사", "과거분사"] },
+            { no: 3, title: "감정 분사", hint: "-ing vs -ed", yt: "",
+              keywords: ["분사", "감정 분사", "감정", "-ing", "-ed"] },
+            { no: 4, title: "분사구문", hint: "분사구문의 형태와 의미", yt: "",
+              keywords: ["분사", "분사구문", "분사 구문"] }
+          ]
+        },
+        {
+          no: 9, title: "명사와 관사", status: "ready",
+          units: [
+            { no: 1, title: "셀 수 있는/없는 명사", hint: "가산 · 불가산 명사", yt: "",
+              keywords: ["명사", "관사", "셀 수 있는 명사", "셀 수 없는 명사", "가산명사", "불가산명사"] },
+            { no: 2, title: "수량 표현", hint: "many · much · few · little", yt: "",
+              keywords: ["명사", "수량 표현", "수량", "many", "much", "a lot of", "few", "little"] },
+            { no: 3, title: "주의 명사 표현", hint: "복수·단수로 쓰는 명사", yt: "",
+              keywords: ["명사", "주의 명사", "주의 명사 표현", "복수", "단수"] },
+            { no: 4, title: "관사 a/an, the", hint: "a · an · the", yt: "",
+              keywords: ["관사", "a/an", "the", "a an the", "a", "an", "부정관사", "정관사"] }
+          ]
+        },
+        {
+          no: 10, title: "대명사", status: "ready",
+          units: [
+            { no: 1, title: "인칭대명사와 it", hint: "I · my · me · mine · it", yt: "",
+              keywords: ["대명사", "인칭대명사", "인칭 대명사", "it", "비인칭 주어", "주격", "소유격", "목적격", "소유대명사"] },
+            { no: 2, title: "재귀대명사", hint: "-self / -selves", yt: "",
+              keywords: ["대명사", "재귀대명사", "재귀 대명사", "-self", "-selves"] },
+            { no: 3, title: "one, some, any", hint: "one · some · any", yt: "",
+              keywords: ["대명사", "one", "some", "any"] },
+            { no: 4, title: "one, another, other(s)", hint: "another · other(s)", yt: "",
+              keywords: ["대명사", "one", "another", "other", "others", "one another"] },
+            { no: 5, title: "all, both, each, every", hint: "all · both · each · every", yt: "",
+              keywords: ["대명사", "all", "both", "each", "every"] }
+          ]
+        },
+        {
+          no: 11, title: "형용사와 부사", status: "ready",
+          units: [
+            { no: 1, title: "형용사 역할과 쓰임", hint: "명사 수식 · 보어", yt: "",
+              keywords: ["형용사", "형용사 역할", "형용사 쓰임", "명사 수식", "보어"] },
+            { no: 2, title: "수사", hint: "기수 · 서수", yt: "",
+              keywords: ["형용사", "수사", "기수", "서수"] },
+            { no: 3, title: "수량 형용사", hint: "many · much · a lot of", yt: "",
+              keywords: ["형용사", "수량 형용사", "수량", "many", "much", "a lot of"] },
+            { no: 4, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "",
+              keywords: ["부사", "쓰임", "역할", "형태"] },
+            { no: 5, title: "형용사 vs. 부사", hint: "형용사와 부사 구별", yt: "",
+              keywords: ["부사", "형용사", "형용사 vs. 부사", "형용사와 부사"] }
+          ]
+        },
+        {
+          no: 12, title: "비교 표현", status: "ready",
+          units: [
+            { no: 1, title: "비교·최상급 형태", hint: "규칙 · 불규칙 변화", yt: "",
+              keywords: ["비교", "비교 표현", "비교급", "최상급", "형태", "규칙 변화", "불규칙 변화"] },
+            { no: 2, title: "원급·비교·최상급 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "",
+              keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "쓰임", "as ~ as", "than"] },
+            { no: 3, title: "원급·비교·최상급 표현", hint: "배수 · 비교 구문", yt: "",
+              keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "표현", "배수"] }
+          ]
+        },
+        {
+          no: 13, title: "접속사", status: "ready",
+          units: [
+            { no: 1, title: "등위접속사 and, but, or", hint: "and · but · or", yt: "",
+              keywords: ["접속사", "등위접속사", "등위 접속사", "and", "but", "or"] },
+            { no: 2, title: "상관접속사", hint: "both A and B · either A or B", yt: "",
+              keywords: ["접속사", "상관접속사", "상관 접속사", "both", "either", "neither", "not only"] },
+            { no: 3, title: "시간·이유·결과 접속사", hint: "when · because · so", yt: "",
+              keywords: ["접속사", "종속접속사", "종속 접속사", "시간", "이유", "결과", "when", "because", "so"] },
+            { no: 4, title: "조건·양보와 그 외", hint: "if · although", yt: "",
+              keywords: ["접속사", "종속접속사", "종속 접속사", "조건", "양보", "if", "although"] },
+            { no: 5, title: "접속사 that", hint: "명사절 접속사 that", yt: "",
+              keywords: ["접속사", "that", "접속사 that", "명사절"] },
+            { no: 6, title: "간접의문문", hint: "의문사 + 주어 + 동사", yt: "",
+              keywords: ["접속사", "간접의문문", "간접 의문문", "의문사", "어순"] }
+          ]
+        },
+        {
+          no: 14, title: "관계사", status: "ready",
+          units: [
+            { no: 1, title: "who, which, that", hint: "주격 관계대명사", yt: "",
+              keywords: ["관계사", "관계대명사", "who", "which", "that", "주격"] },
+            { no: 2, title: "who(m), which, that, whose", hint: "목적격 · 소유격 관계대명사", yt: "",
+              keywords: ["관계사", "관계대명사", "who(m)", "whom", "which", "that", "whose", "목적격", "소유격"] },
+            { no: 3, title: "what과 that의 다양한 쓰임", hint: "what · that", yt: "",
+              keywords: ["관계사", "관계대명사", "what", "that"] },
+            { no: 4, title: "전치사+관계대명사, 관계부사", hint: "전치사 + which · 관계부사", yt: "",
+              keywords: ["관계사", "전치사+관계대명사", "관계부사", "where", "when", "why", "how"] }
+          ]
+        },
+        {
+          no: 15, title: "가정법/일치·화법/특수구문", status: "ready",
+          units: [
+            { no: 1, title: "가정법 과거", hint: "If + 과거 · would + 동사원형", yt: "",
+              keywords: ["가정법", "가정법 과거", "if", "would"] },
+            { no: 2, title: "시제 일치", hint: "시제 일치", yt: "",
+              keywords: ["시제 일치", "일치", "시제"] },
+            { no: 3, title: "화법 전환", hint: "직접화법 → 간접화법", yt: "",
+              keywords: ["화법", "화법 전환", "간접화법", "직접화법"] },
+            { no: 4, title: "강조, 도치", hint: "강조 · 도치", yt: "",
+              keywords: ["강조", "도치", "특수구문"] }
           ]
         }
       ]
