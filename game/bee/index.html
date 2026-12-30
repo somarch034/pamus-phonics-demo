@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>🐝 채움 게임관 3호 · Spelling Bee 5×5 서바이벌</title>
+<meta name="description" content="채움 게임관 3호 — Spelling Bee 5×5 서바이벌! VOCA 단어를 듣고 철자해요. 맞히면 O 생존, 틀리거나 시간 초과면 X 탈락 — 최후의 1인까지!">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="bee.css?v=1">
+</head>
+<body class="bee-page">
+
+<svg class="hc-band hc-top" id="hcTop" aria-hidden="true"></svg>
+
+<main id="app">
+
+  <!-- ================================================================ JOIN -->
+  <section id="vJoin" class="screen">
+    <header class="j-head">
+      <div class="top-links">
+        <a class="pill-link" href="../hall/">🏠 게임관</a>
+        <span class="pill-link" id="joinRoomPill">📱 방 코드 ----</span>
+      </div>
+      <div class="j-logo">
+        <img class="j-bee" src="img/bee.svg" alt="꿀벌">
+        <div class="j-title">
+          <span class="j-spell">Spelling</span>
+          <span class="j-bee-word">Bee</span>
+        </div>
+      </div>
+      <p class="j-sub">5×5 서바이벌 · 최후의 1인을 가려라! 🐝</p>
+    </header>
+
+    <div class="j-card">
+      <p class="j-info" id="joinInfo">선생님 칠판에 연결 중...</p>
+      <label class="f-label" for="roomInput">방 코드 (QR을 찍으면 자동으로 채워져요)</label>
+      <input id="roomInput" class="f-input room-input" type="text" maxlength="4" autocomplete="off"
+             autocapitalize="characters" spellcheck="false" placeholder="ABCD" enterkeyhint="next">
+      <label class="f-label" for="nameInput">이름이나 별명</label>
+      <input id="nameInput" class="f-input" type="text" maxlength="10" autocomplete="off"
+             autocapitalize="off" spellcheck="false" placeholder="이름을 입력하세요" enterkeyhint="done">
+      <p class="j-err" id="joinErr" role="alert"></p>
+      <button type="button" class="btn primary big wide" id="enterBtn">🐝 방 입장!</button>
+      <p class="j-hint">들어간 뒤 선생님이 시작하면 내 단어가 나와요!</p>
+    </div>
+  </section>
+
+  <!-- ================================================================ LOBBY -->
+  <section id="vLobby" class="screen" hidden>
+    <div class="p-top">
+      <span class="rm-tag" id="lobbyRoomTag">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+      <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+    </div>
+    <div class="p-card p-me">
+      <div class="p-avatar">🐝</div>
+      <h2 class="p-name" id="lobbyName">민수</h2>
+      <p class="p-sub" id="lobbySub">방에 입장했어요!</p>
+      <div class="p-teambadge" id="lobbyTeam" hidden></div>
+    </div>
+    <div class="p-card">
+      <p class="p-big">🟡 선생님이 게임을 시작할 때까지 기다려요!</p>
+      <p class="p-hint" id="lobbyConfig"></p>
+      <p class="p-hint">라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b style="color:var(--green)">O 생존</b> · 틀리거나 시간 초과면 <b style="color:var(--red)">X 탈락</b>!</p>
+    </div>
+  </section>
+
+  <!-- ================================================================ PLAY -->
+  <section id="vPlay" class="screen" hidden>
+    <div class="p-top">
+      <span class="rm-tag" id="playRoomTag">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+    </div>
+    <div class="play-top">
+      <span class="play-round" id="playRound">ROUND 1</span>
+      <span class="play-team" id="playTeam" hidden></span>
+      <div class="play-timer" id="playTimer"><b id="playTimerNum">20</b><small>초</small></div>
+    </div>
+    <div class="word-card" id="wordCard">
+      <button type="button" class="tts-btn" id="ttsBtn">🔊 <span>발음 듣기</span></button>
+      <p class="meaning" id="meaning">…</p>
+      <p class="meaning-sub">뜻을 보고, 들리는 단어를 철자해요!</p>
+      <div class="slots" id="slots" aria-label="입력한 글자"></div>
+      <div class="play-paused-cover" id="playPaused" hidden>⏸️ 선생님이 잠깐 멈췄어요</div>
+    </div>
+    <div class="keyboard" id="keyboard" aria-label="알파벳 키보드"></div>
+    <div class="play-actions">
+      <button type="button" class="btn ghost" id="clearBtn">← 지우기</button>
+      <button type="button" class="btn primary big" id="submitBtn">✔ 제출!</button>
+    </div>
+    <p class="p-hint center" id="playNote">제출은 한 번만! 시간이 끝나면 자동으로 제출돼요.</p>
+  </section>
+
+  <!-- ================================================================ RESULT -->
+  <section id="vResult" class="screen" hidden>
+    <div class="p-top">
+      <span class="rm-tag" id="resultRoomTag">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+      <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+    </div>
+    <div class="result-card">
+      <div class="result-stamp ok" id="resultStamp">O</div>
+      <h2 class="result-title ok" id="resultTitle">정답! 생존!</h2>
+      <p class="result-word" id="resultWord">apple</p>
+      <p class="result-meaning" id="resultMeaning">사과</p>
+      <p class="result-your" id="resultYour"></p>
+      <p class="p-hint" id="resultHint">다음 라운드를 기다려요!</p>
+    </div>
+  </section>
+
+  <!-- ================================================================ WAIT -->
+  <section id="vWait" class="screen" hidden>
+    <div class="p-top">
+      <span class="rm-tag" id="waitRoomTag">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+      <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+    </div>
+    <div class="p-card p-me">
+      <div class="p-avatar" id="waitEmoji">🐝</div>
+      <h2 class="p-name" id="waitName">민수</h2>
+      <p class="p-sub" id="waitState">생존!</p>
+      <div class="p-teambadge" id="waitTeam" hidden></div>
+    </div>
+    <div class="p-card">
+      <p class="p-big" id="waitTitle">다음 라운드를 기다려요!</p>
+      <p class="p-hint" id="waitSub"></p>
+      <p class="p-pause" id="waitPause" hidden>⏸️ 선생님이 게임을 잠깐 멈췄어요</p>
+    </div>
+  </section>
+
+  <!-- ================================================================ WINNER -->
+  <section id="vWin" class="screen" hidden>
+    <div class="p-top">
+      <span class="rm-tag" id="winRoomTag">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+      <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+    </div>
+    <div class="win-card">
+      <div class="win-trophy">🏆</div>
+      <h2 id="winTitle">최후의 1인!</h2>
+      <p class="win-sub" id="winSub"></p>
+      <ol class="win-rank" id="winRank"></ol>
+    </div>
+  </section>
+
+</main>
+
+<!-- 나가기 확인 -->
+<div class="rm-confirm" id="rmConfirm" hidden>
+  <div class="rm-confirm-card">
+    <p>방에서 나갈까요?<br><small style="font-size:13px;color:var(--ink-soft)">같은 이름으로 다시 들어오면 생존/탈락 상태 그대로 이어가요!</small></p>
+    <div class="rm-confirm-btns">
+      <button type="button" class="btn ghost small" id="rmLeaveNo">계속 하기</button>
+      <button type="button" class="btn small danger" id="rmLeaveYes">🚪 나가기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<footer class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+<svg class="hc-band hc-bottom" id="hcBottom" aria-hidden="true"></svg>
+
+<script src="data.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="sfx.js?v=1"></script>
+<script src="realtime.js?v=1"></script>
+<script src="bee.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" role="img" aria-label="귀여운 꿀벌">
+  <!-- 점선 비행 궤적 (왼쪽 아래를 크게 루프) -->
+  <path d="M14 226 C 30 168, 92 158, 100 196 C 106 226, 66 240, 52 214 C 38 186, 78 152, 112 170 C 138 184, 148 190, 168 176"
+        fill="none" stroke="#2B2A26" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/>
+  <!-- 날개 2장 (부드러운 둥근 날개) -->
+  <g stroke="#2B2A26" stroke-width="5" stroke-linejoin="round">
+    <ellipse cx="171" cy="85" rx="43" ry="26" transform="rotate(-32 171 85)" fill="#EAF7FF"/>
+    <ellipse cx="216" cy="70" rx="40" ry="24" transform="rotate(-14 216 70)" fill="#F4FBFF"/>
+  </g>
+  <!-- 몸통 (노랑 + 검정 줄무늬 + 침) -->
+  <g transform="rotate(-14 206 138)">
+    <polygon points="98,138 122,120 122,156" fill="#2B2A26" stroke="#2B2A26" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="178" cy="138" rx="72" ry="46" fill="#FFD62A" stroke="#2B2A26" stroke-width="5"/>
+    <clipPath id="beeBodyClip"><ellipse cx="178" cy="138" rx="68" ry="42"/></clipPath>
+    <g clip-path="url(#beeBodyClip)">
+      <rect x="146" y="88" width="20" height="100" fill="#2B2A26" transform="rotate(8 156 138)"/>
+      <rect x="186" y="88" width="20" height="100" fill="#2B2A26" transform="rotate(8 196 138)"/>
+    </g>
+    <ellipse cx="178" cy="138" rx="72" ry="46" fill="none" stroke="#2B2A26" stroke-width="5"/>
+    <ellipse cx="136" cy="112" rx="16" ry="8" fill="#FFE98A" opacity=".85" transform="rotate(-18 136 112)"/>
+  </g>
+  <!-- 더듬이 2개 -->
+  <g fill="none" stroke="#2B2A26" stroke-width="5" stroke-linecap="round">
+    <path d="M246 82 C 242 62, 232 54, 224 46"/>
+    <path d="M274 80 C 282 62, 292 54, 298 46"/>
+  </g>
+  <circle cx="222" cy="44" r="9" fill="#2B2A26"/>
+  <circle cx="300" cy="44" r="9" fill="#2B2A26"/>
+  <!-- 머리 (크고 동그란 노란 얼굴) -->
+  <circle cx="260" cy="128" r="47" fill="#FFD62A" stroke="#2B2A26" stroke-width="5"/>
+  <ellipse cx="243" cy="108" rx="13" ry="8" fill="#FFE98A" opacity=".9" transform="rotate(-24 243 108)"/>
+  <!-- 큰 눈 2개 -->
+  <g>
+    <circle cx="244" cy="124" r="13.5" fill="#FFFFFF" stroke="#2B2A26" stroke-width="3.5"/>
+    <circle cx="276" cy="124" r="13.5" fill="#FFFFFF" stroke="#2B2A26" stroke-width="3.5"/>
+    <circle cx="246" cy="126" r="7.5" fill="#2B2A26"/>
+    <circle cx="278" cy="126" r="7.5" fill="#2B2A26"/>
+    <circle cx="249" cy="122" r="2.6" fill="#FFFFFF"/>
+    <circle cx="281" cy="122" r="2.6" fill="#FFFFFF"/>
+  </g>
+  <!-- 볼터치 + 웃는 입 -->
+  <ellipse cx="228" cy="142" rx="7" ry="4.5" fill="#FF9BB0" opacity=".75"/>
+  <ellipse cx="292" cy="142" rx="7" ry="4.5" fill="#FF9BB0" opacity=".75"/>
+  <path d="M247 143 Q 260 158 273 143" fill="none" stroke="#2B2A26" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

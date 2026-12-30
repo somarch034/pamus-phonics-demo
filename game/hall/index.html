@@ -3,91 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F2D6A7">
+<meta name="theme-color" content="#FFF8E6">
 <title>🏠 채움 게임관 · 게임 허브</title>
-<meta name="description" content="채움 게임관 — 1호 파닉스 주사위 레이스(픽셀아트)와 2호 단어·그림 짝 맞추기(3D 클레이 카드)를 한 곳에서! 0원, 외부 CDN 없음.">
+<meta name="description" content="채움 게임관 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · Spelling Bee 5×5 서바이벌. 우리 학원 단어로 노는 0원 수업 게임 3종!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../match/match.css?v=1">
 <style>
-  .hall-page { max-width: 980px; margin: 0 auto; padding: 12px 14px calc(20px + env(safe-area-inset-bottom)); }
-  .hall-head { text-align: center; }
+  @font-face {
+    font-family: 'Jua';
+    src: url('../assets/fonts/Jua.woff2') format('woff2');
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Outfit';
+    src: url('../../assets/fonts/Outfit-ExtraBold.woff2') format('woff2');
+    font-weight: 800; font-style: normal; font-display: swap;
+  }
+  :root {
+    --ink: #4A2E1B; --ink-soft: #7C5B3F; --ink-faint: #B0946F;
+    --cream: #FFFBF0; --paper: #FFF3DC; --sand: #D9B27C; --brick: #8A4A23;
+    --coral: #F0563C; --gold: #FFC93C;
+    --f-ko: 'Jua', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --f-en: 'Outfit', 'Jua', sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--f-ko); color: var(--ink);
+    background: radial-gradient(circle at 50% -10%, #FFF8E6 0%, #FBE8C6 45%, #F4DDB2 80%, #EECB98 100%);
+    background-attachment: fixed;
+    min-height: 100dvh; -webkit-font-smoothing: antialiased;
+  }
+  .hall-page { max-width: 1080px; margin: 0 auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .hall-head { text-align: center; margin-bottom: 18px; }
   .hall-title {
-    margin: 2px 0 4px; font-family: var(--f-ko); font-weight: 400;
-    font-size: clamp(34px, 9vw, 54px); color: var(--coral);
+    margin: 0 0 6px; font-family: var(--f-ko); font-weight: 400;
+    font-size: clamp(34px, 8.6vw, 54px); color: var(--coral);
     -webkit-text-stroke: 1.3px var(--brick); paint-order: stroke fill;
     text-shadow: 2px 2px 0 var(--brick), 5px 5px 0 rgba(138,74,35,.2);
   }
-  .hall-sub { margin: 0 0 14px; font-size: 15px; color: var(--ink-soft); }
-  .hall-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media (min-width: 760px) { .hall-grid { grid-template-columns: 1fr 1fr; } }
+  .hall-sub { margin: 0; font-size: 15.5px; color: var(--ink-soft); }
+  .hall-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(3, 1fr); } }
+
   .hall-card {
-    background: var(--cream); border: 4px solid var(--brick); border-radius: 24px;
-    box-shadow: 0 8px 0 var(--sand), inset 0 0 0 4px #FFF3D9;
-    padding: 16px 15px 15px; display: flex; flex-direction: column; gap: 8px;
+    background: var(--cream); border: 4px solid var(--brick); border-radius: 30px;
+    box-shadow: 0 9px 0 var(--sand), inset 0 0 0 5px #FFF3D9;
+    padding: 30px 20px 24px; display: flex; flex-direction: column; align-items: center;
+    gap: 14px; text-align: center;
   }
-  .hall-card.g1 { border-color: #3B2A20; box-shadow: 0 8px 0 #8CC85C, inset 0 0 0 4px #F1FBE6; }
-  .hall-card .num {
-    align-self: flex-start; font-family: var(--f-en); font-size: 12px; letter-spacing: .12em;
-    background: var(--gold); border: 2.5px solid var(--brick); border-radius: 999px; padding: 3px 10px;
+  .hall-card .art {
+    font-size: clamp(76px, 16vw, 104px); line-height: 1; margin: 2px 0 0;
+    filter: drop-shadow(0 5px 0 rgba(138,74,35,.16));
   }
-  .hall-card.g1 .num { background: #8CC85C; border-color: #3B2A20; color: #fff; }
-  .hall-card .art { font-size: 56px; line-height: 1; text-align: center; margin: 2px 0; }
-  .hall-card h2 { margin: 0; text-align: center; font-weight: 400; font-size: clamp(23px, 5.6vw, 30px); color: var(--ink); }
-  .hall-card p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.45; text-align: center; }
-  .hall-card .tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 2px; }
-  .hall-card .tags span { font-size: 12px; background: var(--paper); border: 2px solid var(--brick); border-radius: 999px; padding: 2px 8px; }
-  .hall-card .acts { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: auto; padding-top: 8px; }
-  .hall-card .acts .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .hall-card a.btn { text-decoration: none; }
-  .hall-card .btn.primary.big { font-size: 21px; min-height: 52px; }
-  .hall-card.g1 .btn.primary { background: linear-gradient(180deg, #A8DB79, #8CC85C); }
-  .hall-foot { margin-top: 18px; }
+  .hall-card h2 {
+    margin: 0; font-weight: 400; font-size: clamp(26px, 5.8vw, 33px); line-height: 1.15;
+    color: var(--ink); word-break: keep-all;
+    min-height: 2.3em; display: flex; align-items: center; justify-content: center;
+  }
+  .hall-card .go {
+    margin-top: 8px; width: 100%; min-height: 62px; font-family: var(--f-ko);
+    font-size: clamp(22px, 5.6vw, 26px); color: var(--ink); text-decoration: none;
+    background: linear-gradient(180deg, #FFD65C, #FFC13B);
+    border: 3.5px solid var(--brick); border-radius: 999px;
+    box-shadow: 0 5px 0 var(--brick);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .hall-card .go:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--brick); }
+  .hall-card .go:focus-visible { outline: 3px solid #3E6BFF; outline-offset: 3px; }
+  .hall-card.g1 .go { background: linear-gradient(180deg, #A8DB79, #8CC85C); }
+  .hall-card.g3 .go { background: linear-gradient(180deg, #FFE255, #FFC61C); }
+
+  .hall-foot { text-align: center; font-size: 12px; color: var(--ink-faint); letter-spacing: .02em; margin: 22px 0 4px; }
 </style>
 </head>
 <body>
 <main class="hall-page">
   <header class="hall-head">
-    <p class="kicker">CHAEUM GAME HALL</p>
     <h1 class="hall-title">🏠 채움 게임관</h1>
-    <p class="hall-sub">우리 학원 단어로 노는 0원 수업 게임 2종 — 교실 칠판 보드 + 학생 폰 컨트롤러</p>
+    <p class="hall-sub">우리 학원 단어로 노는 0원 수업 게임 3종</p>
   </header>
 
   <div class="hall-grid">
     <!-- 1호 -->
     <section class="hall-card g1">
-      <span class="num">1호 · PIXEL ART</span>
-      <div class="art">🎲</div>
+      <div class="art" aria-hidden="true">🎲</div>
       <h2>파닉스 주사위 레이스</h2>
-      <p>Sound Doctor SD 1~6 교재 단어로 즐기는 주사위 레이스! 주사위를 굴리고, 단어를 읽고(말하기·스펠링·뜻), 결승선까지!</p>
-      <div class="tags"><span>🔤 SD 1~6 · 380단어</span><span>🎲 12·18·24칸</span><span>🎤 4가지 도전</span><span>🕹 픽셀 코니 8종</span></div>
-      <div class="acts">
-        <a class="btn primary big" href="../">🎲 학생 게임 시작</a>
-        <div class="row2">
-          <a class="btn ghost small" href="../teacher/">⚙ 선생님 설정</a>
-          <a class="btn ghost small" href="../board/">🖥️ 칠판 보드</a>
-        </div>
-      </div>
+      <a class="go" href="../">학생 게임 시작</a>
     </section>
 
     <!-- 2호 -->
     <section class="hall-card g2">
-      <span class="num">2호 · 3D CLAY CARDS</span>
-      <div class="art">🃏</div>
+      <div class="art" aria-hidden="true">🃏</div>
       <h2>단어·그림 짝 맞추기</h2>
-      <p>3D 코니 이디엄 150장과 SD 1~6 단어 카드를 뒤집어 단어와 그림을 짝 맞춰요! 짝 성공 = +1점 + 한 번 더! 개인전·팀전(2~4팀) 지원.</p>
-      <div class="tags"><span>💬 이디엄 150</span><span>🔤 SD 1~6 · 380단어</span><span>🃏 6·8·10쌍</span><span>⚔️ 개인전·팀전</span></div>
-      <div class="acts">
-        <a class="btn primary big" href="../match/">🃏 학생 게임 시작</a>
-        <div class="row2">
-          <a class="btn ghost small" href="../match/teacher/">⚙ 선생님 설정</a>
-          <a class="btn ghost small" href="../match/board/">🖥️ 칠판 보드</a>
-        </div>
-      </div>
+      <a class="go" href="../match/">학생 게임 시작</a>
+    </section>
+
+    <!-- 3호 -->
+    <section class="hall-card g3">
+      <div class="art" aria-hidden="true">🐝</div>
+      <h2>Spelling Bee 서바이벌 5×5</h2>
+      <a class="go" href="../bee/">학생 게임 시작</a>
     </section>
   </div>
 
-  <p class="foot hall-foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+  <p class="hall-foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
 </main>
 </body>
 </html>
