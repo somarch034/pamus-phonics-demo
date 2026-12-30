@@ -134,6 +134,41 @@
     return nm + ' · Set ' + p.from + '~' + p.to;
   }
 
+  /* ------------------------------------------------ 대회 구분 · 경기 규칙 */
+  function currentScopeInfo() {
+    var st = R.state;
+    if (st && st.scope) {
+      var si = CORE.scopeInfo(st.scope, st.scopeLabel || '');
+      if (st.eventTitle) si.title = st.eventTitle;
+      if (st.winnerTitle) si.winnerTitle = st.winnerTitle;
+      if (st.scopeBadge) si.badge = st.scopeBadge;
+      return si;
+    }
+    return CORE.scopeInfo(params.get('scope') || 'academy', params.get('label') || '');
+  }
+  function currentModeInfo() {
+    var st = R.state;
+    if (st && st.gameMode) return CORE.modeInfo(st.gameMode, st.totalRounds);
+    return CORE.modeInfo(params.get('mode') || 'survival', params.get('rounds') || 10);
+  }
+  function applyScopeDOM() {
+    var si = currentScopeInfo(), mi = currentModeInfo();
+    var jr = $('#joinRibbon'); if (jr) jr.textContent = si.title;
+    var jw = $('#joinRibbonWrap'); if (jw) jw.className = 'j-ribbon' + (si.isClass ? ' class' : '');
+    var jk = $('#joinKicker'); if (jk) jk.textContent = si.kicker;
+    var js = $('#joinSub');
+    if (js) js.textContent = mi.isScore ? '다득점 대결 · 정답을 가장 많이 맞힌 친구가 1등!' : '5×5 서바이벌 · 최후의 1인을 가려라!';
+    var sb = document.querySelectorAll('[data-scope-badge]');
+    for (var i = 0; i < sb.length; i++) { sb[i].className = 'scope-badge ' + si.scope; var bt = sb[i].querySelector('b'); if (bt) bt.textContent = si.badge; }
+    var mb = document.querySelectorAll('[data-mode-badge]');
+    for (var k = 0; k < mb.length; k++) { mb[k].className = 'mode-badge ' + mi.mode; var mt = mb[k].querySelector('b'); if (mt) mt.textContent = mi.badge; }
+    var tl = document.querySelectorAll('[data-scope-title]');
+    for (var j = 0; j < tl.length; j++) tl[j].textContent = si.title;
+    var wr = $('#winRibbonText'); if (wr) wr.textContent = si.winnerTitle;
+    var wc = $('#winCard'); if (wc) wc.className = 'win-card frame-royal' + (si.isClass ? ' is-class' : '');
+    document.title = si.title + ' · Spelling Bee 5×5';
+  }
+
   /* ---------------------------------------------------------------- realtime */
   function connect(room) {
     if (R.rt) { try { R.rt.close(); } catch (e) { } }
@@ -521,10 +556,19 @@
 
   function renderLobby() {
     var st = R.state, me = myPlayer();
+    var mi = currentModeInfo();
     $('#lobbyName').textContent = (me && me.name) || R.name;
     var n = st && st.players ? st.players : [];
     var aliveN = n.filter(function (p) { return p.alive; }).length;
-    $('#lobbySub').textContent = st ? ('방에 입장했어요! (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중 · 생존 ' + aliveN + '명)') : '방에 입장했어요!';
+    $('#lobbySub').textContent = st
+      ? (mi.isScore
+        ? ('방에 입장했어요! (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중 · 총 ' + mi.totalRounds + '라운드)')
+        : ('방에 입장했어요! (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중 · 생존 ' + aliveN + '명)'))
+      : '방에 입장했어요!';
+    var lr = $('#lobbyRule');
+    if (lr) lr.innerHTML = mi.isScore
+      ? '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">+1점</b> · 틀려도 <b class="t-x">탈락 없이</b> 다음 라운드 계속! · 정답 많은 순 <b>1등</b>!'
+      : '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!';
     var tb = $('#lobbyTeam');
     var td = teamOf(me);
     if (td) {
@@ -602,11 +646,15 @@
     var meaning = (d && d.meaning) ? d.meaning : ((R.word && R.word.round === st.round) ? R.word.m : '');
     var answer = d ? d.answer : (R.answer || '');
     var streak = d ? (d.streak || 0) : (me.streak || 0);
+    var mi = currentModeInfo(), isScore = mi.isScore;
+    var card = $('#resultCard'); if (card) card.classList.toggle('score', isScore);
     var stamp = $('#resultStamp'), title = $('#resultTitle');
-    stamp.className = 'result-stamp ' + (correct ? 'ok' : 'x');
+    var rcls = correct ? 'ok' : (isScore ? 'miss' : 'x');
+    stamp.className = 'result-stamp ' + rcls;
     stamp.textContent = correct ? 'O' : 'X';
-    title.className = 'result-title ' + (correct ? 'ok' : 'x');
-    title.textContent = correct ? '정답! 생존!' : (timeout ? '시간 초과! 탈락...' : '아쉬워요! 탈락...');
+    title.className = 'result-title ' + rcls;
+    if (isScore) title.textContent = correct ? '정답! +1점!' : (timeout ? '시간 초과! 아쉬워요' : '오답! 다음 라운드 계속 도전!');
+    else title.textContent = correct ? '정답! 생존!' : (timeout ? '시간 초과! 탈락...' : '아쉬워요! 탈락...');
     $('#resultWord').textContent = word || '';
     $('#resultWord').hidden = !word;
     $('#resultMeaning').textContent = meaning || '';
@@ -615,9 +663,14 @@
     if (correct) your.textContent = '✔ "' + word + '" 정확해요!' + (streak >= 2 ? ' · ' + streak + '연속 정답!' : '');
     else if (answer) your.textContent = '내 답: ' + answer + ' → 정답은 "' + word + '"';
     else your.textContent = '답을 적지 못했어요 → 정답은 "' + word + '"';
+    var sc = $('#resultScore');
+    if (sc) {
+      sc.hidden = !isScore;
+      if (isScore) sc.innerHTML = '현재 <b>' + (me.correctCount || 0) + '점</b> · ROUND ' + st.round + ' / ' + (st.totalRounds || mi.totalRounds);
+    }
     $('#resultHint').textContent = correct
       ? '다음 라운드를 기다려요!'
-      : '다음 라운드를 구경해요. 최후의 1인을 기다려요!';
+      : (isScore ? '다음 라운드에서 다시 도전! 점수는 그대로예요!' : '다음 라운드를 구경해요. 최후의 1인을 기다려요!');
   }
 
   function renderWait() {
@@ -627,9 +680,10 @@
     var wm = $('#waitEmoji');
     if (wm) wm.innerHTML = '<img class="' + (alive ? '' : 'out') + '" src="img/royal_bee.svg?v=3" alt="' + (alive ? '생존' : '탈락') + '">';
     if (wm) wm.className = 'p-avatar' + (alive ? '' : ' out');
+    var mi = currentModeInfo(), isScore = mi.isScore;
     var ws = $('#waitState');
-    ws.textContent = alive ? '생존!' : '탈락...';
-    ws.style.color = alive ? 'var(--green)' : 'var(--ink-faint)';
+    ws.textContent = isScore ? ('현재 ' + ((me && me.correctCount) || 0) + '점') : (alive ? '생존!' : '탈락...');
+    ws.style.color = (isScore || alive) ? 'var(--green)' : 'var(--ink-faint)';
     var tb = $('#waitTeam');
     var td = teamOf(me);
     if (td) { tb.hidden = false; tb.style.background = td.bg; tb.innerHTML = '<i class="team-dot" style="background:' + td.color + '"></i><b>' + esc(td.name) + '</b>'; }
@@ -639,7 +693,16 @@
     var title = $('#waitTitle'), sub = $('#waitSub');
     if (!st || !me) { title.textContent = '연결을 기다리는 중...'; sub.textContent = ''; return; }
     var aliveN = st.aliveCount || 0, total = st.totalCount || 0;
-    if (st.phase === 'round') {
+    if (isScore) {
+      var pts = me ? (me.correctCount || 0) : 0, tr = st.totalRounds || mi.totalRounds;
+      if (st.phase === 'round') {
+        title.textContent = (me && me.hasWord) ? '단어가 곧 나와요!' : '이번 라운드 준비 중...';
+        sub.textContent = 'ROUND ' + st.round + ' / ' + tr + ' · 현재 ' + pts + '점';
+      } else if (st.phase === 'reveal') {
+        title.textContent = '다음 라운드를 기다려요!';
+        sub.textContent = 'ROUND ' + st.round + ' / ' + tr + ' 끝 · 현재 ' + pts + '점';
+      } else { title.textContent = '현재 ' + pts + '점'; sub.textContent = ''; }
+    } else if (st.phase === 'round') {
       if (alive) {
         if (me.hasWord) { title.textContent = '단어가 곧 나와요!'; sub.textContent = 'ROUND ' + st.round + ' · 생존자 ' + aliveN + '명'; }
         else { title.textContent = '이번 라운드는 잠시 구경!'; sub.textContent = '다음 라운드부터 참여해요 · 생존자 ' + aliveN + '명'; }
@@ -659,19 +722,42 @@
   function renderWin() {
     var st = R.state, me = myPlayer();
     if (!st) return;
+    var si = currentScopeInfo(), mi = currentModeInfo();
+    var kick = $('#winKicker'); if (kick) kick.textContent = mi.isScore ? 'FINAL AWARD!' : 'CHAMPION!';
+    var title = $('#winTitle'), sub = $('#winSub');
+    var ol = $('#winRank');
+    ol.innerHTML = '';
+    if (mi.isScore) {
+      var rk = st.ranking || [];
+      var mine = null;
+      for (var i = 0; i < rk.length; i++) if (rk[i].id === R.playerId) mine = rk[i];
+      title.textContent = (mine && mine.rank === 1) ? (st.coWin ? '공동 1등!' : '1등 우승!') : '최종 순위 발표!';
+      sub.textContent = (mine && mine.rank === 1)
+        ? ('축하해요, ' + ((me && me.name) || R.name) + '님! ' + si.winnerTitle)
+        : (mine ? ('내 순위 · ' + (mine.co ? '공동 ' : '') + mine.rank + '등 · ' + (mine.correctCount || 0) + '점') : '');
+      rk.forEach(function (r) {
+        var li = document.createElement('li');
+        li.className = 'r' + (r.rank <= 3 ? r.rank : 'x') + (r.co ? ' co' : '') + (r.id === R.playerId ? ' mine' : '');
+        var td = (r.team >= 0 && st.teamCount) ? CORE.teamDef(r.team) : null;
+        li.innerHTML = '<span class="rk-medal">' + r.rank + '등</span>' +
+          (td ? '<span class="rk-dot" style="background:' + td.color + '"></span>' : '') +
+          '<b>' + esc(r.name) + '</b>' + (r.co ? '<span class="rk-co">공동 ' + r.rank + '등</span>' : '') +
+          '<span class="rk-score">' + (r.correctCount || 0) + '점</span>' +
+          (r.rank === 1 ? '<img class="rk-crown" src="img/crown.svg?v=2" alt="1등 왕관">' : '');
+        ol.appendChild(li);
+      });
+      return;
+    }
     var wins = st.winners || [];
     var iAm = wins.some(function (w) { return w.id === R.playerId; });
     var names = wins.map(function (w) { return w.name; }).join(', ');
-    var title = $('#winTitle'), sub = $('#winSub');
     if (iAm) {
       title.textContent = st.coWin ? '공동 우승!' : '최후의 1인!';
-      sub.textContent = '축하해요, ' + ((me && me.name) || R.name) + '님! 제1회 채움 스펠링비 챔피언!';
+      sub.textContent = '축하해요, ' + ((me && me.name) || R.name) + '님! ' + si.winnerTitle;
     } else {
       title.textContent = st.coWin ? '공동 우승!' : '우승자 발표!';
       sub.textContent = (names || '？') + (st.teamCount && wins.length && wins[0].team >= 0 ? ' (' + CORE.teamLabel(wins[0].team) + ')' : '');
     }
-    var ol = $('#winRank');
-    ol.innerHTML = '';
     wins.forEach(function (w) {
       var li = document.createElement('li');
       var td = (w.team >= 0 && st.teamCount) ? CORE.teamDef(w.team) : null;
@@ -696,13 +782,20 @@
     if (!me) return 'lobby';
     if (st.phase === 'lobby') return 'lobby';
     if (st.phase === 'winner') return 'win';
-    if (st.phase === 'reveal') return 'wait';
+    if (st.phase === 'reveal') {
+      /* 다득점: 라운드가 끝나도 다음 라운드 전까지 내 결과(득점/오답 · 현재 N점)를 계속 보여요 */
+      if (st.gameMode === 'score' && R.resultData && R.resultData.round === st.round) return 'result';
+      return 'wait';
+    }
     if (st.phase === 'round') {
       if (R.resultData && R.resultData.round === st.round) return 'result';
       if (me.alive && me.hasWord && !me.answered) {
         return (R.word && R.word.round === st.round) ? 'play' : 'wait';
       }
-      if (me.answered && me.result === 'O' && me.alive) return 'result';
+      if (me.answered) {
+        if (st.gameMode === 'score') return 'result';
+        if (me.result === 'O' && me.alive) return 'result';
+      }
       return 'wait';
     }
     return 'wait';
@@ -715,6 +808,7 @@
       var el = document.getElementById(VIEWS[v]);
       if (el) el.hidden = v !== view;
     });
+    applyScopeDOM();
     switch (view) {
       case 'join': renderJoin(); break;
       case 'lobby': renderLobby(); break;

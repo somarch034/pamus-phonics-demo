@@ -11,16 +11,24 @@
   var gameBase = new URL('../', location.href).href;
   var boardBase = new URL('../board/', location.href).href;
 
-  var st = { levelId: 'basic1', from: 1, to: 40, time: CFG.defaultTime || 20, teamCount: 0 };
+  var st = {
+    levelId: 'basic1', from: 1, to: 40, time: CFG.defaultTime || 20, teamCount: 0,
+    scope: 'academy', labels: { academy: '', 'class': '' },
+    gameMode: 'survival', totalRounds: 10
+  };
 
   function setCount() { return CORE.setCountOf(st.levelId); }
   function pool() { return CORE.rangeWords(st.levelId, st.from, st.to); }
-  function buildBoardUrl() {
-    return boardBase + '?' + CORE.configQuery({ levelId: st.levelId, from: st.from, to: st.to, time: st.time, teamCount: st.teamCount }, '');
+  function scopeInfo() { return CORE.scopeInfo(st.scope, st.labels[st.scope] || ''); }
+  function modeInfo() { return CORE.modeInfo(st.gameMode, st.totalRounds); }
+  function cfgNow() {
+    return {
+      levelId: st.levelId, from: st.from, to: st.to, time: st.time, teamCount: st.teamCount,
+      scope: st.scope, label: st.labels[st.scope] || '', gameMode: st.gameMode, totalRounds: st.totalRounds
+    };
   }
-  function buildStudentUrl() {
-    return gameBase + '?' + CORE.configQuery({ levelId: st.levelId, from: st.from, to: st.to, time: st.time, teamCount: st.teamCount }, '');
-  }
+  function buildBoardUrl() { return boardBase + '?' + CORE.configQuery(cfgNow(), ''); }
+  function buildStudentUrl() { return gameBase + '?' + CORE.configQuery(cfgNow(), ''); }
 
   var toastTimer = null;
   function toast(msg) {
@@ -40,6 +48,16 @@
       if (st.from > st.to) { var t = st.from; st.from = st.to; st.to = t; }
       if (CFG.times.some(function (x) { return x.v === +o.time; })) st.time = +o.time;
       if ([0, 2, 3, 4].indexOf(+o.teamCount) >= 0) st.teamCount = +o.teamCount;
+      /* 대회 구분 · 경기 규칙 */
+      var ol = (o.labels && typeof o.labels === 'object') ? o.labels : {};
+      st.labels = {
+        academy: CORE.cleanLabel(ol.academy != null ? ol.academy : '', 'academy'),
+        'class': CORE.cleanLabel(ol['class'] != null ? ol['class'] : '', 'class')
+      };
+      st.scope = CORE.cleanScope(o.scope || 'academy');
+      if (o.label) st.labels[st.scope] = CORE.cleanLabel(o.label, st.scope);
+      st.gameMode = CORE.cleanMode(o.gameMode || 'survival');
+      st.totalRounds = CORE.cleanRounds(o.totalRounds || 10);
     } catch (e) { }
   }
 
@@ -100,6 +118,40 @@
     }
     $('#rangeNote').textContent = '※ 뜻이 있는 단일 영단어만 출제돼요. 구·숙어(예: "take place"), 하이픈·기호가 있는 표제어는 스펠링에 맞지 않아 빠집니다.';
   }
+  function badgeHTML(si, mi) {
+    return '<span class="scope-badge ' + si.scope + '"><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>' + esc(si.badge) + '</b></span>' +
+      ' <span class="mode-badge ' + mi.mode + '"><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>' + esc(mi.badge) + '</b></span>';
+  }
+  function renderCompUI() {
+    var si = scopeInfo(), mi = modeInfo();
+    var sb = $('#tScopeBadge'); if (sb) { sb.className = 'scope-badge ' + si.scope; var b1 = sb.querySelector('b'); if (b1) b1.textContent = si.badge; }
+    var mb = $('#tModeBadge'); if (mb) { mb.className = 'mode-badge ' + mi.mode; var b2 = mb.querySelector('b'); if (b2) b2.textContent = mi.badge; }
+    var rib = $('#tRibbon'); if (rib) { rib.className = 't-ribbon' + (si.isClass ? ' class' : ''); rib.textContent = si.title; }
+    var scBar = $('#tScopeBar'); if (scBar) scBar.classList.toggle('is-class', si.isClass);
+    ['tScopeAcademy', 'tScopeClass'].forEach(function (id) {
+      var btn = $('#' + id); if (!btn) return;
+      var on = btn.dataset.scope === si.scope;
+      btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    ['tModeSurvival', 'tModeScore'].forEach(function (id) {
+      var btn = $('#' + id); if (!btn) return;
+      var on = btn.dataset.mode === mi.mode;
+      btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var inp = $('#tScopeLabel');
+    if (inp) {
+      if (document.activeElement !== inp) inp.value = si.label;
+      inp.placeholder = si.placeholder; inp.maxLength = si.max;
+    }
+    var cap = $('#tScopeLabelCap');
+    if (cap) cap.textContent = si.isClass ? '반 이름 (비워 두면 기본: 우리 반 스펠링비)' : '행사 이름 (비워 두면 기본: 제1회 채움 스펠링비 챔피언십)';
+    var rf = $('#tRoundsField'); if (rf) rf.hidden = !mi.isScore;
+    var rs = $('#tRounds'); if (rs) rs.value = String(st.totalRounds);
+    var mh = $('#tModeHint');
+    if (mh) mh.innerHTML = mi.isScore
+      ? '다득점 = 틀려도 탈락 없이 <b>' + mi.totalRounds + '라운드</b> 뒤 정답 많은 순 <b>1·2·3등</b> 시상! (오답·시간 초과는 점수 변화 없음) · 동점은 정답 속도가 빠른 친구가 앞서요!'
+      : '서바이벌 = 틀리거나 시간 초과면 X 탈락 → <b>최후의 1인</b> 우승! · 타일이 회색으로 가라앉아요.';
+  }
   function renderQR() {
     var url = buildBoardUrl();
     try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 248, quiet: 4, dark: '#241F45', light: '#FFFFFF' }); }
@@ -107,12 +159,16 @@
     $('#urlText').textContent = url;
     $('#urlText').title = url;
     var lv = CORE.levelById(st.levelId);
-    $('#qrWho').innerHTML = '칠판 보드 · ' + esc(lv.name) + ' · Set ' + st.from + '~' + st.to + ' · ' + st.time + '초 · ' +
-      (st.teamCount ? st.teamCount + '팀전' : '개인전') + '<br><small style="color:var(--ink-soft)">다른 기기에서 칠판 보드를 열 때 이 QR을 찍어요</small>';
+    var si = scopeInfo(), mi = modeInfo();
+    $('#qrWho').innerHTML = '<b>' + esc(si.badge) + ' · ' + esc(si.title) + '</b><br><small style="color:var(--ink-soft)">칠판 보드 · ' + esc(lv.name) + ' · Set ' + st.from + '~' + st.to + ' · ' + st.time + '초 · ' +
+      (st.teamCount ? st.teamCount + '팀전' : '개인전') + (mi.isScore ? ' · 다득점 ' + mi.totalRounds + '라운드' : ' · 서바이벌') + '</small>';
     $('#openBoard').href = url;
     $('#openStudent').href = buildStudentUrl();
-    $('#tSummary').innerHTML = '<b>' + esc(lv.name) + '</b> (' + esc(lv.ko) + ') · Set <b>' + st.from + '~' + st.to + '</b><br>' +
-      pool().length + '단어 · <b>' + st.time + '초</b> · ' + (st.teamCount ? CORE.teamList(st.teamCount).map(function (t) { return t.name; }).join(' · ') : '개인전');
+    $('#tSummary').innerHTML = badgeHTML(si, mi) + ' <b>' + esc(si.title) + '</b><br>' +
+      '<b>' + esc(lv.name) + '</b> (' + esc(lv.ko) + ') · Set <b>' + st.from + '~' + st.to + '</b> · ' +
+      pool().length + '단어 · <b>' + st.time + '초</b> · ' + (st.teamCount ? CORE.teamList(st.teamCount).map(function (t) { return t.name; }).join(' · ') : '개인전') +
+      ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌');
+    renderCompUI();
   }
   function refresh() {
     renderPreview();
@@ -141,11 +197,21 @@
   }
   function drawBands() { band($('#hcTop'), 9.5, 'top'); band($('#hcBottom'), 7, 'bottom'); }
 
+  function fillRoundsSelect() {
+    var sel = $('#tRounds'); if (!sel) return;
+    sel.innerHTML = '';
+    CORE.ROUND_OPTIONS.forEach(function (n) {
+      var o = document.createElement('option'); o.value = String(n); o.textContent = n + '라운드'; sel.appendChild(o);
+    });
+    sel.value = String(st.totalRounds);
+  }
+
   function init() {
     load();
     fillLevelSelect();
     fillSetSelects();
     fillTeamSelect();
+    fillRoundsSelect();
     renderTimeSeg();
 
     $('#tLevel').addEventListener('change', function () {
@@ -168,6 +234,41 @@
       fillSetSelects(); refresh();
     });
     $('#tTeam').addEventListener('change', function () { st.teamCount = +this.value; refresh(); });
+
+    /* ---- 대회 구분 ---- */
+    function pickScope(sc) {
+      sc = CORE.cleanScope(sc);
+      if (st.scope === sc) return;
+      st.scope = sc; refresh();
+      var si = scopeInfo();
+      toast(si.isClass ? ('반별 대회 — ' + si.title) : ('학원 대회 — ' + si.title));
+    }
+    $('#tScopeAcademy').addEventListener('click', function () { pickScope('academy'); });
+    $('#tScopeClass').addEventListener('click', function () { pickScope('class'); });
+    var labInp = $('#tScopeLabel');
+    if (labInp) {
+      labInp.addEventListener('input', function () {
+        st.labels[st.scope] = CORE.cleanLabel(this.value, st.scope);
+        refresh();
+      });
+      labInp.addEventListener('blur', function () { this.value = scopeInfo().label; });
+    }
+
+    /* ---- 경기 규칙 ---- */
+    function pickMode(md) {
+      md = CORE.cleanMode(md);
+      if (st.gameMode === md) return;
+      st.gameMode = md; refresh();
+      var mi = modeInfo();
+      toast(mi.isScore ? ('다득점 모드 · ' + mi.totalRounds + '라운드 · 정답 많은 순!') : '서바이벌 모드 · 최후의 1인!');
+    }
+    $('#tModeSurvival').addEventListener('click', function () { pickMode('survival'); });
+    $('#tModeScore').addEventListener('click', function () { pickMode('score'); });
+    $('#tRounds').addEventListener('change', function () {
+      st.totalRounds = CORE.cleanRounds(this.value); refresh();
+      toast('다득점 ' + st.totalRounds + '라운드로 바꿨어요!');
+    });
+
     $('#copyBtn').addEventListener('click', copyUrl);
     var back = $('#backLink');
     if (back) back.addEventListener('click', function (e) {
@@ -180,7 +281,7 @@
     window.addEventListener('resize', function () { clearTimeout(band._t); band._t = setTimeout(drawBands, 160); });
 
     refresh();
-    window.__teacher = { st: st, buildBoardUrl: buildBoardUrl, buildStudentUrl: buildStudentUrl };
+    window.__teacher = { st: st, buildBoardUrl: buildBoardUrl, buildStudentUrl: buildStudentUrl, scopeInfo: scopeInfo, modeInfo: modeInfo };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

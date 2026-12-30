@@ -8,9 +8,16 @@
 <meta name="description" content="제1회 채움 스펠링비 챔피언십 — 5×5 서바이벌! 칠판의 내 4자리 코드번호로 입장, 내 단어 범위의 VOCA 단어를 듣고 철자해요. 맞히면 O 생존, 틀리거나 시간 초과면 X 탈락 — 최후의 1인까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="bee.css?v=3">
+<link rel="stylesheet" href="bee.css?v=4">
 </head>
 <body class="bee-page">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="icoCrown" viewBox="0 0 24 24"><path d="M3 7.5l4.3 3.3L12 4.6l4.7 6.2L21 7.5l-1.9 11H4.9L3 7.5zm4.2 9.6h9.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="icoClass" viewBox="0 0 24 24"><circle cx="8.2" cy="7.6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15.8" cy="7.6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.3 19.2c0-2.9 2.1-4.9 4.9-4.9s4.9 2 4.9 4.9M10.9 19.2c0-2.9 2.1-4.9 4.9-4.9s4.9 2 4.9 4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icoShield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.4c0 4.6-3.1 8.2-7.5 9.8-4.4-1.6-7.5-5.2-7.5-9.8V5.8L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 12l2.5 2.5 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icoStar" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8L12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
 
 <div class="royal-stage" aria-hidden="true"></div>
 <svg class="hc-band hc-top" id="hcTop" aria-hidden="true"></svg>
@@ -25,13 +32,17 @@
         <span class="pill-link" id="joinRoomPill">방 코드 ----</span>
       </div>
       <div class="j-crest">
-        <span class="j-kicker">CHAEUM SPELLING BEE CHAMPIONSHIP</span>
+        <span class="j-kicker" id="joinKicker">CHAEUM SPELLING BEE CHAMPIONSHIP</span>
         <div class="j-logo">
           <img class="j-bee" src="img/royal_bee.svg?v=3" alt="왕관을 쓴 꿀벌 챔피언">
         </div>
         <h1 class="j-hero gold-word">Spelling Bee</h1>
-        <p class="j-ribbon"><span>제1회 채움 스펠링비 챔피언십</span></p>
-        <p class="j-sub">5×5 서바이벌 · 최후의 1인을 가려라!</p>
+        <div class="j-scope-tag" aria-live="polite">
+          <span class="scope-badge academy" data-scope-badge><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+          <span class="mode-badge survival" data-mode-badge><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+        </div>
+        <p class="j-ribbon" id="joinRibbonWrap"><span id="joinRibbon">제1회 채움 스펠링비 챔피언십</span></p>
+        <p class="j-sub" id="joinSub">5×5 서바이벌 · 최후의 1인을 가려라!</p>
       </div>
     </header>
 
@@ -78,6 +89,11 @@
       <span class="rm-conn" data-conn="connecting">연결 중...</span>
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
+    <p class="p-comp" id="lobbyComp">
+      <span class="scope-badge academy" data-scope-badge><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+      <span class="mode-badge survival" data-mode-badge><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+      <b data-scope-title>제1회 채움 스펠링비 챔피언십</b>
+    </p>
     <div class="p-card p-me frame-gold">
       <div class="p-avatar"><img src="img/royal_bee.svg?v=3" alt=""></div>
       <h2 class="p-name" id="lobbyName">민수</h2>
@@ -87,7 +103,7 @@
     <div class="p-card frame-gold">
       <p class="p-big">선생님이 게임을 시작할 때까지 기다려요!</p>
       <p class="p-hint" id="lobbyConfig"></p>
-      <p class="p-hint">라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!</p>
+      <p class="p-hint" id="lobbyRule">라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!</p>
     </div>
   </section>
 
@@ -128,12 +144,18 @@
       <span class="rm-conn" data-conn="connecting">연결 중...</span>
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
-    <div class="result-card frame-gold">
+    <p class="p-comp" id="resultComp">
+      <span class="scope-badge academy" data-scope-badge><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+      <span class="mode-badge survival" data-mode-badge><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+      <b data-scope-title>제1회 채움 스펠링비 챔피언십</b>
+    </p>
+    <div class="result-card frame-gold" id="resultCard">
       <div class="result-stamp ok" id="resultStamp">O</div>
       <h2 class="result-title ok" id="resultTitle">정답! 생존!</h2>
       <p class="result-word" id="resultWord">apple</p>
       <p class="result-meaning" id="resultMeaning">사과</p>
       <p class="result-your" id="resultYour"></p>
+      <p class="result-score" id="resultScore" hidden></p>
       <p class="p-hint" id="resultHint">다음 라운드를 기다려요!</p>
     </div>
   </section>
@@ -145,6 +167,11 @@
       <span class="rm-conn" data-conn="connecting">연결 중...</span>
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
+    <p class="p-comp" id="waitComp">
+      <span class="scope-badge academy" data-scope-badge><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+      <span class="mode-badge survival" data-mode-badge><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+      <b data-scope-title>제1회 채움 스펠링비 챔피언십</b>
+    </p>
     <div class="p-card p-me frame-gold">
       <div class="p-avatar" id="waitEmoji"><img src="img/royal_bee.svg?v=3" alt=""></div>
       <h2 class="p-name" id="waitName">민수</h2>
@@ -166,11 +193,16 @@
       <span class="rm-conn" data-conn="connecting">연결 중...</span>
       <button type="button" class="rm-leave" data-leave="1">나가기</button>
     </div>
+    <p class="p-comp" id="winComp">
+      <span class="scope-badge academy" data-scope-badge><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+      <span class="mode-badge survival" data-mode-badge><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+      <b data-scope-title>제1회 채움 스펠링비 챔피언십</b>
+    </p>
     <div class="gold-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="win-card frame-royal">
+    <div class="win-card frame-royal" id="winCard">
       <div class="win-ribbon">
-        <b>CHAMPION!</b>
-        <span>제1회 채움 스펠링비 챔피언!</span>
+        <b id="winKicker">CHAMPION!</b>
+        <span id="winRibbonText">제1회 채움 스펠링비 챔피언!</span>
       </div>
       <div class="win-crest">
         <img class="wl l" src="img/laurel_branch.svg?v=2" alt="">
@@ -202,9 +234,9 @@
 
 <script src="data.js?v=2"></script>
 <script src="config.js?v=2"></script>
-<script src="core.js?v=2"></script>
+<script src="core.js?v=4"></script>
 <script src="sfx.js?v=2"></script>
 <script src="realtime.js?v=2"></script>
-<script src="bee.js?v=3"></script>
+<script src="bee.js?v=4"></script>
 </body>
 </html>

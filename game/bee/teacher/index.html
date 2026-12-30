@@ -8,7 +8,7 @@
 <meta name="description" content="채움 스펠링비 챔피언십 선생님 설정 — VOCA 단계(Basic·Middle·High)와 Set 범위, 라운드 시간(15·20·30초), 개인전·팀전(2~4팀)을 고르고 칠판 보드를 여세요!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bee.css?v=3">
+<link rel="stylesheet" href="../bee.css?v=4">
 <style>
   :root { --band-top: 44px; --band-bot: 30px; }
   body.t-page { padding-top: var(--band-top); padding-bottom: calc(var(--band-bot) + 20px); }
@@ -28,6 +28,11 @@
     color: #3A2606; font-size: 13px; padding: 4px 24px 5px;
     clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
   }
+  .t-ribbon.class { background: linear-gradient(180deg, #C4F6FA 0%, #6EDEE9 48%, #2BB8C6 100%); color: #04414A; }
+  .t-badges { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 0 0 5px; }
+  .t-badges .scope-badge, .t-badges .mode-badge { font-size: 13px; padding: 3px 12px 3px 8px; }
+  .t-badges .sb-ico { width: 15px; height: 15px; }
+  .t-rounds-row { display: flex; gap: 8px; align-items: flex-end; }
   .t-title { margin: 8px 0 2px; font-family: var(--f-ko); font-weight: 400; font-size: clamp(26px, 6.6vw, 38px); color: #FFF6DC; text-shadow: 0 2px 0 rgba(8, 6, 22, .5); }
   .t-sub { margin: 0 0 10px; font-size: 14.5px; color: var(--on-dark-soft); }
   .t-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -109,6 +114,12 @@
 </style>
 </head>
 <body class="t-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="icoCrown" viewBox="0 0 24 24"><path d="M3 7.5l4.3 3.3L12 4.6l4.7 6.2L21 7.5l-1.9 11H4.9L3 7.5zm4.2 9.6h9.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="icoClass" viewBox="0 0 24 24"><circle cx="8.2" cy="7.6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15.8" cy="7.6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.3 19.2c0-2.9 2.1-4.9 4.9-4.9s4.9 2 4.9 4.9M10.9 19.2c0-2.9 2.1-4.9 4.9-4.9s4.9 2 4.9 4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icoShield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.4c0 4.6-3.1 8.2-7.5 9.8-4.4-1.6-7.5-5.2-7.5-9.8V5.8L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 12l2.5 2.5 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icoStar" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8L12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
 <div class="royal-stage" aria-hidden="true"></div>
 <svg class="hc-band hc-top" id="hcTop" aria-hidden="true"></svg>
 
@@ -123,15 +134,47 @@
       <img class="t-bee" src="../img/royal_bee.svg?v=3" alt="왕관을 쓴 꿀벌 챔피언">
       <span class="brand-script t-brand"><i>Spelling</i> <em>Bee</em></span>
     </div>
-    <span class="t-ribbon">제1회 채움 스펠링비 챔피언십</span>
+    <div class="t-badges">
+      <span class="scope-badge academy" id="tScopeBadge"><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+      <span class="mode-badge survival" id="tModeBadge"><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+    </div>
+    <span class="t-ribbon" id="tRibbon">제1회 채움 스펠링비 챔피언십</span>
     <h1 class="t-title">선생님 설정</h1>
-    <p class="t-sub">VOCA 단계 · Set 범위 · 라운드 시간 · 개인전/팀전을 고르고 칠판 보드를 여세요!</p>
+    <p class="t-sub">대회 구분 · 경기 규칙 · VOCA 범위 · 라운드 시간 · 개인전/팀전을 고르고 칠판 보드를 여세요!</p>
   </header>
 
   <main class="t-grid">
     <div class="t-col-set">
       <section class="t-panel frame-gold">
-        <h2><span class="n">1</span> VOCA 단계 · Set 범위 <small style="font-size:12.5px;color:var(--ink-soft)">(전체 기본값)</small></h2>
+        <h2><span class="n">1</span> 대회 구분 <small style="font-size:12.5px;color:var(--ink-soft)">(학원 전체 대회 / 우리 반 대회)</small></h2>
+        <div class="scope-bar scope-bar-lg" id="tScopeBar" role="group" aria-label="대회 구분">
+          <div class="scope-seg" role="radiogroup" aria-label="학원 대회 또는 반별 대회">
+            <button type="button" class="scope-btn on" id="tScopeAcademy" data-scope="academy" role="radio" aria-checked="true">학원 대회</button>
+            <button type="button" class="scope-btn" id="tScopeClass" data-scope="class" role="radio" aria-checked="false">반별 대회</button>
+          </div>
+        </div>
+        <label class="t-field" style="margin-top:8px"><span id="tScopeLabelCap">행사 이름 (비워 두면 기본: 제1회 채움 스펠링비 챔피언십)</span>
+          <input id="tScopeLabel" class="scope-input scope-input-lg" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="예: 제1회 · 2027 겨울방학">
+        </label>
+        <p class="hint" id="tScopeHint">학원 대회 = 제1회 채움 스펠링비 챔피언십 · 반별 대회 = 우리 반 스펠링비 (예: Cornell반 → Cornell반 스펠링비)</p>
+      </section>
+
+      <section class="t-panel frame-gold" style="margin-top:12px">
+        <h2><span class="n">2</span> 경기 규칙 <small style="font-size:12.5px;color:var(--ink-soft)">(서바이벌 / 다득점)</small></h2>
+        <div class="scope-bar scope-bar-lg" id="tModeBar" role="group" aria-label="경기 규칙">
+          <div class="scope-seg mode-seg" role="radiogroup" aria-label="서바이벌 또는 다득점">
+            <button type="button" class="scope-btn on" id="tModeSurvival" data-mode="survival" role="radio" aria-checked="true">서바이벌</button>
+            <button type="button" class="scope-btn" id="tModeScore" data-mode="score" role="radio" aria-checked="false">다득점</button>
+          </div>
+        </div>
+        <label class="t-field" id="tRoundsField" style="margin-top:8px" hidden><span>총 라운드 수 (다득점 모드)</span>
+          <select id="tRounds" class="select-b t-select scope-rounds-lg" aria-label="총 라운드 수"></select>
+        </label>
+        <p class="hint" id="tModeHint">서바이벌 = 틀리거나 시간 초과면 X 탈락 → 최후의 1인! · 다득점 = 틀려도 탈락 없이 5 / 10 / 15 / 20라운드 뒤 정답 많은 순 1·2·3등 시상!</p>
+      </section>
+
+      <section class="t-panel frame-gold" style="margin-top:12px">
+        <h2><span class="n">3</span> VOCA 단계 · Set 범위 <small style="font-size:12.5px;color:var(--ink-soft)">(전체 기본값)</small></h2>
         <label class="t-field"><span>VOCA 단계</span>
           <select id="tLevel" class="select-b t-select" aria-label="VOCA 단계 선택"></select>
         </label>
@@ -150,13 +193,13 @@
       </section>
 
       <section class="t-panel frame-gold" style="margin-top:12px">
-        <h2><span class="n">2</span> 한 라운드 시간</h2>
+        <h2><span class="n">4</span> 한 라운드 시간</h2>
         <div class="len-seg" id="timeSeg" role="group" aria-label="라운드 시간 선택"></div>
         <p class="hint">생존자 <b>전원에게 같은 제한시간</b>이 흐르고, 각자 <b>내 범위에서 뽑은 서로 다른 랜덤 단어</b>를 받아요. 0초가 되면 자동 제출!</p>
       </section>
 
       <section class="t-panel frame-gold" style="margin-top:12px">
-        <h2><span class="n">3</span> 대전 방식 · 학생별 범위</h2>
+        <h2><span class="n">5</span> 대전 방식 · 학생별 범위</h2>
         <label class="t-field"><span>대전 방식 (팀전은 입장 순서대로 자동 배정!)</span>
           <select id="tTeam" class="select-b t-select" aria-label="대전 방식 선택"></select>
         </label>
@@ -166,7 +209,7 @@
 
     <div class="t-col-qr">
       <section class="t-panel qr-box frame-gold">
-        <h2><span class="n">4</span> 칠판 보드 시작</h2>
+        <h2><span class="n">6</span> 칠판 보드 시작</h2>
         <div class="t-summary" id="tSummary"></div>
         <div class="qr-frame"><canvas id="qrCanvas" aria-label="칠판 보드 링크 QR 코드"></canvas></div>
         <p class="qr-who" id="qrWho">칠판 보드 링크 QR</p>
@@ -191,8 +234,8 @@
 
 <script src="../data.js?v=2"></script>
 <script src="../config.js?v=2"></script>
-<script src="../core.js?v=2"></script>
+<script src="../core.js?v=4"></script>
 <script src="../qr.js?v=2"></script>
-<script src="teacher.js?v=2"></script>
+<script src="teacher.js?v=4"></script>
 </body>
 </html>

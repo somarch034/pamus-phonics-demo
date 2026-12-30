@@ -14,6 +14,56 @@
   }
   function clamp(n, a, b) { n = +n; if (!isFinite(n)) n = a; return Math.max(a, Math.min(b, n)); }
 
+  /* ---------- 대회 구분 (학원 대회 | 반별 대회) ---------- */
+  var DEFAULT_ACADEMY_TITLE = '제1회 채움 스펠링비 챔피언십';
+  var DEFAULT_CLASS_TITLE = '우리 반 스펠링비';
+  function cleanScope(s) { return s === 'class' ? 'class' : 'academy'; }
+  function cleanLabel(s, scope) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return t.slice(0, cleanScope(scope) === 'class' ? 18 : 24);
+  }
+  /* scopeInfo(scope, label) → 화면 곳곳에 뿌릴 대회 이름·배지·우승 문구를 한 곳에서 계산 */
+  function scopeInfo(scope, label) {
+    var sc = cleanScope(scope);
+    var lb = cleanLabel(label, sc);
+    if (sc === 'class') {
+      var ct = !lb ? DEFAULT_CLASS_TITLE : (/스펠링비\s*$/.test(lb) ? lb : lb + ' 스펠링비');
+      return {
+        scope: 'class', isClass: true, label: lb, badge: '반별 대회',
+        title: ct, winnerTitle: ct + ' 우승!',
+        kicker: 'CHAEUM CLASS SPELLING BEE', defaultTitle: DEFAULT_CLASS_TITLE,
+        placeholder: '예: Cornell반', max: 18
+      };
+    }
+    var at = lb || DEFAULT_ACADEMY_TITLE;
+    var wt = /챔피언십\s*$/.test(at) ? at.replace(/\s*챔피언십\s*$/, '').trim() + ' 챔피언!' : at + ' 챔피언!';
+    return {
+      scope: 'academy', isClass: false, label: lb, badge: '학원 대회',
+      title: at, winnerTitle: wt,
+      kicker: 'CHAEUM SPELLING BEE CHAMPIONSHIP', defaultTitle: DEFAULT_ACADEMY_TITLE,
+      placeholder: '예: 제1회 · 2027 겨울방학', max: 24
+    };
+  }
+
+  /* ---------- 경기 규칙 (서바이벌 | 다득점) ---------- */
+  var ROUND_OPTIONS = [5, 10, 15, 20];
+  function cleanMode(m) { return m === 'score' ? 'score' : 'survival'; }
+  function cleanRounds(n) { n = +n; return ROUND_OPTIONS.indexOf(n) >= 0 ? n : 10; }
+  function modeInfo(gameMode, totalRounds) {
+    var md = cleanMode(gameMode), tr = cleanRounds(totalRounds);
+    if (md === 'score') {
+      return {
+        mode: 'score', isScore: true, label: '다득점', badge: '다득점', totalRounds: tr,
+        rule: '틀려도 탈락 없이 · 정답 많은 순', sub: '다득점 · ' + tr + '라운드 · 정답 많은 순!',
+        winTitle: '다득점 시상식'
+      };
+    }
+    return {
+      mode: 'survival', isScore: false, label: '서바이벌', badge: '서바이벌', totalRounds: tr,
+      rule: '틀리면 탈락 · 최후의 1인', sub: '서바이벌 · 최후의 1인', winTitle: '최후의 1인!'
+    };
+  }
+
   function levels() { return DATA.levels || []; }
   function levelById(id) {
     var ls = levels();
@@ -124,7 +174,11 @@
     if (!okTime) time = CFG.defaultTime || 20;
     var tc = +(raw.teamCount || 0);
     if ([0, 2, 3, 4].indexOf(tc) < 0) tc = 0;
-    return { levelId: levelId, from: from, to: to, time: time, teamCount: tc };
+    var scope = cleanScope(raw.scope);
+    var label = cleanLabel(raw.label, scope);
+    var gameMode = cleanMode(raw.gameMode);
+    var totalRounds = cleanRounds(raw.totalRounds);
+    return { levelId: levelId, from: from, to: to, time: time, teamCount: tc, scope: scope, label: label, gameMode: gameMode, totalRounds: totalRounds };
   }
   function parseQuery(search) {
     var p = new URLSearchParams(search || '');
@@ -133,15 +187,24 @@
       from: p.get('from') || undefined,
       to: p.get('to') || undefined,
       time: p.get('time') || undefined,
-      teamCount: p.get('team') != null ? p.get('team') : undefined
+      teamCount: p.get('team') != null ? p.get('team') : undefined,
+      scope: p.get('scope') || undefined,
+      label: p.get('label') != null ? p.get('label') : undefined,
+      gameMode: p.get('mode') || undefined,
+      totalRounds: p.get('rounds') || undefined
     });
   }
   function configQuery(cfg, room) {
     var c = normalizeConfig(cfg);
     var q = '';
     if (room) q += 'room=' + encodeURIComponent(room) + '&';
-    return q + 'level=' + encodeURIComponent(c.levelId) + '&from=' + c.from + '&to=' + c.to +
-      '&time=' + c.time + '&team=' + c.teamCount;
+    q += 'level=' + encodeURIComponent(c.levelId) + '&from=' + c.from + '&to=' + c.to +
+      '&time=' + c.time + '&team=' + c.teamCount +
+      '&scope=' + c.scope;
+    if (c.label) q += '&label=' + encodeURIComponent(c.label);
+    q += '&mode=' + c.gameMode;
+    if (c.gameMode === 'score') q += '&rounds=' + c.totalRounds;
+    return q;
   }
 
   /* 벌집(허니컴) 띠 — 상단/하단 장식용 SVG 생성 (pointy-top 육각형 2줄 + 톱니 1줄) */
@@ -190,6 +253,9 @@
     rangeWords: rangeWords, rangeCount: rangeCount, shuffle: shuffle, pickWords: pickWords,
     teamDef: teamDef, teamList: teamList, teamLabel: teamLabel,
     assignTeamsRoundRobin: assignTeamsRoundRobin, leastFilledTeam: leastFilledTeam, teamStats: teamStats,
-    normalizeConfig: normalizeConfig, parseQuery: parseQuery, configQuery: configQuery
+    normalizeConfig: normalizeConfig, parseQuery: parseQuery, configQuery: configQuery,
+    cleanScope: cleanScope, cleanLabel: cleanLabel, scopeInfo: scopeInfo,
+    DEFAULT_ACADEMY_TITLE: DEFAULT_ACADEMY_TITLE, DEFAULT_CLASS_TITLE: DEFAULT_CLASS_TITLE,
+    cleanMode: cleanMode, cleanRounds: cleanRounds, modeInfo: modeInfo, ROUND_OPTIONS: ROUND_OPTIONS
   };
 })(window);
