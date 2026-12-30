@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF8E6">
-<title>🏠 채움 게임관 · 게임 허브</title>
-<meta name="description" content="채움 게임관 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · Spelling Bee 5×5 서바이벌 · 스피드 단어 만들기. 우리 학원 단어로 노는 0원 수업 게임 4종!">
+<meta name="theme-color" content="#FFF6EC">
+<title>Chaeum Playground · 채움 플레이그라운드</title>
+<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기. 우리 학원 단어로 노는 0원 수업 게임 3종!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -14,103 +14,305 @@
     src: url('../assets/fonts/Jua.woff2') format('woff2');
     font-weight: 400; font-style: normal; font-display: swap;
   }
-  @font-face {
-    font-family: 'Outfit';
-    src: url('../../assets/fonts/Outfit-ExtraBold.woff2') format('woff2');
-    font-weight: 800; font-style: normal; font-display: swap;
-  }
   :root {
-    --ink: #4A2E1B; --ink-soft: #7C5B3F; --ink-faint: #B0946F;
-    --cream: #FFFBF0; --paper: #FFF3DC; --sand: #D9B27C; --brick: #8A4A23;
-    --coral: #F0563C; --gold: #FFC93C;
+    --ink: #5E506E; --ink-soft: #8E82A3; --ink-faint: #B4AAC6;
+    --cocoa: #8A6E5B;
     --f-ko: 'Jua', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-    --f-en: 'Outfit', 'Jua', sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body {
     font-family: var(--f-ko); color: var(--ink);
-    background: radial-gradient(circle at 50% -10%, #FFF8E6 0%, #FBE8C6 45%, #F4DDB2 80%, #EECB98 100%);
+    /* 몽글몽글 크림 · 파스텔 하늘 · 복숭아 · 민트 */
+    background:
+      radial-gradient(60vmax 42vmax at 8% -4%, #FFEAD8 0%, rgba(255,234,216,0) 62%),
+      radial-gradient(56vmax 40vmax at 96% 4%, #DCEEFF 0%, rgba(220,238,255,0) 64%),
+      radial-gradient(54vmax 38vmax at 50% 104%, #DDF7EC 0%, rgba(221,247,236,0) 66%),
+      linear-gradient(180deg, #FFF9F2 0%, #F3F8FF 52%, #FFF6EE 100%);
     background-attachment: fixed;
     min-height: 100dvh; -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
-  .hall-page { max-width: 1080px; margin: 0 auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
-  .hall-head { text-align: center; margin-bottom: 18px; }
-  .hall-title {
-    margin: 0 0 6px; font-family: var(--f-ko); font-weight: 400;
-    font-size: clamp(34px, 8.6vw, 54px); color: var(--coral);
-    -webkit-text-stroke: 1.3px var(--brick); paint-order: stroke fill;
-    text-shadow: 2px 2px 0 var(--brick), 5px 5px 0 rgba(138,74,35,.2);
-  }
-  .hall-sub { margin: 0; font-size: 15.5px; color: var(--ink-soft); }
-  .hall-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
-  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
+  /* ───── 둥둥 떠다니는 손그림 구름 & 반짝이 (장식 · 순수 CSS + SVG) ───── */
+  .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .cloud {
+    position: absolute; width: 168px; height: 118px; color: #FFFFFF;
+    filter: drop-shadow(0 12px 16px rgba(140,160,220,.32));
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  .cloud svg { width: 100%; height: 100%; display: block; }
+  .cloud.c-a { top: 4%;  left: -50px; transform: scale(1.12); opacity: .95; animation-duration: 22s; }
+  .cloud.c-b { top: 16%; right: -62px; transform: scale(.88); opacity: .85; animation-duration: 26s; animation-delay: -6s; }
+  .cloud.c-c { bottom: 8%; left: 2%;  transform: scale(.7);  opacity: .8;  animation-duration: 19s; animation-delay: -11s; }
+  .cloud.c-d { bottom: 20%; right: 1%; transform: scale(1.02); opacity: .7; animation-duration: 24s; animation-delay: -3s; }
+  .spark {
+    position: absolute; width: 16px; height: 16px; color: #FFE08A; opacity: .85;
+    animation: twinkle 3.8s ease-in-out infinite;
+  }
+  .spark svg { width: 100%; height: 100%; display: block; }
+  .spark.s1 { top: 12%; left: 16%; animation-delay: -.4s; }
+  .spark.s2 { top: 22%; right: 14%; width: 12px; height: 12px; color: #FFC9D8; animation-delay: -1.6s; }
+  .spark.s3 { top: 46%; left: 5%;  width: 11px; height: 11px; color: #BFE3FF; animation-delay: -2.4s; }
+  .spark.s4 { bottom: 20%; right: 10%; animation-delay: -1.1s; }
+  .spark.s5 { bottom: 10%; left: 30%; width: 12px; height: 12px; color: #FFD3C2; animation-delay: -3s; }
+  .spark.s6 { top: 8%; right: 36%; width: 11px; height: 11px; color: #9FE0C2; animation-delay: -2s; }
+  @keyframes drift { 0% { translate: 0 0; } 100% { translate: 26px -10px; } }
+  @keyframes twinkle {
+    0%, 100% { opacity: .18; transform: scale(.82); }
+    50%      { opacity: .95; transform: scale(1.08); }
+  }
+
+  .hall-page {
+    position: relative; z-index: 1; max-width: 1080px; margin: 0 auto;
+    padding: 30px 16px calc(26px + env(safe-area-inset-bottom));
+  }
+  .hall-head { position: relative; text-align: center; margin-bottom: 24px; }
+  .head-deco { position: absolute; inset: 0; pointer-events: none; }
+  .deco-puff { position: absolute; color: #FFFFFF; filter: drop-shadow(0 8px 12px rgba(150,165,225,.28)); }
+  .deco-puff svg { width: 100%; height: 100%; display: block; }
+  .deco-puff.p1 { width: 54px; height: 38px; left: 4%;  top: -4px; transform: rotate(-8deg); opacity: .92; }
+  .deco-puff.p2 { width: 40px; height: 28px; right: 5%; top: 14px; transform: rotate(9deg); opacity: .88; }
+  .deco-star { position: absolute; color: #FFE3A1; }
+  .deco-star svg { width: 100%; height: 100%; display: block; }
+  .deco-star.d1 { width: 15px; height: 15px; left: 26%; top: 2px; }
+  .deco-star.d2 { width: 11px; height: 11px; right: 24%; bottom: 4px; color: #FFC9D8; }
+
+  .hall-kicker {
+    display: inline-flex; align-items: center; gap: 7px; margin: 0 0 6px;
+    font-family: 'Jua', sans-serif; font-weight: 400;
+    font-size: 12px; letter-spacing: .2em; color: var(--ink-faint);
+  }
+  .kick-cloud { width: 26px; height: 18px; color: #FFFFFF; filter: drop-shadow(0 4px 6px rgba(150,165,225,.28)); }
+  .kick-cloud svg { width: 100%; height: 100%; display: block; }
+  .hall-title {
+    margin: 0 0 8px; font-family: var(--f-ko); font-weight: 400;
+    font-size: clamp(30px, 7.8vw, 52px); line-height: 1.16; letter-spacing: -.01em;
+    color: #FF8F73;
+    text-shadow: 0 2px 0 #FFFFFF, 0 12px 24px rgba(255,145,115,.26);
+  }
+  .hall-sub { margin: 0; font-size: 15px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
+
+  .hall-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+
+  /* 마시멜로 카드 (부드러운 파스텔 · 몽글몽글한 그림자) */
   .hall-card {
-    background: var(--cream); border: 4px solid var(--brick); border-radius: 30px;
-    box-shadow: 0 9px 0 var(--sand), inset 0 0 0 5px #FFF3D9;
-    padding: 30px 20px 24px; display: flex; flex-direction: column; align-items: center;
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.80) 100%);
+    border: 1.5px solid rgba(255,255,255,.92);
+    border-radius: 36px;
+    box-shadow:
+      0 28px 48px -28px rgba(150,130,190,.48),
+      0 10px 22px -14px rgba(150,130,190,.24),
+      inset 0 2px 0 rgba(255,255,255,.95);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    padding: 26px 20px 24px;
+    display: flex; flex-direction: column; align-items: center;
     gap: 14px; text-align: center;
+    transition: transform .22s cubic-bezier(.2,.8,.3,1), box-shadow .22s ease;
+  }
+  .hall-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 34px 54px -28px rgba(150,130,190,.52),
+      0 12px 24px -14px rgba(150,130,190,.26),
+      inset 0 2px 0 rgba(255,255,255,.95);
   }
   .hall-card .art {
-    font-size: clamp(76px, 16vw, 104px); line-height: 1; margin: 2px 0 0;
-    filter: drop-shadow(0 5px 0 rgba(138,74,35,.16));
+    width: clamp(116px, 26vw, 140px); height: clamp(116px, 26vw, 140px);
+    border-radius: 50%; display: grid; place-items: center;
+    padding: 6px; margin: 2px 0 0;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.95), 0 18px 28px -20px rgba(120,110,170,.55);
   }
+  .hall-card .art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .hall-card.c1 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(238,253,245,.88) 100%); }
+  .hall-card.c2 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,245,236,.88) 100%); }
+  .hall-card.c3 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(240,248,255,.88) 100%); }
+  .hall-card.c1 .art { background: radial-gradient(circle at 32% 28%, #F3FFF9 0%, #C4F1DC 72%); }
+  .hall-card.c2 .art { background: radial-gradient(circle at 32% 28%, #FFF7EE 0%, #FFD8BC 72%); }
+  .hall-card.c3 .art { background: radial-gradient(circle at 32% 28%, #F3FAFF 0%, #C7E5FF 72%); }
+
   .hall-card h2 {
-    margin: 0; font-weight: 400; font-size: clamp(26px, 5.8vw, 33px); line-height: 1.15;
-    color: var(--ink); word-break: keep-all;
+    margin: 0; font-weight: 400; font-size: clamp(23px, 5.4vw, 28px); line-height: 1.2;
+    color: var(--ink); word-break: keep-all; letter-spacing: -.01em;
     min-height: 2.3em; display: flex; align-items: center; justify-content: center;
   }
   .hall-card .go {
-    margin-top: 8px; width: 100%; min-height: 62px; font-family: var(--f-ko);
-    font-size: clamp(22px, 5.6vw, 26px); color: var(--ink); text-decoration: none;
-    background: linear-gradient(180deg, #FFD65C, #FFC13B);
-    border: 3.5px solid var(--brick); border-radius: 999px;
-    box-shadow: 0 5px 0 var(--brick);
+    margin-top: 6px; width: 100%; min-height: 58px; font-family: var(--f-ko);
+    font-size: clamp(19px, 4.6vw, 22px); text-decoration: none; border: 0; border-radius: 999px;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform .08s ease, box-shadow .08s ease;
+    box-shadow: 0 16px 26px -16px rgba(120,120,180,.6), inset 0 2px 0 rgba(255,255,255,.7);
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
   }
-  .hall-card .go:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--brick); }
-  .hall-card .go:focus-visible { outline: 3px solid #3E6BFF; outline-offset: 3px; }
-  .hall-card.g1 .go { background: linear-gradient(180deg, #A8DB79, #8CC85C); }
-  .hall-card.g3 .go { background: linear-gradient(180deg, #FFE255, #FFC61C); }
-  .hall-card.g4 .go { background: linear-gradient(180deg, #B7E9DF, #7FD8C6); }
+  .hall-card .go:hover { filter: brightness(1.03); transform: translateY(-1px); }
+  .hall-card .go:active {
+    transform: translateY(2px) scale(.985);
+    box-shadow: 0 6px 14px -10px rgba(120,120,180,.6), inset 0 2px 0 rgba(255,255,255,.7);
+  }
+  .hall-card .go:focus-visible { outline: 3px solid #9CB8FF; outline-offset: 3px; }
+  .hall-card.c1 .go { background: linear-gradient(180deg, #D2F7E6 0%, #A6E8CB 100%); color: #2E6A55; }
+  .hall-card.c2 .go { background: linear-gradient(180deg, #FFE5D1 0%, #FFCBAA 100%); color: #8A5637; }
+  .hall-card.c3 .go { background: linear-gradient(180deg, #D9EEFF 0%, #B4DAFF 100%); color: #365F94; }
 
-  .hall-foot { text-align: center; font-size: 12px; color: var(--ink-faint); letter-spacing: .02em; margin: 22px 0 4px; }
+  .hall-foot {
+    text-align: center; font-size: 12px; color: var(--ink-faint);
+    letter-spacing: .02em; margin: 26px 0 4px;
+  }
+  @media (max-width: 420px) {
+    .deco-puff.p1 { width: 40px; height: 28px; left: 2%; }
+    .deco-puff.p2 { width: 30px; height: 21px; right: 3%; }
+    .deco-star.d1 { left: 20%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
+
+<!-- 손그림 심볼 (구름 · 반짝이) -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="ic-puff" viewBox="0 0 60 42">
+    <path fill="currentColor" d="M11 38C5 38 1 33.6 1 28.4c0-4.8 3.6-8.7 8.4-9.1C10.6 13 15.6 8 22 8c4.4-5.2 13-5.5 17.4.4 5.6-1.2 11.8 1.8 13 7.4 5.2.4 9.6 4.6 9.6 10.2 0 5.6-4.2 10.4-10.2 10.4z"/>
+  </symbol>
+  <symbol id="ic-star4" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 1.6l2.5 6.1 6.1 2.5-6.1 2.5L12 18.8l-2.5-6.1L3.4 10.2l6.1-2.5z"/>
+  </symbol>
+</svg>
+
+<div class="sky" aria-hidden="true">
+  <span class="cloud c-a"><svg><use href="#ic-puff"></use></svg></span>
+  <span class="cloud c-b"><svg><use href="#ic-puff"></use></svg></span>
+  <span class="cloud c-c"><svg><use href="#ic-puff"></use></svg></span>
+  <span class="cloud c-d"><svg><use href="#ic-puff"></use></svg></span>
+  <span class="spark s1"><svg><use href="#ic-star4"></use></svg></span>
+  <span class="spark s2"><svg><use href="#ic-star4"></use></svg></span>
+  <span class="spark s3"><svg><use href="#ic-star4"></use></svg></span>
+  <span class="spark s4"><svg><use href="#ic-star4"></use></svg></span>
+  <span class="spark s5"><svg><use href="#ic-star4"></use></svg></span>
+  <span class="spark s6"><svg><use href="#ic-star4"></use></svg></span>
+</div>
+
 <main class="hall-page">
   <header class="hall-head">
-    <h1 class="hall-title">🏠 채움 게임관</h1>
-    <p class="hall-sub">우리 학원 단어로 노는 0원 수업 게임 4종</p>
+    <div class="head-deco" aria-hidden="true">
+      <span class="deco-puff p1"><svg><use href="#ic-puff"></use></svg></span>
+      <span class="deco-puff p2"><svg><use href="#ic-puff"></use></svg></span>
+      <span class="deco-star d1"><svg><use href="#ic-star4"></use></svg></span>
+      <span class="deco-star d2"><svg><use href="#ic-star4"></use></svg></span>
+    </div>
+    <p class="hall-kicker">
+      <span class="kick-cloud" aria-hidden="true"><svg><use href="#ic-puff"></use></svg></span>
+      CHAEUM PLAYGROUND
+      <span class="kick-cloud" aria-hidden="true"><svg><use href="#ic-puff"></use></svg></span>
+    </p>
+    <h1 class="hall-title">채움 플레이그라운드</h1>
+    <p class="hall-sub">몽글몽글 놀러 오세요 · 우리 학원 단어로 노는 0원 수업 게임 3종</p>
   </header>
 
   <div class="hall-grid">
-    <!-- 1호 -->
-    <section class="hall-card g1">
-      <div class="art" aria-hidden="true">🎲</div>
+    <!-- 1호 · 파닉스 주사위 레이스 -->
+    <section class="hall-card c1">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="파닉스 주사위 레이스">
+          <!-- 구름 쿠션 -->
+          <path d="M20 103c-8 0-14-5.6-14-12.4 0-5.8 4.4-10.4 10.4-10.9 .8-7.6 8.2-12.4 15.8-11.2 4.8-7 16.6-7.8 22.4-1.2 7.4-3.6 16.4 .6 18.6 8.4 7.8 .2 14.4 6 14.4 13.2 0 8-6.8 14.1-15.6 14.1z"
+                fill="#EAF5FF" stroke="#9A8477" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M30 97q7 4 15 3" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+          <!-- 살찐 말랑 주사위 -->
+          <g transform="rotate(-9 60 52)">
+            <rect x="25" y="13" width="70" height="70" rx="19" fill="#FFF4E2" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="32" y="20" width="56" height="56" rx="13" fill="#FFE9CE"/>
+            <path d="M39 24q9-4 18-3" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".95"/>
+            <circle cx="46" cy="36" r="6.6" fill="#FF9FB0"/>
+            <circle cx="74" cy="36" r="6.6" fill="#FFD27D"/>
+            <circle cx="60" cy="48" r="6.6" fill="#8FD8FF"/>
+            <circle cx="46" cy="60" r="6.6" fill="#B7A8F7"/>
+            <circle cx="74" cy="60" r="6.6" fill="#9CE5C4"/>
+            <circle cx="43.4" cy="33.2" r="1.8" fill="#FFFFFF" opacity=".92"/>
+            <circle cx="71.4" cy="33.2" r="1.8" fill="#FFFFFF" opacity=".92"/>
+            <circle cx="57.4" cy="45.2" r="1.8" fill="#FFFFFF" opacity=".92"/>
+          </g>
+          <!-- 반짝이 -->
+          <path d="M102 18l2.3 5 5 2.3-5 2.3-2.3 5-2.3-5-5-2.3 5-2.3z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="15" cy="30" r="3.2" fill="#FFC9D8"/>
+          <circle cx="105" cy="44" r="2.4" fill="#BFE3FF"/>
+        </svg>
+      </div>
       <h2>파닉스 주사위 레이스</h2>
       <a class="go" href="../">학생 게임 시작</a>
     </section>
 
-    <!-- 2호 -->
-    <section class="hall-card g2">
-      <div class="art" aria-hidden="true">🃏</div>
+    <!-- 2호 · 단어·그림 짝 맞추기 -->
+    <section class="hall-card c2">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="단어·그림 짝 맞추기">
+          <!-- 뒤 카드 (하늘) · 하트 -->
+          <g transform="rotate(12 82 56)">
+            <rect x="60" y="21" width="48" height="66" rx="14" fill="#DDEEFF" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="66" y="27" width="36" height="54" rx="9" fill="#F4FAFF"/>
+            <path d="M84 60c-3.4-4.4-11-6.6-11-13.2 0-4.4 4.4-6.6 7.8-4.4 1.4 .8 2.4 2 3.2 3.4 .8-1.4 1.8-2.6 3.2-3.4 3.4-2.2 7.8 0 7.8 4.4 0 6.6-7.6 8.8-11 13.2z"
+                  fill="#FFB3C7" stroke="#8A6E5B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M78.4 46.6q.2-2.6 3.2-3.4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+          <!-- 앞 카드 (복숭아) · 웃는 별 -->
+          <g transform="rotate(-9 42 62)">
+            <rect x="12" y="26" width="54" height="70" rx="15" fill="#FFE9D6" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="19" y="33" width="40" height="56" rx="10" fill="#FFF8F0"/>
+            <path d="M39 43l4.8 9.6 10.6 1.5-7.6 7.4 1.8 10.5L39 67.3l-9.6 4.7 1.8-10.5-7.6-7.4 10.6-1.5z"
+                  fill="#FFD37E" stroke="#8A6E5B" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="34.4" cy="58" r="1.9" fill="#7A6152"/>
+            <circle cx="43.6" cy="58" r="1.9" fill="#7A6152"/>
+            <path d="M36 62.4q3 2.8 6 0" fill="none" stroke="#7A6152" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="31.6" cy="62" rx="2.5" ry="1.5" fill="#FFB7C5" opacity=".9"/>
+            <ellipse cx="46.4" cy="62" rx="2.5" ry="1.5" fill="#FFB7C5" opacity=".9"/>
+          </g>
+          <!-- 반짝이 -->
+          <path d="M100 13l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="22" cy="17" r="3" fill="#C9E8FF"/>
+          <circle cx="106" cy="98" r="2.6" fill="#FFC9D8"/>
+        </svg>
+      </div>
       <h2>단어·그림 짝 맞추기</h2>
       <a class="go" href="../match/">학생 게임 시작</a>
     </section>
 
-    <!-- 3호 -->
-    <section class="hall-card g3">
-      <div class="art" aria-hidden="true">🐝</div>
-      <h2>Spelling Bee 서바이벌 5×5</h2>
-      <a class="go" href="../bee/">학생 게임 시작</a>
-    </section>
-
-    <!-- 4호 -->
-    <section class="hall-card g4">
-      <div class="art" aria-hidden="true">🔤</div>
+    <!-- 3호 · 스피드 단어 만들기 -->
+    <section class="hall-card c3">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="스피드 단어 만들기">
+          <!-- 소리 파동 -->
+          <path d="M93 14q7 7 0 15" fill="none" stroke="#9CC8F2" stroke-width="3" stroke-linecap="round"/>
+          <path d="M101 9q12 12 0 25" fill="none" stroke="#B9D9F6" stroke-width="3" stroke-linecap="round"/>
+          <!-- A 블록 -->
+          <g transform="rotate(-7 30 74)">
+            <rect x="10" y="53" width="40" height="42" rx="13" fill="#D2F4E4" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="15" y="58" width="30" height="32" rx="8" fill="#EAFFF5"/>
+            <path d="M17 59q5-3 10-2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <text x="30" y="83" text-anchor="middle" font-family="Jua, sans-serif" font-size="27" fill="#8A6E5B">A</text>
+          </g>
+          <!-- B 블록 -->
+          <g transform="rotate(3 61 47)">
+            <rect x="40" y="25" width="42" height="44" rx="13" fill="#FFE5D1" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="45" y="30" width="32" height="34" rx="8" fill="#FFF6EC"/>
+            <path d="M47 31q6-3 12-2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <text x="61" y="58" text-anchor="middle" font-family="Jua, sans-serif" font-size="28" fill="#8A6E5B">B</text>
+          </g>
+          <!-- C 블록 -->
+          <g transform="rotate(8 88 74)">
+            <rect x="68" y="53" width="40" height="42" rx="13" fill="#D9EEFF" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="73" y="58" width="30" height="32" rx="8" fill="#EFF8FF"/>
+            <path d="M75 59q5-3 10-2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <text x="88" y="83" text-anchor="middle" font-family="Jua, sans-serif" font-size="27" fill="#8A6E5B">C</text>
+          </g>
+          <!-- 반짝이 -->
+          <path d="M16 22l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="103" cy="100" r="2.8" fill="#C9F0DE"/>
+          <circle cx="22" cy="104" r="2.4" fill="#FFC9D8"/>
+        </svg>
+      </div>
       <h2>스피드 단어 만들기</h2>
       <a class="go" href="../speed/">학생 게임 시작</a>
     </section>

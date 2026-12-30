@@ -59,6 +59,20 @@ button{font-family:inherit}
 .brand-mark svg{width:100%;height:100%}
 .brand h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;color:var(--navy);line-height:1.15}
 .brand small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--ink-mute);margin-top:2px}
+/* 스펠링비 대회 바로가기 (선생님 페이지 우측 상단 · 차분한 알약 버튼) */
+.bee-link{
+  display:inline-flex;align-items:center;gap:7px;flex:none;
+  height:40px;padding:0 15px 0 12px;border-radius:999px;
+  border:1.5px solid rgba(38,59,140,.14);background:rgba(255,255,255,.86);color:var(--navy);
+  font-size:13px;font-weight:800;letter-spacing:-.01em;text-decoration:none;white-space:nowrap;
+  box-shadow:0 10px 20px -16px rgba(38,59,140,.6);
+  transition:background .14s ease,border-color .14s ease,transform .14s ease;
+}
+.bee-link:hover{background:#fff;border-color:rgba(38,59,140,.24)}
+.bee-link:active{transform:scale(.96)}
+.bee-link:focus-visible{outline:3px solid rgba(38,59,140,.34);outline-offset:2px}
+.bee-link-ic{font-size:15px;line-height:1}
+@media (max-width:380px){.bee-link{height:36px;padding:0 12px 0 10px;font-size:12px}}
 
 /* ───── 히어로 ───── */
 .hero{

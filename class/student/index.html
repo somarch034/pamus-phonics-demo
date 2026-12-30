@@ -11,7 +11,7 @@
 <title>채움 student · 채움 Grammar Level 1 · 2</title>
 <meta name="description" content="채움 student — 채움 Grammar Level 1·2 수업 영상 검색">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="student">
 
@@ -119,7 +119,22 @@
   </div>
 </div>
 
+<!-- ════════ 10분 미사용 자동 잠금 화면 ════════ -->
+<div class="lock" id="lockScreen" role="alertdialog" aria-modal="true" aria-labelledby="lockTitle" aria-describedby="lockSub" hidden>
+  <div class="lock-card">
+    <div class="lock-badge" aria-hidden="true">🔒</div>
+    <h2 class="lock-title" id="lockTitle">10분 동안 사용하지 않아 자동 종료되었어요.</h2>
+    <p class="lock-sub" id="lockSub">학원 벽의 QR을 다시 찍어 주세요!</p>
+    <div class="lock-note">
+      <b>QR 안내</b>
+      <span>휴대폰 카메라로 학원 벽의 QR을 다시 찍으면 수업 영상 검색 화면이 바로 열려요.</span>
+    </div>
+    <button class="lock-close" id="lockClose" type="button">닫기</button>
+    <p class="lock-close-tip" id="lockCloseTip" hidden>이 화면은 휴대폰에서 직접 닫아 주세요.</p>
+  </div>
+</div>
+
 <script src="../data.js?v=10"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

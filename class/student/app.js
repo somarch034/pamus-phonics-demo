@@ -71,6 +71,93 @@
   var currentIndex = -1;
   var lastFocus = null;
 
+  /* ── 10분 미사용 자동 잠금 (student 전용) ─────────────────────
+     · 포인터·키·터치·스크롤·입력·클릭·유튜브 재생 클릭을 '활동'으로 보고
+       마지막 활동이 10분(600,000ms)을 넘기면 검색 UI·목록·플레이어를 모두 지우고
+       잠금 화면을 띄운다. 다시 보려면 학원 벽의 QR을 다시 찍어야 한다.
+     · 탭을 벗어났다가 돌아오거나 새로고침했을 때도 경과 시간을 검사한다. */
+  var IDLE_MS = 10 * 60 * 1000;                 // 600,000 ms
+  var ACTIVE_KEY = 'chaeum_student_active_at';  // 세션(탭) 안에서만 유지
+  var locked = false;
+  var lastActive = Date.now();
+  var idleTimer = 0;
+  var activeSaveAt = 0;
+  var lockScreen = $('lockScreen'), lockClose = $('lockClose'), lockCloseTip = $('lockCloseTip');
+
+  try {
+    var storedActive = Number(sessionStorage.getItem(ACTIVE_KEY) || 0);
+    if (storedActive > 0 && storedActive <= Date.now()) lastActive = storedActive;
+  } catch (e) {}
+
+  function saveActive(force) {
+    var now = Date.now();
+    if (!force && now - activeSaveAt < 1000) return;
+    activeSaveAt = now;
+    try { sessionStorage.setItem(ACTIVE_KEY, String(lastActive)); } catch (e) {}
+  }
+  function clearActive() {
+    try { sessionStorage.removeItem(ACTIVE_KEY); } catch (e) {}
+  }
+  function stripHash() {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  function scheduleIdle() {
+    clearTimeout(idleTimer);
+    if (locked) return;
+    var remain = IDLE_MS - (Date.now() - lastActive);
+    if (remain <= 0) { lock(); return; }
+    idleTimer = setTimeout(function () {
+      if (locked) return;
+      if (Date.now() - lastActive >= IDLE_MS) lock();
+      else scheduleIdle();
+    }, remain);
+  }
+  function markActive() {
+    if (locked) return;
+    lastActive = Date.now();
+    saveActive(false);
+    scheduleIdle();
+  }
+  function checkIdle() {
+    if (locked) return;
+    if (Date.now() - lastActive >= IDLE_MS) lock();
+    else scheduleIdle();
+  }
+  function lock() {
+    if (locked) return;
+    locked = true;
+    clearTimeout(idleTimer);
+    // 열린 플레이어(유튜브 iframe 포함) 완전히 제거 → 재생 즉시 정지
+    mScreen.innerHTML = '';
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    currentKey = null;
+    currentIndex = -1;
+    lastFocus = null;
+    // 검색어·결과 목록·빈 상태 모두 지우기
+    qEl.value = '';
+    query = '';
+    qClear.hidden = true;
+    results = [];
+    listEl.innerHTML = '';
+    listEl.hidden = true;
+    resultNote.hidden = true;
+    resultNote.innerHTML = '';
+    emptyEl.hidden = true;
+    // 주소에 남은 유닛 해시(#ch01-u01) 제거 → 새로고침·뒤로가기로도 영상이 다시 열리지 않음
+    stripHash();
+    // 잠금 상태에서 시간 기록을 지워, QR을 다시 찍어 새로 열면 바로 풀리게 함
+    clearActive();
+    document.body.classList.add('is-locked');
+    lockScreen.hidden = false;
+    lockCloseTip.hidden = true;
+    try { lockClose.focus({ preventScroll: true }); } catch (e) {}
+  }
+  lockClose.addEventListener('click', function () {
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { if (!document.hidden) lockCloseTip.hidden = false; }, 80);
+  });
+
   /* ── 검색 매칭 (채움 랩 공통 규칙) ──────────────────────────
      · keywords(목차 전체 키워드) 포함 · 대소문자 무시
      · 공백 무시 매칭: '종속 접속사' ↔ '종속접속사', 'to 부정사' ↔ 'to부정사'
@@ -206,10 +293,12 @@
     if (u.yt) {
       mScreen.className = 'm-screen';
       mScreen.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(u.yt) +
-        '?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3"' +
+        '?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1"' +
         ' title="' + esc(u.chTitle) + ' · UNIT ' + pad2(u.no) + ' ' + esc(u.title) + '"' +
         ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
         ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+      var ytFrame = mScreen.querySelector('iframe');
+      if (ytFrame) hookYouTube(ytFrame);
     } else {
       mScreen.className = 'm-screen is-placeholder';
       mScreen.innerHTML = '<div class="ph">' +
@@ -223,6 +312,7 @@
   }
 
   function openUnit(key) {
+    if (locked) return;
     var u = UNIT_BY_KEY[key];
     if (!u) return;
     if (currentKey === null) lastFocus = document.activeElement;
@@ -315,9 +405,59 @@
   });
 
   /* ── 시작 ─────────────────────────────────────────────────── */
-  render();
-  var h = String(location.hash || '').replace(/^#/, '');
-  if (h && UNIT_BY_KEY[h]) openUnit(h);
+  function startPage() {
+    render();
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (h && UNIT_BY_KEY[h]) openUnit(h);
+  }
+  function hookYouTube(iframe) {
+    // 유튜브 플레이어와 postMessage 리스너 연결(재생 상태 변화 = 활동)
+    iframe.addEventListener('load', function () {
+      try {
+        iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'chaeum-student', channel: 'widget' }), '*');
+      } catch (e) {}
+    });
+  }
+  var YT_ORIGINS = { 'https://www.youtube-nocookie.com': 1, 'https://www.youtube.com': 1 };
+  window.addEventListener('message', function (e) {
+    if (locked || !YT_ORIGINS[e.origin]) return;
+    var d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
+    if (!d || typeof d !== 'object') return;
+    var playing = false;
+    if (d.event === 'onStateChange') playing = (d.info === 1 || d.info === 3);
+    else if (d.event === 'infoDelivery' && d.info) playing = (d.info.playerState === 1 || d.info.playerState === 3 || d.info.playing === true);
+    if (playing) markActive();
+  });
+  // 유튜브 iframe(재생 버튼)을 눌러도 활동으로 인정
+  window.addEventListener('blur', function () {
+    if (locked) return;
+    var ae = document.activeElement;
+    if (ae && ae.tagName === 'IFRAME') markActive();
+  });
+
+  ['pointerdown', 'keydown', 'touchstart', 'scroll', 'input', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, markActive, { capture: true, passive: true });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) saveActive(true);
+    else checkIdle();
+  });
+  window.addEventListener('pageshow', checkIdle);
+  window.addEventListener('focus', checkIdle);
+  window.addEventListener('hashchange', function () { if (locked) stripHash(); });
+  // 백그라운드에서 타이머가 늦어져도 15초마다 경과 시간을 다시 확인
+  setInterval(function () { if (!locked && Date.now() - lastActive >= IDLE_MS) lock(); }, 15000);
+
+  if (Date.now() - lastActive >= IDLE_MS) {
+    // 10분 넘게 지난 뒤 새로고침·복귀 → 주소의 유닛 해시도 지우고 잠금 화면부터
+    stripHash();
+    lock();
+  } else {
+    saveActive(true);
+    startPage();
+    scheduleIdle();
+  }
 
   // 검증용 (읽기/열기만)
   window.ChaeumStudent = {
@@ -325,6 +465,10 @@
     byKey: UNIT_BY_KEY,
     search: searchKeys,
     open: openUnit,
-    close: closeModal
+    close: closeModal,
+    lock: lock,
+    isLocked: function () { return locked; },
+    idleMs: IDLE_MS,
+    lastActive: function () { return lastActive; }
   };
 })();
