@@ -771,6 +771,23 @@
     $('#nextBtn').textContent = nextLabel;
   }
 
+  /* ---------- 결과 화면 → 잠시 뒤 자동으로 다음 차례 (정답·오답 모두) ---------- */
+  var autoNextTimer = null;
+  function cancelAutoNext() {
+    if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  }
+  function scheduleAutoNext(hold) {
+    cancelAutoNext();
+    var c0 = cur;
+    function fire() {
+      autoNextTimer = null;
+      if (!cur || cur !== c0 || cur.stage !== 'done' || !state.modalOpen) return;
+      if (state.busy) { autoNextTimer = setTimeout(fire, 220); return; }
+      onNext();
+    }
+    autoNextTimer = setTimeout(fire, hold || 1700);
+  }
+
   function judge(ok, heard) {
     if (!cur || cur.stage !== 'ask') return;
     stopMic();
@@ -817,9 +834,11 @@
       showResult(false, mode === 'meaning' ? '❌ 땡! 아쉬워요!' : '아쉬워요!', ngSub, '다음 차례 ▶');
       if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
     }
+    if (cur && cur.stage === 'done') scheduleAutoNext(ok ? (mode === 'speak' ? 1800 : 1650) : 1700);
   }
 
   function onRetry() {
+    cancelAutoNext();
     if (!cur || cur.retryUsed) return;
     cur.retryUsed = true;
     cur.isRetryAttempt = true;
@@ -835,6 +854,7 @@
   }
 
   function closeChallenge() {
+    cancelAutoNext();
     state.modalOpen = false;
     $('#challengeModal').hidden = true;
     $('#chResult').hidden = true;
@@ -848,6 +868,7 @@
   }
 
   function onNext() {
+    cancelAutoNext();
     if (!cur) return;
     var info = cur;
     closeChallenge();

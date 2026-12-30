@@ -64,7 +64,7 @@
     rosterSeen: {}, qrKey: '', prevPos: {},
     toastTimer: null,
     paused: false, autoNextTimer: null, autoPending: false,
-    kickTarget: null
+    kickTarget: null, goneTimers: {}
   };
   var AUTO_NEXT_MS = 1300;   // 정답(발음 일치) → 자동으로 다음 차례로 넘어가는 시간
   var LENGTHS = [12, 18, 24];
@@ -107,6 +107,35 @@
     return b[pos] || 'num';
   }
   function findPlayer(id) { return B.players.filter(function (p) { return p.id === id; })[0] || null; }
+  function nameKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function findPlayerByName(name, exceptId) {
+    var key = nameKey(name);
+    if (!key) return null;
+    for (var i = 0; i < B.players.length; i++) {
+      var p = B.players[i];
+      if (p.id !== exceptId && nameKey(p.name) === key) return p;
+    }
+    return null;
+  }
+  // 같은 이름으로 다시 입장한 학생: 예전 id(유령)를 새 id로 갈아끼워 칸·코니·차례를 그대로 이어받게 함
+  function rebindPlayerId(oldId, newId) {
+    if (!oldId || !newId || oldId === newId) return null;
+    var p = findPlayer(oldId);
+    if (!p) return null;
+    p.id = newId;
+    if (B.tokenEls[oldId]) {
+      B.tokenEls[newId] = B.tokenEls[oldId]; delete B.tokenEls[oldId];
+      try { B.tokenEls[newId].dataset.pid = newId; } catch (e) { }
+    }
+    if (B.activeId === oldId) B.activeId = newId;
+    if (B.winnerId === oldId) B.winnerId = newId;
+    if (B.challenge && B.challenge.playerId === oldId) B.challenge.playerId = newId;
+    if (B.result && B.result.playerId === oldId) B.result.playerId = newId;
+    if (B.lastEvent && B.lastEvent.playerId === oldId) B.lastEvent.playerId = newId;
+    if (B.rosterSeen[oldId]) { B.rosterSeen[newId] = true; delete B.rosterSeen[oldId]; }
+    if (B.prevPos && B.prevPos[oldId] != null) { B.prevPos[newId] = B.prevPos[oldId]; delete B.prevPos[oldId]; }
+    return p;
+  }
   function connyTaken(conny, exceptId) {
     return B.players.some(function (p) { return p.conny === conny && p.id !== exceptId; });
   }
@@ -298,7 +327,7 @@
       case 'spellUndo': handleSpellUndo(msg); break;
       case 'choice': handleChoice(msg); break;
       case 'result': handleStudentResult(msg); break;
-      case 'bye': handleGone(msg.playerId); break;
+      case 'bye': handleBye(msg.playerId); break;
       case 'peek': broadcastState(); break;
     }
   }
@@ -341,11 +370,27 @@
     if (!(conny >= 1 && conny <= 8)) conny = 0;
     var p = findPlayer(pid);
     if (p) {
+      clearGoneTimer(pid);
       p.name = name; p.connected = true;
       if (conny && p.conny !== conny && !connyTaken(conny, pid)) p.conny = conny;
       sendWelcome(p);
       broadcastState();
       renderAll();
+      return;
+    }
+    // 같은 이름으로 다시 입장 → 유령/중복을 만들지 않고 기존 자리(칸·코니·차례)를 그대로 이어받아요!
+    var same = findPlayerByName(name, pid);
+    if (same) {
+      var oldId = same.id;
+      clearGoneTimer(oldId);
+      rebindPlayerId(oldId, pid);
+      same.name = name; same.connected = true;
+      try { B.rt.send({ type: 'replaced', _to: oldId }); } catch (e) { }   // 예전 기기가 살아 있으면 입장 화면으로
+      SFX.blip();
+      sendWelcome(same, { rejoined: true });
+      broadcastState();
+      renderAll();
+      toast('🔄 ' + same.name + '님이 다시 들어왔어요! ' + same.pos + '번 칸 그대로 이어서 달려요!', 2200);
       return;
     }
     if (B.players.length >= MAX_PLAYERS) {
@@ -361,21 +406,75 @@
     broadcastState();
     renderAll();
   }
-  function sendWelcome(p) {
-    B.rt.send({ type: 'welcome', _to: p.id, playerId: p.id, conny: p.conny, state: publicState() });
+  function sendWelcome(p, extra) {
+    var m = { type: 'welcome', _to: p.id, playerId: p.id, conny: p.conny, state: publicState() };
+    if (extra) for (var k in extra) m[k] = extra[k];
+    B.rt.send(m);
   }
-  function handleGone(pid) {
-    var i = -1;
-    for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { i = k; break; }
-    if (i < 0) return;
+  function clearGoneTimer(pid) {
+    if (B.goneTimers && B.goneTimers[pid]) { clearTimeout(B.goneTimers[pid]); delete B.goneTimers[pid]; }
+  }
+  function dropFromRoom(pid) {
+    for (var k = 0; k < B.players.length; k++) if (B.players[k].id === pid) { B.players.splice(k, 1); break; }
+    delete B.rosterSeen[pid];
+    if (B.tokenEls[pid]) { try { B.tokenEls[pid].remove(); } catch (e) { } delete B.tokenEls[pid]; }
+  }
+  // 명시적 나가기(bye) — 로비면 목록에서 제거, 게임 중이면 연결 끊김 처리 + 차례 잠금 해제
+  function handleBye(pid) {
+    var p = findPlayer(pid);
+    if (!p) return;
+    clearGoneTimer(pid);
     if (B.phase === 'lobby') {
-      B.players.splice(i, 1);
-      delete B.rosterSeen[pid];
-    } else {
-      B.players[i].connected = false;
+      dropFromRoom(pid);
+      broadcastState();
+      renderAll();
+      return;
     }
+    var wasPos = p.pos;
+    p.connected = false;
+    releaseTurnIfMine(pid);
     broadcastState();
     renderAll();
+    toast('🚪 ' + p.name + '님이 나갔어요 — 같은 이름으로 다시 들어오면 ' + wasPos + '번 칸 그대로 이어가요!', 2600);
+  }
+  // 연결 끊김(PeerJS close) — 6초 유예 후에도 안 돌아오면 차례 잠금을 풀어 줘요 (그 사이 돌아오면 그대로!)
+  function handleGone(pid) {
+    var p = findPlayer(pid);
+    if (!p) return;
+    if (B.phase === 'lobby') {
+      dropFromRoom(pid);
+      broadcastState();
+      renderAll();
+      return;
+    }
+    p.connected = false;
+    broadcastState();
+    renderAll();
+    if (B.goneTimers[pid]) return;
+    B.goneTimers[pid] = setTimeout(function () {
+      delete B.goneTimers[pid];
+      var q = findPlayer(pid);
+      if (!q || q.connected !== false) return;
+      if (releaseTurnIfMine(pid)) { broadcastState(); renderAll(); }
+    }, 6000);
+  }
+  // 이 학생의 차례/문제가 열려 있었으면 닫고, 다음 학생에게 안전하게 넘겨요 (방 잠금 방지)
+  function releaseTurnIfMine(pid) {
+    var chMine = !!(B.challenge && B.challenge.playerId === pid);
+    var activeMine = (B.activeId === pid);
+    if (!chMine && !activeMine) return false;
+    cancelAutoNext();
+    hideGiantDice();
+    GM.clearFx();
+    if (chMine) { $('#challengeModal').hidden = true; B.challenge = null; B.result = null; }
+    B.lastEvent = null;
+    B.busy = false;
+    if (B.phase === 'winner') return false;
+    if (B.phase === 'challenge') B.phase = 'playing';
+    if (B.phase !== 'playing') return false;
+    var others = B.players.filter(function (x) { return x.id !== pid && x.connected !== false; });
+    if (others.length) { advanceTurn(); return true; }
+    return false;
   }
   /* ---------- 게임 중 학생 빼기 (선생님 전용 · 확인 → 제거 → 차례 정리) --- */
   function askKick(pid) {
@@ -401,6 +500,7 @@
     closeKickConfirm();
     var p = findPlayer(pid);
     if (!p) return;
+    clearGoneTimer(pid);
     if (SFX.bgmDuck) SFX.bgmDuck(false);
     var idx = B.players.indexOf(p);
     var wasActive = (B.activeId === pid);
@@ -505,8 +605,8 @@
     SFX.blip();
   }
 
-  async function roulette() {
-    var players = B.players;
+  async function roulette(pool) {
+    var players = (pool && pool.length) ? pool : B.players;
     if (players.length <= 1) return players[0];
     var bar = $('#turnBar');
     bar.classList.add('roulette');
@@ -808,12 +908,15 @@
   function scheduleAutoNext(ch, hold) {
     cancelAutoNext();
     if (B.paused) { B.autoPending = true; return; }
-    B.autoNextTimer = setTimeout(function () {
+    var delay = hold || AUTO_NEXT_MS;
+    function fire() {
       B.autoNextTimer = null;
       if (B.paused) { B.autoPending = true; return; }
-      if (B.challenge !== ch || ch.stage !== 'result' || B.busy) return;
+      if (B.challenge !== ch || ch.stage !== 'result') return;
+      if (B.busy) { B.autoNextTimer = setTimeout(fire, 220); return; }   // 잠깐 바쁘면 조금 뒤 다시!
       onNext();
-    }, hold || AUTO_NEXT_MS);
+    }
+    B.autoNextTimer = setTimeout(fire, delay);
   }
 
   function onNext() {
@@ -841,19 +944,26 @@
     if (B.players.length === 0) return;
     B.phase = 'playing';
     B.challenge = null; B.result = null;
+    // 연결된 학생을 우선으로 다음 차례를 골라요 (끊긴 학생에게 차례가 가서 멈추는 일 방지)
+    var cands = B.players.filter(function (p) { return p.connected !== false; });
+    if (!cands.length) cands = B.players.slice();
     var next = null;
-    if (B.players.length === 1) next = B.players[0];
+    if (cands.length === 1) next = cands[0];
     else if (B.turnMode === 'seq') {
       var curIdx = -1;
       for (var i = 0; i < B.players.length; i++) if (B.players[i].id === B.activeId) curIdx = i;
-      next = B.players[(curIdx + 1) % B.players.length];
+      for (var step = 1; step <= B.players.length; step++) {
+        var cand = B.players[(curIdx + step) % B.players.length];
+        if (cand && cand.connected !== false) { next = cand; break; }
+      }
+      if (!next) next = cands[0];
     } else {
       B.busy = true; syncSettingsUI();
-      next = await roulette();
+      next = await roulette(cands);
       B.busy = false;
-      if (!next || !findPlayer(next.id)) next = B.players[0];
+      if (!next || !findPlayer(next.id)) next = cands[0];
     }
-    if (!next) next = B.players[0];
+    if (!next) next = cands[0] || B.players[0];
     setActive(next);
     broadcastState();
     renderAll();
@@ -1686,7 +1796,9 @@
       askKick: askKick, kickPlayer: kickPlayer, renderLiveBar: renderLiveBar,
       toggleBgm: toggleBgm, setBgm: function (on) { if (SFX.bgmEnable) { SFX.bgmEnable(on); updateBgmBtn(); } },
       setPaused: setPaused, togglePause: togglePause, newRoom: newRoom,
-      joinUrl: joinUrl, getTransport: function () { return B.rt; }
+      joinUrl: joinUrl, getTransport: function () { return B.rt; },
+      renderAll: renderAll, broadcastState: broadcastState, advanceTurn: advanceTurn, roulette: roulette,
+      rebuildTokens: rebuildTokens
     };
   }
 

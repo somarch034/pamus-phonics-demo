@@ -164,7 +164,7 @@
 @keyframes rmFall { to { transform: translateY(112vh) rotate(400deg); opacity: .85; } }
 
 .rm-flash {
-  position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   z-index: 88; pointer-events: none;
   background: var(--ink); color: var(--gold-2); font-family: var(--f-ko); font-size: 22px;
   padding: 10px 18px; border-radius: 12px; border: 3px solid var(--gold-2);

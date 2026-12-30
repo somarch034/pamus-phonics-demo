@@ -245,14 +245,17 @@
      REALTIME (client)
      ====================================================================== */
   function connect() {
-    R.rt = RT.create({
+    var conn = null;
+    // 이미 갈아탄(닫는 중인) 예전 연결의 메시지는 무시해요 — 새 연결만 이 화면을 움직임
+    conn = RT.create({
       role: 'client',
       room: R.room,
-      onMessage: onRtMessage,
-      onStatus: function () { updateConnUI(); },
-      onPeerOpen: function () { if (R.joined || R.joining) sendHello(); },
-      onPeerClose: function () { updateConnUI(); }
+      onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
+      onStatus: function () { if (conn === R.rt) updateConnUI(); },
+      onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
+      onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
     });
+    R.rt = conn;
   }
   function sendHello() {
     if (!R.playerId || !R.name) return;
@@ -269,15 +272,23 @@
         if (msg.playerId !== R.playerId) break;
         R.joined = true; R.joining = false;
         clearTimeout(R.joinTimer);
-        if (msg.conny && msg.conny !== R.pickConny && R.pickConny != null) {
+        if (!msg.rejoined && msg.conny && msg.conny !== R.pickConny && R.pickConny != null) {
           toast('코니가 겹쳐서 ' + connyById(msg.conny).name + '로 바뀌었어요!', 2200);
         }
         R.myConny = msg.conny || R.pickConny;
         R.pickConny = R.myConny;
         if (msg.state) R.state = msg.state;
         SFX.blip();
-        flash('🎉 방에 입장했어요!');
+        flash(msg.rejoined ? '🔄 다시 입장! 이어서 달려요!' : '🎉 방에 입장했어요!');
         afterState();
+        break;
+      case 'replaced':
+        // 다른 기기에서 같은 이름으로 다시 들어왔어요 → 이 화면은 입장 화면으로
+        R.joined = false; R.joining = false;
+        R.local = freshLocal();
+        stopMic(); resetDiceVisual();
+        joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
+        render();
         break;
       case 'full':
         R.joining = false; R.joined = false;
@@ -343,11 +354,14 @@
     }
     return book.name + ' · ' + ul + ' · ' + len + '칸';
   }
+  function nameKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
   function takenConnies() {
     var used = {};
+    var typed = nameKey(($('#rmName') || {}).value || '');
     if (R.state && R.state.players) {
       R.state.players.forEach(function (p) {
-        if (p.id !== R.playerId) used[p.conny] = p.name;
+        // 같은 이름을 입력 중이면 그 사람은 '내가 다시 이어받을 자리'라서 코니를 막지 않아요
+        if (p.id !== R.playerId && !(typed && nameKey(p.name) === typed)) used[p.conny] = p.name;
       });
     }
     if (R.pickConny == null) {
@@ -405,6 +419,7 @@
     R.name = name.slice(0, 10);
     R.myConny = null;
     R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    if (!R.rt) connect();
     R.rt.setPlayerId(R.playerId);
     R.joining = true;
     sendHello();
@@ -1377,8 +1392,6 @@
     try { if (old && R.joined) old.send({ type: 'bye' }); } catch (e) { }
     try { stopMic(); } catch (e) { }
     try { resetDiceVisual(); } catch (e) { }
-    if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 180);
-    R.rt = null;
     R.joined = false; R.joining = false; R.state = null;
     R.playerId = null; R.name = ''; R.myConny = null; R.pickConny = null;
     R.paused = false; R.view = ''; R.gridKey = ''; R.confettiKey = '';
@@ -1386,9 +1399,11 @@
     var nm = $('#rmName'); if (nm) nm.value = '';
     var err = $('#rmJoinError'); if (err) err.textContent = '';
     renderPause();
+    connect();   // 바로 새 연결을 준비해 둬요 (이전 연결은 bye 가 나간 뒤 잠시 뒤에 닫기)
+    if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 180);
+    render();
     setTimeout(function () {
       R.local.leaving = false;
-      connect();
       render();
       setTimeout(function () { if (R.rt && !R.state) { try { R.rt.send({ type: 'peek' }); } catch (e) { } } }, 350);
     }, 200);
@@ -1396,7 +1411,7 @@
 
   function bindEvents() {
     $('#rmEnterBtn').addEventListener('click', onEnterClick);
-    $('#rmName').addEventListener('input', function () { if (this.value.trim()) joinError(''); });
+    $('#rmName').addEventListener('input', function () { if (this.value.trim()) joinError(''); renderJoin(); });
     $('#rmName').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); onEnterClick(); }
     });
