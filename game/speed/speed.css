@@ -179,14 +179,14 @@ img { -webkit-user-drag: none; user-select: none; }
 .listen-btn.playing { animation: listenPulse .45s ease; }
 @keyframes listenPulse { 0% { transform: scale(1); } 45% { transform: scale(1.045); } 100% { transform: scale(1); } }
 
-.slots { --n: 3; display: flex; justify-content: center; align-items: center; gap: 5px; margin: 12px 0 2px; width: 100%; }
+.slots { --n: 3; --per: min(var(--n), 7); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; margin: 12px 0 2px; width: 100%; }
 .slot {
-  width: min(58px, calc((100% - (var(--n) - 1) * 5px) / var(--n)));
+  width: min(58px, calc((100% - (var(--per) - 1) * 5px) / var(--per)));
   aspect-ratio: 1 / 1.12; flex: 0 0 auto; padding: 0;
   border: 3px solid var(--brick); border-radius: 12px; background: #FFFDF6;
   box-shadow: inset 0 -4px 0 rgba(138,74,35,.13), 0 2px 0 var(--sand);
   font-family: var(--f-en); font-weight: 800; color: var(--ink);
-  font-size: clamp(12px, calc(46vw / var(--n)), 32px); line-height: 1;
+  font-size: clamp(16px, calc(58vw / var(--per)), 32px); line-height: 1;
   display: flex; align-items: center; justify-content: center;
   cursor: default; position: relative; overflow: hidden; min-width: 0;
 }
