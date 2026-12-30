@@ -16,7 +16,7 @@
      대표 단어/표현을 유닛별로 모두 담았습니다.
    ════════════════════════════════════════════════════════════════════ */
 window.CHAEUM_CLASS_DATA = {
-  updated: "2026.12.29",
+  updated: "2026.12.30",
   levels: [
     {
       level: 1,
@@ -41,9 +41,9 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["일반동사", "현재형", "현재", "-s", "-es", "3인칭 단수", "삼인칭 단수", "3인칭단수", "일반동사 현재형", "동사원형"] },
             { no: 2, title: "일반동사의 과거형: 규칙 변화", hint: "규칙 변화 · -ed", yt: "cJ_eH_ahUn8",
               keywords: ["일반동사", "과거형", "과거", "규칙 변화", "규칙변화", "규칙", "-ed", "일반동사 과거형", "과거형 규칙 변화", "규칙 동사"] },
-            { no: 3, title: "일반동사의 과거형: 불규칙 변화", hint: "불규칙 변화", yt: "",
+            { no: 3, title: "일반동사의 과거형: 불규칙 변화", hint: "불규칙 변화", yt: "FyJUnAYr2Go",
               keywords: ["일반동사", "과거형", "과거", "불규칙 변화", "불규칙변화", "불규칙", "불규칙 동사", "불규칙동사", "일반동사 과거형", "과거형 불규칙 변화"] },
-            { no: 4, title: "일반동사의 부정문", hint: "don't · doesn't", yt: "",
+            { no: 4, title: "일반동사의 부정문", hint: "don't · doesn't", yt: "ba1n0G8ByBM",
               keywords: ["일반동사", "부정문", "부정", "don't", "do not", "doesn't", "does not", "일반동사 부정문"] },
             { no: 5, title: "일반동사의 의문문", hint: "Do · Does", yt: "UmpzMgGFN_c",
               keywords: ["일반동사", "의문문", "의문", "do", "does", "일반동사 의문문", "대답"] }
@@ -89,7 +89,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 6, title: "대명사", status: "making",
+          no: 6, title: "대명사", status: "ready",
           units: [
             { no: 1, title: "인칭대명사", hint: "I · my · me · mine", yt: "-NfXwihtdrk",
               keywords: ["대명사", "인칭대명사", "인칭 대명사", "I", "my", "me", "mine", "주격", "소유격", "목적격", "소유대명사", "인칭"] },
@@ -104,7 +104,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 7, title: "문장의 종류", status: "making",
+          no: 7, title: "문장의 종류", status: "ready",
           units: [
             { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "-lBB5068ZQg",
               keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
@@ -117,7 +117,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 8, title: "문장의 형식", status: "making",
+          no: 8, title: "문장의 형식", status: "ready",
           units: [
             { no: 1, title: "SV / SVC", hint: "1형식 · 2형식", yt: "p-cbtYnI9qA",
               keywords: ["문장의 형식", "SV", "SVC", "SV / SVC", "1형식", "2형식", "감각동사", "be동사", "주어", "동사", "보어"] },
@@ -128,7 +128,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 9, title: "to부정사", status: "making",
+          no: 9, title: "to부정사", status: "ready",
           units: [
             { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어", yt: "_m5MtPy9kpU",
               keywords: ["to부정사", "to 부정사", "명사적 쓰임", "명사적", "명사적 용법", "주어", "보어", "to부정사의 명사적 쓰임"] },
@@ -139,7 +139,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 10, title: "동명사", status: "making",
+          no: 10, title: "동명사", status: "ready",
           units: [
             { no: 1, title: "동명사의 형태와 역할", hint: "주어 · 보어 · 목적어", yt: "nqPFO3s4EYU",
               keywords: ["동명사", "형태", "역할", "주어", "보어", "목적어", "동명사의 형태와 역할", "동명사의 형태", "동명사의 역할"] },
@@ -150,7 +150,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 11, title: "형용사", status: "making",
+          no: 11, title: "형용사", status: "ready",
           units: [
             { no: 1, title: "형용사의 역할", hint: "명사 수식 · 보충 설명", yt: "Y9XsYnXGlsw",
               keywords: ["형용사", "역할", "명사 수식", "명사수식", "수식", "보충 설명", "보충설명", "형용사의 역할"] },
@@ -163,7 +163,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 12, title: "부사", status: "making",
+          no: 12, title: "부사", status: "ready",
           units: [
             { no: 1, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "1CFSEpiqV5g",
               keywords: ["부사", "쓰임", "역할", "형태", "부사의 쓰임", "부사의 역할", "부사의 형태"] },
@@ -174,7 +174,7 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 13, title: "비교 구문", status: "making",
+          no: 13, title: "비교 구문", status: "ready",
           units: [
             { no: 1, title: "비교급과 최상급의 형태", hint: "규칙·불규칙 변화", yt: "sqAibBrXIBo",
               keywords: ["비교 구문", "비교", "비교급", "최상급", "비교급과 최상급", "비교급과 최상급의 형태", "규칙 변화", "불규칙 변화", "규칙", "불규칙", "형태"] },
@@ -183,26 +183,26 @@ window.CHAEUM_CLASS_DATA = {
           ]
         },
         {
-          no: 14, title: "전치사", status: "making",
+          no: 14, title: "전치사", status: "ready",
           units: [
-            { no: 1, title: "장소를 나타내는 전치사", hint: "at · on · in", yt: "",
+            { no: 1, title: "장소를 나타내는 전치사", hint: "at · on · in", yt: "JaOJlfK_gzA",
               keywords: ["전치사", "장소", "장소를 나타내는 전치사", "at", "on", "in", "at, on, in"] },
-            { no: 2, title: "위치나 방향을 나타내는 전치사", hint: "위치 · 방향", yt: "",
+            { no: 2, title: "위치나 방향을 나타내는 전치사", hint: "위치 · 방향", yt: "DC5udDs6gyA",
               keywords: ["전치사", "위치", "방향", "위치나 방향", "위치를 나타내는 전치사", "방향을 나타내는 전치사", "위치나 방향을 나타내는 전치사"] },
             { no: 3, title: "시간을 나타내는 전치사", hint: "at · on · in · 기타", yt: "OMObIhfqIGk",
               keywords: ["전치사", "시간", "시간을 나타내는 전치사", "at", "on", "in", "기타", "at, on, in"] },
-            { no: 4, title: "여러 가지 전치사", hint: "다양한 뜻 · 표현", yt: "",
+            { no: 4, title: "여러 가지 전치사", hint: "다양한 뜻 · 표현", yt: "esnACO0-gn0",
               keywords: ["전치사", "여러 가지 전치사", "여러가지 전치사", "다양한 뜻", "뜻", "표현", "다양한 표현"] }
           ]
         },
         {
-          no: 15, title: "접속사", status: "making",
+          no: 15, title: "접속사", status: "ready",
           units: [
-            { no: 1, title: "and, but, or", hint: "명령문 + and/or", yt: "",
+            { no: 1, title: "and, but, or", hint: "명령문 + and/or", yt: "umCpI7i2CVc",
               keywords: ["접속사", "등위접속사", "등위 접속사", "and", "but", "or", "and, but, or", "명령문+and/or", "명령문 and or", "명령문"] },
-            { no: 2, title: "when, before, after, while", hint: "when · before · after · while", yt: "",
+            { no: 2, title: "when, before, after, while", hint: "when · before · after · while", yt: "V0d_ekT8Hmc",
               keywords: ["접속사", "종속접속사", "종속 접속사", "when", "before", "after", "while", "시간", "시간 접속사", "종속접속사 I"] },
-            { no: 3, title: "because, if, that", hint: "이유 · 조건 · 명사절", yt: "",
+            { no: 3, title: "because, if, that", hint: "이유 · 조건 · 명사절", yt: "1vbCmTdV9I4",
               keywords: ["접속사", "종속접속사", "종속 접속사", "because", "if", "that", "although", "because of", "이유", "조건", "명사절", "명사절 접속사", "if 접속사", "조건 접속사", "이유 접속사", "종속접속사 II"] }
           ]
         }
