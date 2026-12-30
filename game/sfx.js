@@ -33,16 +33,31 @@
     } catch (e) { }
   }
   /* ======================================================================
-     🎵 BGM — 뚱땅띵땅 코지 8비트 마림바 루프 (Web Audio 절차 합성 · MP3 없음 · 0원)
-     · 108 BPM · 펜타토닉 멜로디(triangle) + 반짝 배음(sine) + 부드러운 베이스(triangle)
-     · 마스터 볼륨 ~0.07 (매우 잔잔) · 발음 듣기(speechSynthesis) 중엔 자동으로 더 작게(duck)
-     · 선생님 일시정지(B.paused) 중엔 자동 음소거
+     🎵 BGM — 0원 절차 합성 루프 4종 (Web Audio 만으로 합성 · MP3 없음 · 0원)
+       1) 🎵 뚱땅 마림바   (기본 · 108 BPM · 잔잔한 펜타토닉 마림바)
+       2) 🕹 오락실 칩튠   (138 BPM · 통통 튀는 레트로 아케이드 스퀘어/트라이앵글)
+       3) 🎪 서커스 바운스 (126 BPM · 옴-파 옴-파 서커스 스타카토 행진)
+       4) 🌴 우쿨렐레 팡   (104 BPM · 햇살 통통 튀는 트로피컬 피치카토/플럭)
+     · 마스터 볼륨 ~0.07 (매우 잔잔) · 발음 듣기(speechSynthesis)/말하기 모달 중엔 ~0.022 로 자동 duck
+     · 선생님 일시정지(B.paused) · 탭 숨김 · 🔇 토글 중엔 자동 음소거
      ====================================================================== */
   var N = { C3: 130.81, D3: 146.83, E3: 164.81, G2: 98.00, A2: 110.00, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
-  var BGM_BEAT = 60 / 108;
-  var BGM_STEP = BGM_BEAT / 2;          // 8분음표
   var BGM_MASTER = 0.07;
   var BGM_DUCK = 0.022;
+
+  /* 음이름("E5") → 주파수(Hz). 시퀀스 문자열: 음이름 · '.'=쉼표 · '|'=무시 */
+  var _PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+  function nf(name) {
+    var m = /^([A-G]#?)(\d)$/.exec(String(name));
+    if (!m) return 0;
+    var semi = _PC[m[1]] + (parseInt(m[2], 10) - 4) * 12 - 9;   // A4 = 440Hz
+    return 440 * Math.pow(2, semi / 12);
+  }
+  function seq(str) {
+    return String(str).replace(/\|/g, ' ').split(/\s+/).filter(Boolean).map(function (tk) { return tk === '.' ? 0 : nf(tk); });
+  }
+
+  /* ---------- 1) 🎵 뚱땅 마림바 (기본) ------------------------------------ */
   var MELODY = [
     N.E5, 0, N.G5, N.E5, N.D5, 0, N.C5, N.D5,
     N.E5, 0, N.D5, N.C5, N.A4, 0, N.C5, 0,
@@ -55,7 +70,99 @@
     N.C3, 0, N.G2, 0, N.A2, 0, N.G2, 0,
     N.A2, 0, N.G2, 0, N.C3, 0, 0, 0
   ];
-  var bgm = { on: false, started: false, paused: false, ducked: false, softDucked: false, step: 0, nextTime: 0, timer: null, gainNode: null };
+  function voiceMarimba(t, i, sd) {
+    var mf = MELODY[i];
+    if (mf) {
+      bgmNote(mf, t, sd * 1.35, 0.55, 'triangle');     // 뚱땅 마림바
+      bgmNote(mf * 2, t, sd * 0.55, 0.09, 'sine');      // 띵- 반짝 배음
+    }
+    var bf = BASS[i];
+    if (bf) bgmNote(bf, t, sd * 1.9, 0.45, 'triangle'); // 둥둥 베이스
+  }
+
+  /* ---------- 2) 🕹 오락실 칩튠 (138 BPM · 8분음표 64스텝) ---------------- */
+  var ARCADE_MEL = seq(
+    'C5 E5 G5 E5  C5 E5 G5 C6  A5 G5 E5 G5  A5 . G5 .  ' +
+    'F5 A5 C6 A5  F5 A5 C6 A5  G5 B5 D6 B5  G5 . D5 G5  ' +
+    'C5 E5 G5 E5  C5 E5 G5 C6  A5 G5 E5 D5  C5 D5 E5 G5  ' +
+    'A5 F5 E5 C5  D5 E5 F5 G5  E5 D5 C5 .   . . C5 .');
+  var ARCADE_BASS = seq(
+    'C3 . C3 G2  C3 . C3 G2  A2 . A2 E3  A2 . A2 E3  ' +
+    'F2 . F2 C3  F2 . F2 C3  G2 . G2 D3  G2 . G2 D3  ' +
+    'C3 . C3 G2  C3 . C3 G2  A2 . A2 E3  A2 . A2 E3  ' +
+    'F2 . F2 C3  G2 . G2 D3  C3 . C3 G2  C3 . C3 C3');
+  function voiceArcade(t, i, sd) {
+    var mf = ARCADE_MEL[i];
+    if (mf) {
+      bgmNote(mf, t, sd * 0.92, 0.17, 'square', 0.006);     // 통통 칩튠 리드 (사각파는 살짝만 — 찌르지 않게)
+      bgmNote(mf, t, sd * 0.95, 0.24, 'triangle', 0.006);   // 몸통을 만드는 부드러운 톤
+    }
+    var bf = ARCADE_BASS[i];
+    if (bf) bgmNote(bf, t, sd * 1.5, 0.42, 'triangle', 0.006);
+    if (i % 4 === 2) bgmNote(1200, t, 0.04, 0.022, 'square', 0.002);   // 툭- 아케이드 하이햇
+  }
+
+  /* ---------- 3) 🎪 서커스 바운스 (126 BPM · 옴-파 옴-파 64스텝) --------- */
+  var CIRCUS_MEL = seq(
+    'G4 . C5 G4  E5 . D5 C5  D5 . B4 G4  C5 . . .  ' +
+    'E5 . E5 D5  C5 . G4 C5  D5 E5 F5 D5  C5 . . .  ' +
+    'G4 . C5 G4  E5 . G5 E5  F5 . D5 B4  C5 . . .  ' +
+    'A4 . F4 A4  C5 . A4 .   G4 . B4 D5  C5 . . .');
+  var _cC = seq('E4 G4'), _cF = seq('F4 A4'), _cG = seq('D4 G4');
+  var CIRCUS_PAH = [_cC, _cC, _cC, _cC, _cF, _cC, _cC, _cC, _cG, _cG, _cG, _cG, _cF, _cG, _cC, _cC];
+  var CIRCUS_OOM = seq('C3 G2 C3 G2 F2 C3 C3 G2 G2 D3 G2 D3 F2 G2 C3 G2');
+  function voiceCircus(t, i, sd) {
+    var mf = CIRCUS_MEL[i];
+    if (mf) {
+      bgmNote(mf, t, sd * 0.6, 0.15, 'square', 0.005);         // 경쾌한 스타카토 리드 (살짝만)
+      bgmNote(mf, t, sd * 0.62, 0.22, 'triangle', 0.005);
+    }
+    if (i % 4 === 0) {
+      var oom = CIRCUS_OOM[(i / 4) % CIRCUS_OOM.length];
+      if (oom) bgmNote(oom, t, sd * 0.95, 0.5, 'triangle', 0.012);   // 옴!
+    }
+    if (i % 4 === 2) {
+      var ch = CIRCUS_PAH[Math.floor(i / 4) % CIRCUS_PAH.length] || _cC;
+      for (var k = 0; k < ch.length; k++) bgmNote(ch[k], t + k * 0.008, sd * 0.5, 0.17, 'triangle', 0.006);   // 파!
+    }
+  }
+
+  /* ---------- 4) 🌴 우쿨렐레 팡 (104 BPM · 트로피컬 플럭 64스텝) ---------- */
+  var UKU_MEL = seq(
+    'E5 . C5 E5  G5 . E5 C5  A4 C5 E5 .  D5 C5 A4 .  ' +
+    'C5 . A4 C5  D5 F5 D5 C5  D5 E5 D5 .  G4 . D5 .  ' +
+    'E5 . C5 E5  G5 . A5 G5  E5 . C5 A4  C5 D5 E5 .  ' +
+    'C5 . A4 C5  D5 F5 E5 D5  C5 . A4 C5  G4 . . .');
+  var _uC = seq('E4 G4 C5'), _uAm = seq('E4 A4 C5'), _uF = seq('F4 A4 C5'), _uG = seq('D4 G4 B4');
+  var UKU_PAH = [_uC, _uAm, _uF, _uG, _uC, _uAm, _uF, _uG];
+  var UKU_BASS = seq('C3 G2 A2 E3 F2 C3 G2 D3 C3 G2 A2 E3 F2 C3 G2 D3');
+  function voiceUkulele(t, i, sd) {
+    var mf = UKU_MEL[i];
+    if (mf) {
+      bgmNote(mf, t, sd * 1.25, 0.42, 'triangle', 0.004);     // 톡- 우쿨렐레 플럭
+      bgmNote(mf * 2, t, sd * 0.5, 0.06, 'sine', 0.003);
+    }
+    var bar = Math.floor(i / 8) % UKU_PAH.length;
+    if (i % 8 === 0) bgmNote(UKU_BASS[bar * 2], t, sd * 1.4, 0.42, 'triangle', 0.004);
+    if (i % 8 === 4) bgmNote(UKU_BASS[bar * 2 + 1], t, sd * 1.4, 0.38, 'triangle', 0.004);
+    if (i % 4 === 2) {
+      var ch = UKU_PAH[bar];
+      for (var k = 0; k < ch.length; k++) bgmNote(ch[k], t + k * 0.012, sd * 0.42, 0.13, 'triangle', 0.003);   // 청크! 스트럼
+    }
+    if (i % 2 === 1) bgmNote(3400, t, 0.03, 0.03, 'sine', 0.002);   // 살랑 셰이커
+  }
+
+  var BGM_TRACKS = [
+    { id: 'marimba', name: '뚱땅 마림바', bpm: 108, spb: 2, len: MELODY.length, voice: voiceMarimba },
+    { id: 'arcade', name: '오락실 칩튠', bpm: 138, spb: 2, len: ARCADE_MEL.length, voice: voiceArcade },
+    { id: 'circus', name: '서커스 바운스', bpm: 126, spb: 2, len: CIRCUS_MEL.length, voice: voiceCircus },
+    { id: 'ukulele', name: '우쿨렐레 팡', bpm: 104, spb: 2, len: UKU_MEL.length, voice: voiceUkulele }
+  ];
+  function bgmFindTrack(id) {
+    for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].id === id) return BGM_TRACKS[i];
+    return BGM_TRACKS[0];
+  }
+  var bgm = { on: false, started: false, paused: false, ducked: false, softDucked: false, step: 0, nextTime: 0, timer: null, gainNode: null, trackId: 'marimba' };
 
   function bgmApplyGain() {
     if (!bgm.gainNode || !ctx) return;
@@ -65,14 +172,14 @@
     try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, 0.12); }
     catch (e) { try { bgm.gainNode.gain.value = target; } catch (e2) { } }
   }
-  function bgmNote(freq, t, dur, vol, type) {
+  function bgmNote(freq, t, dur, vol, type, att) {
     var c = getCtx(); if (!c || !freq || !bgm.gainNode) return;
     try {
       var o = c.createOscillator(), g = c.createGain();
       o.type = type || 'triangle';
       o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.018);
+      g.gain.linearRampToValueAtTime(vol, t + Math.min(att || 0.018, dur * 0.5));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(bgm.gainNode);
       o.start(t); o.stop(t + dur + 0.03);
@@ -88,19 +195,14 @@
       return;
     }
     if (bgm.nextTime < c.currentTime - 0.3) bgm.nextTime = c.currentTime + 0.06;   // 탭이 멈췄다 돌아오면 재정렬
+    var tr = bgmFindTrack(bgm.trackId);
+    var sd = 60 / tr.bpm / tr.spb;             // 8분음표 길이
     var horizon = c.currentTime + 0.38;
     var guard = 0;
-    while (bgm.nextTime < horizon && guard++ < 12) {
-      var i = bgm.step % MELODY.length;
-      var mf = MELODY[i];
-      if (mf) {
-        bgmNote(mf, bgm.nextTime, BGM_STEP * 1.35, 0.55, 'triangle');     // 뚱땅 마림바
-        bgmNote(mf * 2, bgm.nextTime, BGM_STEP * 0.55, 0.09, 'sine');      // 띵- 반짝 배음
-      }
-      var bf = BASS[i];
-      if (bf) bgmNote(bf, bgm.nextTime, BGM_STEP * 1.9, 0.45, 'triangle'); // 둥둥 베이스
+    while (bgm.nextTime < horizon && guard++ < 16) {
+      tr.voice(bgm.nextTime, bgm.step % tr.len, sd);
       bgm.step++;
-      bgm.nextTime += BGM_STEP;
+      bgm.nextTime += sd;
     }
   }
   function bgmStart() {
@@ -142,9 +244,18 @@
     bgm.softDucked = !!on;
     if (bgm.on && ctx) bgmApplyGain();
   }
+  function bgmSetTrack(id) {
+    var tr = bgmFindTrack(id);
+    if (tr.id === bgm.trackId) return tr.id;
+    bgm.trackId = tr.id;
+    bgm.step = 0;
+    if (ctx) bgm.nextTime = ctx.currentTime + 0.08;   // 새 트랙은 첫 음부터 다시
+    return bgm.trackId;
+  }
   function bgmDebug() {
     return {
       on: bgm.on, started: bgm.started, paused: bgm.paused, ducked: bgm.ducked || bgm.softDucked, softDucked: bgm.softDucked, step: bgm.step,
+      track: bgm.trackId,
       ctx: ctx ? ctx.state : null, gain: bgm.gainNode && ctx ? bgm.gainNode.gain.value : null, timer: !!bgm.timer
     };
   }
@@ -209,6 +320,9 @@
   sfx.bgmPause = bgmPause;
   sfx.bgmDuck = bgmDuck;
   sfx.bgmIsOn = function () { return bgm.on; };
+  sfx.bgmTrack = bgmSetTrack;
+  sfx.bgmGetTrack = function () { return bgm.trackId; };
+  sfx.bgmTracks = function () { return BGM_TRACKS.map(function (t) { return { id: t.id, name: t.name }; }); };
   sfx.bgmDebug = bgmDebug;
   global.ChaeumSfx = sfx;
 })(window);

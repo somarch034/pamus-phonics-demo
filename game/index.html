@@ -8,7 +8,7 @@
 <meta name="description" content="채움 게임관 1호 — 사운드닥터 SD 1~6 교재 단어로 즐기는 파닉스 주사위 레이스! 코니와 함께 주사위를 굴리고, 단어를 읽고, 결승선까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="game.css?v=7">
+<link rel="stylesheet" href="game.css?v=8">
 <link rel="stylesheet" href="room.css?v=5">
 </head>
 <body class="page-join">
@@ -64,7 +64,10 @@
 <section id="gameScreen" class="screen game-screen" hidden>
   <header class="game-head">
     <span class="game-tag" id="bookSm">SD 1 · 전체 유닛</span>
-    <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
+    <span class="bgm-group">
+      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
+      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+    </span>
     <a class="pix-link" href="teacher/">⚙ 선생님 설정</a>
   </header>
 
@@ -167,10 +170,10 @@
 <script src="words_data.js?v=3"></script>
 <script src="config.js?v=3"></script>
 <script src="qr.js?v=2"></script>
-<script src="sfx.js?v=6"></script>
+<script src="sfx.js?v=7"></script>
 <script src="modes.js?v=3"></script>
 <script src="realtime.js?v=2"></script>
-<script src="game.js?v=5"></script>
-<script src="room.js?v=7"></script>
+<script src="game.js?v=6"></script>
+<script src="room.js?v=8"></script>
 </body>
 </html>

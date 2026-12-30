@@ -513,6 +513,20 @@
     setTimeout(function () { el.classList.remove('rollback', 'slideback'); }, 560);
     setTimeout(function () { placeAllTokens(false); if (state.active === p) highlightActiveCell(p); }, 570);
   }
+  /* ---------- 💥 탈락! 토큰 위에 떠오르는 스탬프 (제자리 롤백과 함께) ------- */
+  function dropSoloStamp(p) {
+    var el = state.tokenEls[p.idx];
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    var s = document.createElement('div');
+    s.className = 'drop-stamp';
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = '탈락!';
+    s.style.left = (r.left + r.width / 2).toFixed(1) + 'px';
+    s.style.top = (r.top + r.height * 0.25).toFixed(1) + 'px';
+    document.body.appendChild(s);
+    setTimeout(function () { try { s.remove(); } catch (e) { } }, 1300);
+  }
 
   async function doRoll() {
     if (state.busy || state.modalOpen || state.winner || !state.inGame) return;
@@ -763,7 +777,7 @@
     if ($('#chPlay')) $('#chPlay').hidden = (!cur || cur.mode === 'speak' || !cur.mode);
     $('#chResult').hidden = false;
     $('#judgeRow').hidden = true;
-    $('#resIcon').textContent = icon || (ok ? '✅' : '❌');
+    $('#resIcon').textContent = icon || (ok ? '✅' : '💥');
     var rt = $('#resTitle');
     rt.textContent = title;
     rt.className = 'res-title ' + (ok ? 'ok' : 'ng');
@@ -829,9 +843,11 @@
     } else {
       sfx.wrong();
       rollbackToken(p, cur.prev);
-      var ngSub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 말이 제자리로 슝~ 돌아갔어요!')
-        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 말이 제자리로 슝~ 돌아갔어요!') : '말이 제자리로 슝~ 돌아갔어요!');
-      showResult(false, mode === 'meaning' ? '❌ 땡! 아쉬워요!' : '아쉬워요!', ngSub, '다음 차례 ▶');
+      dropSoloStamp(p);                     // 💥 탈락! 스탠프가 내 말 위에 탁!
+      var fromTxt = cur.prev === 0 ? '출발선' : (cur.prev + '번 칸');
+      var ngSub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
+        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!') : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!'));
+      showResult(false, '탈락!', ngSub, '다음 차례 ▶', '💥');
       if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
     }
     if (cur && cur.stage === 'done') scheduleAutoNext(ok ? (mode === 'speak' ? 1800 : 1650) : 1700);
@@ -1330,8 +1346,37 @@
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.mode === state.turnMode);
   }
 
-  /* ---------- 🎵 배경음악 토글 (솔로 · 기본 ON · localStorage 기억) ---------- */
+  /* ---------- 🎵 배경음악 토글 · 곡 고르기 (솔로 · 기본 ON · localStorage 기억) ---------- */
   var BGM_LS = 'chaeum_game_solo_bgm';
+  var BGM_TRACK_LS = 'chaeum_game_solo_bgm_track';
+  function bgmTrackName(id) {
+    var list = (sfx && sfx.bgmTracks ? sfx.bgmTracks() : []) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
+    return list.length ? list[0].name : '배경음악';
+  }
+  function fillBgmTracks() {
+    var sel = $('#bgmTrackSel');
+    if (!sel || !sfx || !sfx.bgmTracks) return;
+    var list = sfx.bgmTracks() || [];
+    var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      html += '<option value="' + list[i].id + '">' + (icons[list[i].id] || '🎵') + ' ' + esc(list[i].name) + '</option>';
+    }
+    sel.innerHTML = html;
+    sel.value = sfx.bgmGetTrack ? sfx.bgmGetTrack() : 'marimba';
+  }
+  function selectBgmTrack(id, silent) {
+    if (!sfx || !sfx.bgmTrack) return;
+    var picked = sfx.bgmTrack(id);
+    try { localStorage.setItem(BGM_TRACK_LS, picked); } catch (e) { }
+    var sel = $('#bgmTrackSel');
+    if (sel && sel.value !== picked) sel.value = picked;
+    if (!silent) {
+      try { sfx.warm(); } catch (e) { }
+      toast('🎵 ' + bgmTrackName(picked) + ' 로 바꿨어요!' + (sfx.bgmIsOn && sfx.bgmIsOn() ? '' : ' (🔇 꺼짐 상태)'), 1500);
+    }
+  }
   function updateBgmBtn() {
     var btn = $('#bgmBtn'); if (!btn) return;
     var on = (sfx && sfx.bgmIsOn) ? sfx.bgmIsOn() : false;
@@ -1345,6 +1390,12 @@
     var saved = '1';
     try { saved = localStorage.getItem(BGM_LS); } catch (e) { }
     sfx.bgmEnable(saved !== '0');
+    var savedTrack = 'marimba';
+    try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || 'marimba'; } catch (e) { }
+    if (sfx.bgmTrack) sfx.bgmTrack(savedTrack);   // 기본: 🎵 뚱땅 마림바
+    fillBgmTracks();
+    var sel = $('#bgmTrackSel');
+    if (sel) sel.addEventListener('change', function () { selectBgmTrack(sel.value); });
     updateBgmBtn();
     var btn = $('#bgmBtn');
     if (btn) btn.addEventListener('click', function () {
@@ -1352,7 +1403,7 @@
       try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
       try { sfx.warm(); } catch (e) { }
       updateBgmBtn();
-      toast(now ? '🎵 잔잔한 뚱땅띵땅 음악을 켰어요!' : '🔇 배경음악을 껐어요.', 1400);
+      toast(now ? ('🎵 ' + bgmTrackName(sfx.bgmGetTrack ? sfx.bgmGetTrack() : '') + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
     });
   }
 

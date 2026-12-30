@@ -950,11 +950,11 @@
       R.local.spellUsed[ti] = true; R.local.spellStack.push({ ti: ti, idx: idx });
       R.local.spellPlaced++;
       if (tileEl) tileEl.classList.add('used');
+      // 📱 학생 폰: 하늘에서 알파벳이 떨어지는 '쾅!' 연출은 숨김 — 큰 연출은 칠판 보드에서만!
+      // 폰은 깔끔하게 슬롯에 바로 '톡' 채워지기만 해요.
+      fillPhoneSlot(idx, want);
       phoneSpellCount();
-      GM.slamLetter({
-        ch: tile.c, targetEl: phoneSlotEl(idx), size: 'phone', shakeEl: $('#rmChallenge'),
-        onLand: function () { fillPhoneSlot(idx, want); }
-      });
+      try { SFX.pop(); } catch (e) { }
       R.rt.send({ type: 'letter', ch: want, idx: idx, total: sf.total, progress: R.local.spellPlaced });
       if (R.local.spellPlaced >= sf.total) {
         try { SFX.firework(); } catch (e) { }
@@ -1099,9 +1099,9 @@
       $('#rmChAsk').hidden = true;
       $('#rmChResult').hidden = false;
       var pass = !!st.result.pass;
-      $('#rmResIcon').textContent = pass ? '✅' : '❌';
+      $('#rmResIcon').textContent = pass ? '✅' : '💥';
       var rt = $('#rmResTitle');
-      rt.textContent = pass ? (st.result.finish ? '정답! 결승선 통과!' : '정답! 통과!') : (mode === 'meaning' ? '❌ 땡!' : '아쉬워요!');
+      rt.textContent = pass ? (st.result.finish ? '정답! 결승선 통과!' : '정답! 통과!') : '탈락!';
       rt.className = 'res-title ' + (pass ? 'ok' : 'ng');
       var sub;
       if (pass) {
@@ -1109,8 +1109,9 @@
         else if (mode === 'spell') sub = ch.word.w + ' — 스펠링 완벽! 잠시 후 자동으로 넘어가요!';
         else sub = ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!';
       } else {
-        if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 아쉬워요! 원래 자리로 돌아가요 — 잠시 후 다음 차례!';
-        else sub = '아쉬워요! 원래 자리로 돌아가요 — 잠시 후 다음 차례!';
+        var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
+        if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
+        else sub = '탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
       }
       $('#rmResSub').textContent = sub;
       if (!R.local.cued || R.local.cued !== R.local.chKey + '|r') {
@@ -1184,7 +1185,7 @@
     if (R.local.resultSent || R.paused) return;
     R.local.resultSent = true;
     R.rt.send({ type: 'result', pass: !!pass, heard: heard || '' });
-    $('#rmNote').textContent = pass ? '통과! 선생님 화면에서 확인해요...' : '아쉬워요... 선생님 화면에서 확인해요...';
+    $('#rmNote').textContent = pass ? '통과! 선생님 화면에서 확인해요...' : '탈락! 선생님 화면에서 확인해요...';
     resetMicButton();
   }
   function toggleMic() {

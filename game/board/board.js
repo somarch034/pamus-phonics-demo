@@ -805,8 +805,38 @@
     judge(!!msg.pass, msg.heard);
   }
 
-  /* ---------- 🎵 배경음악 (BGM) 토글 · 일시정지/말하기 모달 연동 ---------- */
+  /* ---------- 🎵 배경음악 (BGM) 토글 · 곡 고르기 · 일시정지/말하기 모달 연동 ---------- */
   var BGM_LS = 'chaeum_game_board_bgm';
+  var BGM_TRACK_LS = 'chaeum_game_board_bgm_track';
+  function bgmTrackName(id) {
+    var list = (SFX.bgmTracks ? SFX.bgmTracks() : []) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
+    return list.length ? list[0].name : '배경음악';
+  }
+  function fillBgmTracks() {
+    var sel = $('#bgmTrackSel');
+    if (!sel || !SFX.bgmTracks) return;
+    var list = SFX.bgmTracks() || [];
+    var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      html += '<option value="' + list[i].id + '">' + (icons[list[i].id] || '🎵') + ' ' + esc(list[i].name) + '</option>';
+    }
+    sel.innerHTML = html;
+    var cur = SFX.bgmGetTrack ? SFX.bgmGetTrack() : 'marimba';
+    sel.value = cur;
+  }
+  function selectBgmTrack(id, silent) {
+    if (!SFX.bgmTrack) return;
+    var picked = SFX.bgmTrack(id);
+    try { localStorage.setItem(BGM_TRACK_LS, picked); } catch (e) { }
+    var sel = $('#bgmTrackSel');
+    if (sel && sel.value !== picked) sel.value = picked;
+    if (!silent) {
+      try { SFX.warm(); } catch (e) { }
+      toast('🎵 ' + bgmTrackName(picked) + ' 로 바꿨어요!' + (SFX.bgmIsOn && SFX.bgmIsOn() ? '' : ' (🔇 꺼짐 상태)'), 1500);
+    }
+  }
   function updateBgmBtn() {
     var btn = $('#bgmBtn'); if (!btn) return;
     var on = SFX.bgmIsOn ? SFX.bgmIsOn() : false;
@@ -820,6 +850,12 @@
     var saved = '1';
     try { saved = localStorage.getItem(BGM_LS); } catch (e) { }
     SFX.bgmEnable(saved !== '0');          // 기본 ON (교실 칠판)
+    var savedTrack = 'marimba';
+    try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || 'marimba'; } catch (e) { }
+    if (SFX.bgmTrack) SFX.bgmTrack(savedTrack);   // 기본: 🎵 뚱땅 마림바
+    fillBgmTracks();
+    var sel = $('#bgmTrackSel');
+    if (sel) sel.addEventListener('change', function () { selectBgmTrack(sel.value); });
     updateBgmBtn();
   }
   function toggleBgm() {
@@ -828,7 +864,7 @@
     try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
     try { SFX.warm(); } catch (e) { }
     updateBgmBtn();
-    toast(now ? '🎵 잔잔한 뚱땅띵땅 음악을 켰어요!' : '🔇 배경음악을 껐어요.', 1400);
+    toast(now ? ('🎵 ' + bgmTrackName(SFX.bgmGetTrack ? SFX.bgmGetTrack() : '') + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
   }
 
   function jumpToken(p) {
@@ -878,10 +914,12 @@
       }
     } else {
       SFX.wrong();
-      rollbackToken(p, ch.prev);
-      icon = '❌'; title = '땡! 아쉬워요!';
-      sub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 땡! 원래 자리로 슝~ 돌아가요!')
-        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 땡! 원래 자리로 슝~ 돌아가요!') : '땡! 원래 자리로 슝~ 돌아가요!');
+      rollbackToken(p, ch.prev);            // 🎲 굴리기 전(출발) 칸으로 슝~ 제자리 롤백
+      dropStamp(p);                          // 💥 탈락! 스탬프가 토큰 위에 탁!
+      var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
+      icon = '💥'; title = '탈락!';
+      sub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
+        : (mode === 'spell' ? ('아쉬워요! ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!') : ('탈락! ' + fromTxt + '으로 슝~ 돌아가요!'));
       nextLabel = '다음 차례 ▶';
     }
     B.result = {
@@ -1411,6 +1449,20 @@
       if (B.activeId === p.id) highlightActiveCell(p);
     }, 570);
   }
+  /* ---------- 💥 탈락! 토큰 위에 떠오르는 스탬프 (제자리 롤백과 함께) ------- */
+  function dropStamp(p) {
+    var el = B.tokenEls[p.id];
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    var s = document.createElement('div');
+    s.className = 'drop-stamp';
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = '탈락!';
+    s.style.left = (r.left + r.width / 2).toFixed(1) + 'px';
+    s.style.top = (r.top + r.height * 0.25).toFixed(1) + 'px';
+    document.body.appendChild(s);
+    setTimeout(function () { try { s.remove(); } catch (e) { } }, 1300);
+  }
 
   /* ---------- dice on the turn bar ---------------------------------------- */
   var DICE_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1795,6 +1847,7 @@
       startGame: startGame, onAgain: onAgain, toLobby: toLobby,
       askKick: askKick, kickPlayer: kickPlayer, renderLiveBar: renderLiveBar,
       toggleBgm: toggleBgm, setBgm: function (on) { if (SFX.bgmEnable) { SFX.bgmEnable(on); updateBgmBtn(); } },
+      selectBgmTrack: selectBgmTrack,
       setPaused: setPaused, togglePause: togglePause, newRoom: newRoom,
       joinUrl: joinUrl, getTransport: function () { return B.rt; },
       renderAll: renderAll, broadcastState: broadcastState, advanceTurn: advanceTurn, roulette: roulette,
