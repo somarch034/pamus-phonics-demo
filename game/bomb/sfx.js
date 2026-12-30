@@ -44,6 +44,8 @@
   var N = { C3: 130.81, D3: 146.83, E3: 164.81, G2: 98.00, A2: 110.00, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
   var BGM_MASTER = 0.07;
   var BGM_DUCK = 0.022;
+  var BGM_MIC_MUTE = 0.0001;   // 🎤 음성인식 중 — 아이폰 Safari 마이크 보호용 완전 음소거
+  var micMuted = false;
 
   /* 음이름("E5") → 주파수(Hz). 시퀀스 문자열: 음이름 · '.'=쉼표 · '|'=무시 */
   var _PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -169,7 +171,8 @@
     var hidden = (typeof document !== 'undefined') && document.hidden;
     var duck = bgm.ducked || bgm.softDucked;   // 발음 듣기 중이거나 말하기 문제 모달이 열려 있으면 ~0.02 로 속삭이듯
     var target = (bgm.on && bgm.started && !bgm.paused && !hidden) ? (duck ? BGM_DUCK : BGM_MASTER) : 0;
-    try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, 0.12); }
+    if (micMuted) target = BGM_MIC_MUTE;       // 듣는 동안에는 0.0001 로 급강하 (아이폰 마이크 먹통 방지)
+    try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, micMuted ? 0.012 : 0.12); }
     catch (e) { try { bgm.gainNode.gain.value = target; } catch (e2) { } }
   }
   function bgmNote(freq, t, dur, vol, type, att) {
@@ -190,6 +193,7 @@
     if (!c || !bgm.on || !bgm.started || !bgm.gainNode) return;
     try { bgm.ducked = !!(global.speechSynthesis && global.speechSynthesis.speaking); } catch (e) { bgm.ducked = false; }
     bgmApplyGain();
+    if (micMuted) { bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.12); return; }   // 듣는 동안은 새 음도 예약하지 않아요
     if (bgm.paused || ((typeof document !== 'undefined') && document.hidden)) {
       bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.12);
       return;
@@ -244,6 +248,13 @@
     bgm.softDucked = !!on;
     if (bgm.on && ctx) bgmApplyGain();
   }
+  /* 🎤 아이폰 Safari: 음성인식(Web Speech)이 켜져 있는 동안 Web Audio 를 내보내면 마이크가 먹통이 돼요.
+     → 듣는 동안에는 BGM 완전 음소거(0.0001 로 급강하) + 도화선 소리(fuseTick) 정지, 끝나면 원래대로! */
+  function micMute(on) {
+    micMuted = !!on;
+    if (ctx && bgm.gainNode) bgmApplyGain();
+  }
+  function isMicMuted() { return micMuted; }
   function bgmSetTrack(id) {
     var tr = bgmFindTrack(id);
     if (tr.id === bgm.trackId) return tr.id;
@@ -254,7 +265,7 @@
   }
   function bgmDebug() {
     return {
-      on: bgm.on, started: bgm.started, paused: bgm.paused, ducked: bgm.ducked || bgm.softDucked, softDucked: bgm.softDucked, step: bgm.step,
+      on: bgm.on, started: bgm.started, paused: bgm.paused, ducked: bgm.ducked || bgm.softDucked, softDucked: bgm.softDucked, micMuted: micMuted, step: bgm.step,
       track: bgm.trackId,
       ctx: ctx ? ctx.state : null, gain: bgm.gainNode && ctx ? bgm.gainNode.gain.value : null, timer: !!bgm.timer
     };
@@ -285,6 +296,7 @@
     /* ---- 게임관 5호 (시한폭탄 돌리기) 전용 효과음 ---- */
     /* 도화선 타는 소리 — level 0(여유) → 3(임박) 일수록 높아지고 빨라져요 */
     fuseTick: function (level) {
+      if (micMuted) return;   /* 🎤 아이가 말하는 동안에는 도화선 소리를 멈춰요 (아이폰 마이크 보호) */
       var lv = Math.max(0, Math.min(3, level | 0));
       var f = 620 + lv * 190;
       tone(f, 0.036, { type: 'square', vol: 0.028 + lv * 0.009 });
@@ -390,6 +402,8 @@
   sfx.bgmEnable = bgmEnable;
   sfx.bgmPause = bgmPause;
   sfx.bgmDuck = bgmDuck;
+  sfx.micMute = micMute;
+  sfx.isMicMuted = isMicMuted;
   sfx.bgmIsOn = function () { return bgm.on; };
   sfx.bgmTrack = bgmSetTrack;
   sfx.bgmGetTrack = function () { return bgm.trackId; };

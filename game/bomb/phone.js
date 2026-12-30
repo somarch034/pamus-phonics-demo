@@ -5,7 +5,9 @@
    ① 솔로 모드 (room 파라미터 없음): 덱 고르고 30초 동안 폭탄을 최대한 많이 패스!
    ② 방 모드 (?room=XXXX): /game/bomb/board/ 칠판과 realtime.js(chaeum-bomb-) 로 연결
       · 입장(이름) → 로비 → 폭탄을 들면: 큰 폭탄 + 단어 + [🎤 마이크 눌러 말하기]
-      · Web Speech API(en-US · maxAlternatives 2)로 정확히 들렸을 때만 패스!
+      · Web Speech API(en-US · interimResults · maxAlternatives 3)로 정확히 들렸을 때만 패스!
+        - iOS Safari: 말하는 '도중'에 올라오는 중간 결과도 즉시 검사 → 바로 통과!
+        - 듣는 동안은 도화선 소리(fuseTick)·BGM·TTS 를 모두 멈춰 아이폰 마이크를 보호!
         → 💨 휙!! 폭탄이 다음 친구에게 날아가요 (칠판이 판정)
       · 마이크 권한이 없거나 막히면 → [터치 퀴즈로 패스] (작고 다정한 대체 버튼)
       · 안 들고 있으면 → "휴~ 안전해요!" + 누구에게 폭탄이 갔는지
@@ -53,6 +55,7 @@
   function speak(text) {
     try {
       if (!window.speechSynthesis || !text) return;
+      if (MIC.active) return;   /* 🎤 듣는 동안엔 TTS 금지 — 아이폰 Safari 마이크 먹통 방지 */
       window.speechSynthesis.cancel();
       var u = new window.SpeechSynthesisUtterance(String(text));
       u.lang = 'en-US'; u.rate = 0.86; u.pitch = 1.04;
@@ -81,68 +84,145 @@
   }
 
   /* ======================================================================
-     🎤 마이크 (Web Speech API · en-US · maxAlternatives = 2)
-     엉뚱한 오인식이 섞여도 '정답 단어가 정확히' 들렸을 때만 통과!
+     🎤 마이크 (Web Speech API · en-US · maxAlternatives = 3)
+     · 엉뚱한 오인식이 섞여도 '정답 단어가 정확히' 들렸을 때만 통과!
+     · iOS Safari: interimResults = true — 말하는 '도중'에 올라오는 중간 결과까지
+       전부 CORE.matchAlternatives 로 즉시 검사 → 정답이면 그 자리에서 바로 통과!
+       (onend 때 아직 판정 전이면 마지막으로 들린 말로 한 번 더 판정!)
+     · iOS Safari: 음성인식 중에 Web Audio(도화선 소리·BGM)나 TTS 가 나오면
+       마이크가 먹통이 돼요 → 듣는 동안 fuseTick 정지 + BGM 완전 음소거(0.0001),
+       rec.start() 직전에 speechSynthesis.cancel()!
+     · 일시적인 오류(network 등)로 마이크가 영구히 잠기지 않게 다시 누르면 초기화!
      ====================================================================== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var MIC = { rec: null, active: false, denied: false, broken: false, lastError: '' };
 
+  function micMute(on) { try { if (SFX && SFX.micMute) SFX.micMute(!!on); } catch (e) { } }
+
   function micAbort() {
     var r = MIC.rec;
     MIC.rec = null; MIC.active = false;
+    micMute(false);
     if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
   }
-  /* h = { onStart, onResult(ok, heard, alts, matched), onError(code), onEnd(got) } */
+  /* h = { onStart, onInterim(heard, alts), onResult(ok, heard, alts, matched), onError(code), onEnd(got) } */
   function listenOnce(word, h) {
     h = h || {};
     if (!SR) { h.onError && h.onError('unsupported'); return false; }
     micAbort();
+    /* 🔇 발음 듣기 TTS 가 남아 있으면 마이크가 먹통 — 시작 직전에 반드시 취소 (await 금지: 클릭 안에서 동기 호출!) */
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
     var rec;
     try { rec = new SR(); } catch (e) { h.onError && h.onError('unsupported'); return false; }
     rec.lang = 'en-US';
-    rec.interimResults = false;
+    rec.interimResults = true;   /* iOS Safari: 짧은 단어도 말하는 즉시 중간 결과로 잡아요 */
     rec.continuous = false;
-    rec.maxAlternatives = 2;
-    var got = false, ended = false;
+    rec.maxAlternatives = 3;     /* 3개까지 — 정답 단어가 '정확히' 들렸을 때만 통과 (오인식 방지) */
+    var got = false, ended = false, settled = false, lastHeard = '', lastAlts = [];
     MIC.rec = rec;
+    MIC.active = true;           /* 듣기 시작하는 순간부터 도화선 소리·BGM 정지 */
+    micMute(true);
+    function finish(ok, heard, alts, matched) {
+      if (settled) return;
+      settled = true;
+      micMute(false);
+      h.onResult && h.onResult(ok, heard, alts || [], matched || '');
+    }
     rec.onstart = function () {
       if (MIC.rec !== rec) return;
-      MIC.active = true;
       h.onStart && h.onStart();
     };
     rec.onresult = function (ev) {
+      if (settled || MIC.rec !== rec) return;
       got = true;
-      var res = ev.results && ev.results[0];
+      var results = (ev && ev.results) || [];
       var alts = [];
-      if (res) for (var i = 0; i < res.length; i++) alts.push(res[i].transcript);
+      for (var i = results.length - 1; i >= 0; i--) {   /* 최신 결과(중간 포함)의 후보부터 */
+        var res = results[i];
+        if (!res) continue;
+        for (var a = 0; a < res.length; a++) {
+          var tr = res[a] && res[a].transcript ? String(res[a].transcript).trim() : '';
+          if (tr && alts.indexOf(tr) < 0) alts.push(tr);
+        }
+      }
+      if (!alts.length) return;
+      lastAlts = alts;
+      lastHeard = alts[0];
       var m = CORE.matchAlternatives(word, alts);
-      h.onResult && h.onResult(m.ok, m.heard, alts, m.matched || '');
+      if (m.ok) {                                      /* 말하는 도중이라도 정답이면 즉시 통과! */
+        finish(true, String(m.heard || lastHeard).trim(), alts, m.matched || '');
+        if (MIC.rec === rec) { try { rec.stop(); } catch (e) { } }
+        return;
+      }
+      var lastRes = results[results.length - 1];
+      if (lastRes && lastRes.isFinal) {                 /* 최종 결과까지 왔는데 정답이 아니에요 */
+        finish(false, lastHeard, alts, '');
+      } else {
+        h.onInterim && h.onInterim(lastHeard, alts);    /* "듣는 중: bat" 실시간 자막 */
+      }
     };
     rec.onerror = function (ev) {
+      if (MIC.rec !== rec) return;
       var code = (ev && ev.error) || 'error';
+      if (code === 'aborted') return;                  /* 내가 멈춤 / 새 시도로 교체 */
       MIC.lastError = code;
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') MIC.denied = true;
       else if (code === 'network' || code === 'language-not-supported') MIC.broken = true;
-      if (code !== 'aborted') h.onError && h.onError(code);
+      micMute(false);
+      if (!settled) h.onError && h.onError(code);
     };
     rec.onend = function () {
       if (ended) return; ended = true;
       if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
+      micMute(false);
+      if (!settled && lastAlts.length) {
+        /* onend 가 왔는데 아직 판정 전 — 마지막으로 들린 말로 한 번 더 판정! */
+        var m = CORE.matchAlternatives(word, lastAlts);
+        if (m.ok) finish(true, String(m.heard || lastHeard).trim(), lastAlts, m.matched || '');
+        else if (lastHeard) finish(false, lastHeard, lastAlts, '');
+      }
       h.onEnd && h.onEnd(got);
     };
     try { rec.start(); } catch (e) {
       if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
+      micMute(false);
       h.onError && h.onError('start-failed');
       return false;
     }
     return true;
   }
+  function micBlocking(code) {
+    return code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' ||
+      code === 'network' || code === 'language-not-supported' || code === 'unsupported' || code === 'start-failed';
+  }
+  /* 실패한 정확한 이유를 한 줄로 — 선생님이 화면만 보고 원인을 바로 알 수 있게 */
+  function micErrText(code) {
+    switch (code) {
+      case 'no-speech': return '잘 안 들렸어요! 한 번 더 말해 보세요. (no-speech)';
+      case 'not-allowed':
+      case 'service-not-allowed': return '마이크 권한이 없어요. 아래 [터치 퀴즈로 패스]를 눌러요! (not-allowed)';
+      case 'audio-capture': return '마이크를 찾지 못했어요. 아래 [터치 퀴즈로 패스]를 눌러요! (audio-capture)';
+      case 'network': return '음성 인식 연결이 잠깐 끊겼어요. 다시 [🎤 마이크]를 눌러 말해요! (network)';
+      case 'language-not-supported': return '이 기기에서는 영어 음성 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요! (language-not-supported)';
+      case 'unsupported': return '이 브라우저는 마이크 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요! (unsupported)';
+      case 'start-failed': return '마이크를 켜지 못했어요. 다시 눌러 보거나 아래 [터치 퀴즈로 패스]를 눌러요! (start-failed)';
+      case 'aborted': return '';
+      default: return '마이크 오류 (' + code + ') — 다시 한 번 말해 보세요!';
+    }
+  }
   /* 마이크를 못 쓰는 상황이면 다정하게 안내 문구를 돌려줘요 */
   function micIssueNote() {
     if (!SR) return '이 브라우저는 마이크 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요!';
     if (MIC.denied) return '마이크 권한이 없어요. 아래 [터치 퀴즈로 패스]를 눌러요!';
-    if (MIC.broken) return '마이크 인식이 잘 안 돼요. 아래 [터치 퀴즈로 패스]를 눌러요!';
+    if (MIC.broken) return '마이크 인식이 잠깐 불안정했어요. 다시 [🎤 마이크]를 누르거나 아래 [터치 퀴즈로 패스]를 눌러요!';
     return '';
+  }
+  /* 일시적인 오류(network 등)로 잠긴 마이크를 다시 누를 때마다 초기화 — 스스로 회복! */
+  function micRetryReset() {
+    if (!MIC.broken && !MIC.denied) return;
+    MIC.broken = false; MIC.denied = false;
+    var notes = [document.getElementById('soloMicNote'), document.getElementById('rmMicNote')];
+    for (var i = 0; i < notes.length; i++) if (notes[i]) notes[i].textContent = '';
   }
   function micBlocked() { return (!SR) || MIC.denied || MIC.broken; }
 
@@ -305,7 +385,8 @@
     if (now >= S.nextTickAt) {
       var gap = [1000, 650, 400, 220][lv];
       S.nextTickAt = now + gap;
-      try { SFX.fuseTick(lv); } catch (e) { }
+      /* 🎤 듣는 동안에는 도화선 소리를 멈춰요 (아이폰 Safari 마이크 먹통 방지) */
+      if (!MIC.active) { try { SFX.fuseTick(lv); } catch (e) { } }
     }
     if (left <= 0) soloBoom();
   }
@@ -313,15 +394,17 @@
     if (S.phase !== 'game' || S.busy || !S.word) return;
     var btn = $('#soloMic');
     if (MIC.active) { micAbort(); btn.classList.remove('listening'); btn.textContent = '🎤 마이크 눌러 말하기'; setHeard($('#soloHeard'), '마이크를 멈췄어요. 다시 눌러 말해요!', ''); return; }
+    micRetryReset();
     var word = S.word.w;
     var started = listenOnce(word, {
       onStart: function () {
         btn.classList.add('listening'); btn.textContent = '🎤 듣고 있어요…';
         setHeard($('#soloHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
-        try { SFX.bgmDuck(true); } catch (e) { }
+      },
+      onInterim: function (heard) {
+        setHeard($('#soloHeard'), '듣는 중: “' + heard + '”', '');
       },
       onResult: function (ok, heard) {
-        try { SFX.bgmDuck(false); } catch (e) { }
         if (ok) {
           soloPass(heard, 'mic');
         } else {
@@ -331,14 +414,11 @@
         }
       },
       onError: function (code) {
-        if (code === 'no-speech') setHeard($('#soloHeard'), '잘 안 들렸어요! 한 번 더 말해 보세요.', 'bad');
-        else if (code === 'aborted') { /* 내가 멈춤 */ }
-        else if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network' || code === 'unsupported' || code === 'start-failed') {
-          setHeard($('#soloHeard'), micIssueNote(), 'bad');
+        var msg = micErrText(code);
+        if (msg) setHeard($('#soloHeard'), msg, 'bad');
+        if (micBlocking(code)) {
           $('#soloMicNote').textContent = micIssueNote();
           $('#soloTap').classList.add('urgent');
-        } else {
-          setHeard($('#soloHeard'), '다시 한 번 말해 보세요!', 'bad');
         }
       },
       onEnd: function () {
@@ -484,9 +564,10 @@
         toast(msg.reason === 'newroom' ? '선생님이 새 방을 열었어요! QR을 다시 찍어 주세요.' : '선생님이 방을 종료했어요!', 2800);
         break;
       case 'fuse':
-        /* 도화선 박자 — 남은 초는 모른 채 점점 빨라지는 쿵쿵 소리만! */
+        /* 도화선 박자 — 남은 초는 모른 채 점점 빨라지는 쿵쿵 소리만!
+           🎤 아이가 마이크로 말하는 동안에는 소리를 멈춰요 (아이폰 Safari 마이크 먹통 방지) */
         if (R.view === 'play' && R.state && R.state.roundState === 'active' && !R.state.paused) {
-          try { SFX.fuseTick(msg.level | 0); } catch (e) { }
+          if (!MIC.active) { try { SFX.fuseTick(msg.level | 0); } catch (e) { } }
           setBombLevel(msg.level | 0);
           if (msg.level >= 2) vibrate(18);
         }
@@ -803,17 +884,19 @@
       setHeard($('#rmHeard'), '마이크를 멈췄어요. 다시 눌러 말해요!', '');
       return;
     }
+    micRetryReset();
     var word = st.word;
     var started = listenOnce(word, {
       onStart: function () {
         setMicBtn(true);
         setHeard($('#rmHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
         try { R.rt.send({ type: 'listening', on: true }); } catch (e) { }
-        try { SFX.bgmDuck(true); } catch (e) { }
+      },
+      onInterim: function (heard) {
+        setHeard($('#rmHeard'), '듣는 중: “' + heard + '”', '');
       },
       onResult: function (ok, heard) {
         try { R.rt.send({ type: 'listening', on: false }); } catch (e) { }
-        try { SFX.bgmDuck(false); } catch (e) { }
         if (ok) {
           try { SFX.correct(); } catch (e) { }
           sendPass('mic', heard);
@@ -824,13 +907,12 @@
         }
       },
       onError: function (code) {
-        if (code === 'no-speech') setHeard($('#rmHeard'), '잘 안 들렸어요! 한 번 더 말해 보세요.', 'bad');
-        else if (code === 'aborted') { /* 내가 멈춤 */ }
-        else if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network' || code === 'unsupported' || code === 'start-failed') {
-          setHeard($('#rmHeard'), micIssueNote(), 'bad');
+        var msg = micErrText(code);
+        if (msg) setHeard($('#rmHeard'), msg, 'bad');
+        if (micBlocking(code)) {
           $('#rmMicNote').textContent = micIssueNote();
           $('#rmTap').classList.add('urgent');
-        } else setHeard($('#rmHeard'), '다시 한 번 말해 보세요!', 'bad');
+        }
       },
       onEnd: function () {
         setMicBtn(false);

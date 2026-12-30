@@ -67,7 +67,8 @@
     return String(s == null ? '' : s).toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
   /* 대소문자·기호를 무시하고, "apple" 처럼 단어 한 토큰이 정확히 일치할 때만 통과.
-     (maxAlternatives = 2 라서 엉뚱한 오인식이 섞여도 정답 단어가 정확히 들렸을 때만 패스!) */
+     (maxAlternatives = 3 이라서 엉뚱한 오인식이 섞여도 정답 단어가 정확히 들렸을 때만 패스!
+      iOS Safari 의 interimResults 중간 결과도 그대로 matchAlternatives 로 검사해요.) */
   function speechMatches(word, transcript) {
     var w = String(word == null ? '' : word).toLowerCase().replace(/[^a-z']/g, '');
     if (!w) return false;
