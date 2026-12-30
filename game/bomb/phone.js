@@ -1,0 +1,890 @@
+/* ==========================================================================
+   채움 플레이그라운드 · 시한폭탄 돌리기 — 학생 폰
+   (솔로 연습 + 실시간 컨트롤러 ?room=XXXX · 0원)
+   --------------------------------------------------------------------------
+   ① 솔로 모드 (room 파라미터 없음): 덱 고르고 30초 동안 폭탄을 최대한 많이 패스!
+   ② 방 모드 (?room=XXXX): /game/bomb/board/ 칠판과 realtime.js(chaeum-bomb-) 로 연결
+      · 입장(이름) → 로비 → 폭탄을 들면: 큰 폭탄 + 단어 + [🎤 마이크 눌러 말하기]
+      · Web Speech API(en-US · maxAlternatives 2)로 정확히 들렸을 때만 패스!
+        → 💨 휙!! 폭탄이 다음 친구에게 날아가요 (칠판이 판정)
+      · 마이크 권한이 없거나 막히면 → [터치 퀴즈로 패스] (작고 다정한 대체 버튼)
+      · 안 들고 있으면 → "휴~ 안전해요!" + 누구에게 폭탄이 갔는지
+      · 도화선 0 → 💥 펑!! (남은 초는 숨겨요 · 쿵쿵 뛰는 박자와 도화선 소리만 빨라져요)
+      · 선생님이 방을 닫으면 room_closed → 입장 화면으로
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var CFG = window.CHAEUM_BOMB;
+  var CORE = window.ChaeumBombCore;
+  var SFX = window.ChaeumSfx;
+  var RT = window.ChaeumRealtime;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function connyById(id) { return CFG.connies.filter(function (c) { return c.id === id; })[0] || CFG.connies[0]; }
+  function vibrate(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { } }
+
+  /* ======================================================================
+     🔊 TTS — 🔊 힌트 버튼을 누를 때만 단어 발음을 들려줘요 (en-US)
+     ====================================================================== */
+  var ttsVoice = null;
+  function loadVoices() {
+    try {
+      if (!window.speechSynthesis) return;
+      var vs = window.speechSynthesis.getVoices() || [];
+      var pref = ['Samantha', 'Google US English', 'Karen', 'Daniel', 'Microsoft Zira', 'Microsoft Aria', 'Alex'];
+      var en = vs.filter(function (v) { return /^en[-_]US/i.test(v.lang) || /^en[-_]GB/i.test(v.lang) || /^en/i.test(v.lang); });
+      if (!en.length) return;
+      for (var p = 0; p < pref.length; p++) {
+        for (var i = 0; i < en.length; i++) if (en[i].name.indexOf(pref[p]) >= 0) { ttsVoice = en[i]; return; }
+      }
+      ttsVoice = en.filter(function (v) { return /^en[-_]US/i.test(v.lang); })[0] || en[0];
+    } catch (e) { }
+  }
+  if (window.speechSynthesis) {
+    loadVoices();
+    try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) { }
+  }
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis || !text) return;
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(String(text));
+      u.lang = 'en-US'; u.rate = 0.86; u.pitch = 1.04;
+      if (ttsVoice) u.voice = ttsVoice;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+  function pulse(el) { if (!el) return; el.classList.remove('playing'); void el.offsetWidth; el.classList.add('playing'); }
+
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2000);
+  }
+  function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+  function showWhoosh(text) {
+    var el = document.createElement('div');
+    el.className = 'whoosh-banner';
+    el.textContent = text || '💨 휙!!';
+    document.body.appendChild(el);
+    setTimeout(function () { try { el.remove(); } catch (e) { } }, 950);
+  }
+
+  /* ======================================================================
+     🎤 마이크 (Web Speech API · en-US · maxAlternatives = 2)
+     엉뚱한 오인식이 섞여도 '정답 단어가 정확히' 들렸을 때만 통과!
+     ====================================================================== */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var MIC = { rec: null, active: false, denied: false, broken: false, lastError: '' };
+
+  function micAbort() {
+    var r = MIC.rec;
+    MIC.rec = null; MIC.active = false;
+    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+  }
+  /* h = { onStart, onResult(ok, heard, alts, matched), onError(code), onEnd(got) } */
+  function listenOnce(word, h) {
+    h = h || {};
+    if (!SR) { h.onError && h.onError('unsupported'); return false; }
+    micAbort();
+    var rec;
+    try { rec = new SR(); } catch (e) { h.onError && h.onError('unsupported'); return false; }
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 2;
+    var got = false, ended = false;
+    MIC.rec = rec;
+    rec.onstart = function () {
+      if (MIC.rec !== rec) return;
+      MIC.active = true;
+      h.onStart && h.onStart();
+    };
+    rec.onresult = function (ev) {
+      got = true;
+      var res = ev.results && ev.results[0];
+      var alts = [];
+      if (res) for (var i = 0; i < res.length; i++) alts.push(res[i].transcript);
+      var m = CORE.matchAlternatives(word, alts);
+      h.onResult && h.onResult(m.ok, m.heard, alts, m.matched || '');
+    };
+    rec.onerror = function (ev) {
+      var code = (ev && ev.error) || 'error';
+      MIC.lastError = code;
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') MIC.denied = true;
+      else if (code === 'network' || code === 'language-not-supported') MIC.broken = true;
+      if (code !== 'aborted') h.onError && h.onError(code);
+    };
+    rec.onend = function () {
+      if (ended) return; ended = true;
+      if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
+      h.onEnd && h.onEnd(got);
+    };
+    try { rec.start(); } catch (e) {
+      if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
+      h.onError && h.onError('start-failed');
+      return false;
+    }
+    return true;
+  }
+  /* 마이크를 못 쓰는 상황이면 다정하게 안내 문구를 돌려줘요 */
+  function micIssueNote() {
+    if (!SR) return '이 브라우저는 마이크 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요!';
+    if (MIC.denied) return '마이크 권한이 없어요. 아래 [터치 퀴즈로 패스]를 눌러요!';
+    if (MIC.broken) return '마이크 인식이 잘 안 돼요. 아래 [터치 퀴즈로 패스]를 눌러요!';
+    return '';
+  }
+  function micBlocked() { return (!SR) || MIC.denied || MIC.broken; }
+
+  /* ======================================================================
+     🎧 SOLO MODE — 30초 동안 폭탄을 얼마나 많이 패스?
+     ====================================================================== */
+  var SOLO_TIME = 30;
+  var SOLO_LS = 'chaeum_bomb_solo_v1';
+  var SOLO_BGM_LS = 'chaeum_bomb_solo_bgm';
+  var SOLO_BGM_TRACK_LS = 'chaeum_bomb_solo_bgm_track';
+  var S = {
+    deckId: 'sd1_u1', bag: null, word: null, passes: 0, phase: 'join',
+    deadline: 0, fuseMs: SOLO_TIME * 1000, tickId: null, lv: -1, nextTickAt: 0,
+    busy: false, best: 0
+  };
+
+  function soloShow(view) {
+    S.phase = view;
+    $('#soloJoin').hidden = view !== 'join';
+    $('#soloGame').hidden = view !== 'game';
+    $('#soloWin').hidden = view !== 'win';
+    soloBgmSync();
+  }
+  function soloBgmSync() {
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(S.phase !== 'game'); } catch (e) { }
+  }
+  function soloGroupFill() {
+    var sel = $('#soloGroup'); sel.innerHTML = '';
+    CORE.groups().forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g.id; o.textContent = g.label + ' (' + g.count + '단어)';
+      sel.appendChild(o);
+    });
+    sel.value = CORE.deckById(S.deckId).group;
+  }
+  function soloDeckFill() {
+    var group = CORE.deckById(S.deckId).group;
+    var sel = $('#soloDeck'); sel.innerHTML = '';
+    CORE.groupDecks(group).forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d.id; o.textContent = d.label + ' · ' + d.items.length + '단어';
+      sel.appendChild(o);
+    });
+    sel.value = S.deckId;
+    var d = CORE.deckById(S.deckId);
+    $('#soloInfo').textContent = d.label + ' · ' + d.items.length + '단어 · ' + d.items.slice(0, 5).map(function (it) { return it.w; }).join(', ') + ' …';
+  }
+  function soloSave() { try { localStorage.setItem(SOLO_LS, JSON.stringify({ deckId: S.deckId, best: S.best })); } catch (e) { } }
+  function meaningLine(it) {
+    if (!it) return '';
+    if (it.m) return it.m;
+    return [it.grp, it.ipa].filter(Boolean).join(' · ');
+  }
+  function soloSetBomb() {
+    var wrap = $('#soloBombWrap');
+    if (!wrap.dataset.built) { wrap.innerHTML = CORE.bombSvg(); wrap.dataset.built = '1'; }
+    wrap.dataset.lv = '0';
+  }
+  function soloNextWord() {
+    if (!S.bag) return;
+    S.word = S.bag.next();
+    if (!S.word) return;
+    $('#soloWord').textContent = S.word.w;
+    $('#soloWordSub').textContent = meaningLine(S.word);
+    setHeard($('#soloHeard'), '', '');
+  }
+  function setHeard(el, text, cls) {
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'heard' + (cls ? ' ' + cls : '');
+  }
+  function soloInit() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SOLO_LS) || '{}') || {};
+      if (o.deckId && CORE.decks().some(function (d) { return d.id === o.deckId; })) S.deckId = o.deckId;
+      S.best = +o.best || 0;
+    } catch (e) { }
+    soloGroupFill(); soloDeckFill();
+    $('#soloGroup').addEventListener('change', function () {
+      var list = CORE.groupDecks(this.value);
+      if (list.length) S.deckId = list[0].id;
+      soloDeckFill(); soloSave();
+    });
+    $('#soloDeck').addEventListener('change', function () { S.deckId = this.value; soloDeckFill(); soloSave(); });
+    $('#soloStartBtn').addEventListener('click', function () { try { SFX.warm(); } catch (e) { } soloStart(); });
+    $('#soloHintListen').addEventListener('click', function () {
+      if (S.word) { speak(S.word.say || S.word.w); pulse(this); }
+    });
+    $('#soloMic').addEventListener('click', soloMicClick);
+    $('#soloTap').addEventListener('click', function () { soloPass('(터치 패스)', 'tap'); });
+    $('#soloAgainBtn').addEventListener('click', function () { try { SFX.warm(); } catch (e) { } soloStart(); });
+    $('#soloAgainDeck').addEventListener('click', function () { soloShow('join'); });
+
+    /* BGM 4트랙 — 연습 중에만 들려요 (준비 화면·결과 화면은 조용) */
+    if (SFX && SFX.bgmEnable) {
+      var saved = '1'; try { saved = localStorage.getItem(SOLO_BGM_LS) || '1'; } catch (e) { }
+      SFX.bgmEnable(saved !== '0');
+      try { SFX.bgmPause(true); } catch (e) { }
+      var tr = 'marimba'; try { tr = localStorage.getItem(SOLO_BGM_TRACK_LS) || 'marimba'; } catch (e) { }
+      if (SFX.bgmTrack) SFX.bgmTrack(tr);
+      var sel = $('#bgmTrackSel'), list = (SFX.bgmTracks ? SFX.bgmTracks() : []) || [];
+      var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
+      sel.innerHTML = list.map(function (t) { return '<option value="' + t.id + '">' + (icons[t.id] || '🎵') + ' ' + esc(t.name) + '</option>'; }).join('');
+      sel.value = SFX.bgmGetTrack ? SFX.bgmGetTrack() : 'marimba';
+      var updateBtn = function () {
+        var on = SFX.bgmIsOn();
+        $('#bgmBtn').textContent = on ? '🎵' : '🔇';
+        $('#bgmBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+        $('#bgmBtn').classList.toggle('on', on);
+      };
+      updateBtn();
+      $('#bgmBtn').addEventListener('click', function () {
+        var now = SFX.bgmEnable(!SFX.bgmIsOn());
+        try { localStorage.setItem(SOLO_BGM_LS, now ? '1' : '0'); } catch (e) { }
+        try { SFX.warm(); } catch (e) { }
+        updateBtn(); soloBgmSync();
+      });
+      sel.addEventListener('change', function () {
+        var picked = SFX.bgmTrack(sel.value);
+        try { localStorage.setItem(SOLO_BGM_TRACK_LS, picked); } catch (e) { }
+        try { SFX.warm(); } catch (e) { }
+      });
+      window.addEventListener('pointerdown', function once() { try { SFX.warm(); } catch (e) { } window.removeEventListener('pointerdown', once); });
+    }
+    soloShow('join');
+  }
+
+  function soloStart() {
+    var deck = CORE.deckById(S.deckId);
+    S.bag = CORE.makeBag(deck.items);
+    S.passes = 0;
+    S.busy = false;
+    S.fuseMs = SOLO_TIME * 1000;
+    S.deadline = Date.now() + S.fuseMs;
+    S.lv = -1; S.nextTickAt = 0;
+    $('#soloScore').innerHTML = '💨 <b>0</b>개 패스';
+    $('#soloBoom').hidden = true;
+    setHeard($('#soloHeard'), '', '');
+    $('#soloMicNote').textContent = micBlocked() ? micIssueNote() : '';
+    $('#soloTap').classList.toggle('urgent', micBlocked());
+    soloSetBomb();
+    soloNextWord();
+    soloShow('game');
+    clearInterval(S.tickId);
+    S.tickId = setInterval(soloTick, 120);
+    try { SFX.peek(); } catch (e) { }
+  }
+  function soloTick() {
+    if (S.phase !== 'game') return;
+    var left = Math.max(0, S.deadline - Date.now());
+    var ratio = left / S.fuseMs;
+    var lv = ratio > 0.5 ? 0 : ratio > 0.22 ? 1 : ratio > 0.07 ? 2 : 3;
+    if (lv !== S.lv) {
+      S.lv = lv;
+      $('#soloBombWrap').dataset.lv = String(lv);
+    }
+    $('#soloFuseFill').style.width = Math.max(0, Math.min(100, ratio * 100)) + '%';
+    $('#soloFuseBar').classList.toggle('low', ratio <= 0.22);
+    var now = Date.now();
+    if (now >= S.nextTickAt) {
+      var gap = [1000, 650, 400, 220][lv];
+      S.nextTickAt = now + gap;
+      try { SFX.fuseTick(lv); } catch (e) { }
+    }
+    if (left <= 0) soloBoom();
+  }
+  function soloMicClick() {
+    if (S.phase !== 'game' || S.busy || !S.word) return;
+    var btn = $('#soloMic');
+    if (MIC.active) { micAbort(); btn.classList.remove('listening'); btn.textContent = '🎤 마이크 눌러 말하기'; setHeard($('#soloHeard'), '마이크를 멈췄어요. 다시 눌러 말해요!', ''); return; }
+    var word = S.word.w;
+    var started = listenOnce(word, {
+      onStart: function () {
+        btn.classList.add('listening'); btn.textContent = '🎤 듣고 있어요…';
+        setHeard($('#soloHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
+        try { SFX.bgmDuck(true); } catch (e) { }
+      },
+      onResult: function (ok, heard) {
+        try { SFX.bgmDuck(false); } catch (e) { }
+        if (ok) {
+          soloPass(heard, 'mic');
+        } else {
+          setHeard($('#soloHeard'), '다시 한 번! 들린 말: “' + heard + '”', 'bad');
+          try { SFX.wrong(); } catch (e) { }
+          shake(btn);
+        }
+      },
+      onError: function (code) {
+        if (code === 'no-speech') setHeard($('#soloHeard'), '잘 안 들렸어요! 한 번 더 말해 보세요.', 'bad');
+        else if (code === 'aborted') { /* 내가 멈춤 */ }
+        else if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network' || code === 'unsupported' || code === 'start-failed') {
+          setHeard($('#soloHeard'), micIssueNote(), 'bad');
+          $('#soloMicNote').textContent = micIssueNote();
+          $('#soloTap').classList.add('urgent');
+        } else {
+          setHeard($('#soloHeard'), '다시 한 번 말해 보세요!', 'bad');
+        }
+      },
+      onEnd: function () {
+        btn.classList.remove('listening'); btn.textContent = '🎤 마이크 눌러 말하기';
+      }
+    });
+    if (!started) { $('#soloMicNote').textContent = micIssueNote(); $('#soloTap').classList.add('urgent'); }
+  }
+  function soloPass(heard, mode) {
+    if (S.phase !== 'game' || S.busy || !S.word) return;
+    S.busy = true;
+    micAbort();
+    $('#soloMic').classList.remove('listening');
+    $('#soloMic').textContent = '🎤 마이크 눌러 말하기';
+    S.passes++;
+    $('#soloScore').innerHTML = '💨 <b>' + S.passes + '</b>개 패스';
+    try { SFX.correct(); SFX.passWhoosh(); } catch (e) { }
+    showWhoosh('💨 휙!!');
+    var wrap = $('#soloBombWrap');
+    wrap.classList.remove('drop-in'); void wrap.offsetWidth; wrap.classList.add('fly-away');
+    setTimeout(function () {
+      if (S.phase !== 'game') return;
+      wrap.classList.remove('fly-away');
+      soloNextWord();
+      wrap.classList.add('drop-in');
+      S.busy = false;
+    }, 420);
+  }
+  function soloBoom() {
+    if (S.phase !== 'game') return;
+    clearInterval(S.tickId); S.tickId = null;
+    micAbort();
+    try { SFX.boom(); } catch (e) { }
+    vibrate([90, 60, 140]);
+    var ov = $('#soloBoom');
+    ov.innerHTML = '<div class="boom-card">' +
+      '<div class="boom-art">' + CORE.puffSvg({ label: '펑!' }) + '</div>' +
+      '<p class="boom-title">펑!! 하고 터졌어요</p>' +
+      '<p class="boom-sub">' + S.passes + '개 패스!</p></div>';
+    ov.hidden = false;
+    shake($('#soloGame'));
+    soloBgmSync();
+    if (S.passes > S.best) { S.best = S.passes; soloSave(); }
+    setTimeout(function () {
+      ov.hidden = true;
+      soloShow('win');
+      $('#soloWinScore').textContent = S.passes + '개 패스!';
+      var d = CORE.deckById(S.deckId);
+      $('#soloWinSub').textContent = d.label + ' · 최고 기록 ' + S.best + '개';
+      try { SFX.cheer(); } catch (e) { }
+    }, 1500);
+  }
+
+  /* ======================================================================
+     📱 ROOM MODE (?room=XXXX)
+     ====================================================================== */
+  function cleanRoom(r) { return String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+  var params = new URLSearchParams(location.search);
+  var roomParam = cleanRoom(params.get('room')) || '';
+
+  if (!roomParam) {
+    soloInit();
+    window.__phone = { S: S, MIC: MIC };
+    return;   // ── 솔로 모드 ──
+  }
+
+  /* ---------- room mode: hide solo screens -------------------------------- */
+  document.body.classList.add('room-mode');
+  ['soloJoin', 'soloGame', 'soloWin'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.hidden = true;
+  });
+  try { document.title = '📱 시한폭탄 돌리기 · 채움 플레이그라운드'; } catch (e) { }
+
+  var R = {
+    room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
+    rt: null, joinTimer: null, view: '', lastHoldKey: '', wasHolder: false,
+    lastBoomKey: '', lastRoundKey: '', passLockUntil: 0, passLockTimer: null,
+    leaveOpen: false, conn: null
+  };
+  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', play: 'rmPlay', winner: 'rmWinner' };
+
+  function myPlayer() {
+    var st = R.state;
+    if (!st || !st.players) return null;
+    return st.players.filter(function (p) { return p.id === R.playerId; })[0] || null;
+  }
+  function playerById(id) {
+    var st = R.state;
+    if (!st || !st.players) return null;
+    return st.players.filter(function (p) { return p.id === id; })[0] || null;
+  }
+  function teamOf(p) { return (p && p.team >= 0 && R.state && R.state.teamCount) ? CORE.teamDef(p.team) : null; }
+
+  /* ---------- realtime ---------------------------------------------------- */
+  function connect() {
+    var conn = RT.create({
+      role: 'client', room: R.room,
+      onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
+      onStatus: function () { if (conn === R.rt) updateConnUI(); },
+      onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
+      onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
+    });
+    R.rt = conn;
+  }
+  function sendHello() {
+    if (!R.playerId || !R.name) return;
+    R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name });
+  }
+  function onRtMessage(msg) {
+    switch (msg.type) {
+      case 'state':
+        R.state = msg.state || null; afterState(); break;
+      case 'welcome':
+        if (msg.playerId !== R.playerId) break;
+        R.joined = true; R.joining = false;
+        clearTimeout(R.joinTimer);
+        if (msg.state) R.state = msg.state;
+        try { SFX.blip(); } catch (e) { }
+        toast(msg.rejoined ? '🔄 다시 입장! 이어서 해요!' : '🎉 방에 입장했어요!', 1700);
+        afterState(); break;
+      case 'replaced':
+        R.joined = false; R.joining = false; R.state = null;
+        joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
+        render(); break;
+      case 'full':
+        R.joining = false; R.joined = false;
+        clearTimeout(R.joinTimer);
+        joinError('방이 가득 찼어요! 선생님께 말해 주세요.');
+        render(); break;
+      case 'kicked':
+        R.joined = false; R.joining = false; R.state = null;
+        micAbort();
+        joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
+        render(); break;
+      case 'room_closed':
+        R.leaveOpen = false;
+        micAbort();
+        R.joined = false; R.joining = false; R.state = null; R.view = '';
+        R.playerId = null; R.lastHoldKey = ''; R.wasHolder = false; R.lastBoomKey = ''; R.lastRoundKey = '';
+        try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
+        joinError(msg.reason === 'newroom' ? '🆕 새 방이 열렸어요! QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!');
+        render();
+        toast(msg.reason === 'newroom' ? '선생님이 새 방을 열었어요! QR을 다시 찍어 주세요.' : '선생님이 방을 종료했어요!', 2800);
+        break;
+      case 'fuse':
+        /* 도화선 박자 — 남은 초는 모른 채 점점 빨라지는 쿵쿵 소리만! */
+        if (R.view === 'play' && R.state && R.state.roundState === 'active' && !R.state.paused) {
+          try { SFX.fuseTick(msg.level | 0); } catch (e) { }
+          setBombLevel(msg.level | 0);
+          if (msg.level >= 2) vibrate(18);
+        }
+        break;
+      case 'misfire':
+        try { SFX.wrong(); } catch (e) { }
+        setHeard($('#rmHeard'), '앗, 폭탄이 이미 넘어갔어요!', 'bad');
+        break;
+    }
+  }
+
+  function setBombLevel(lv) {
+    var wrap = $('#rmBombWrap');
+    if (wrap) wrap.dataset.lv = String(Math.max(0, Math.min(3, lv | 0)));
+  }
+
+  function afterState() {
+    var st = R.state;
+    if (!st) { render(); return; }
+
+    /* 도화선 단계 반영 */
+    if (st.phase === 'playing') setBombLevel(st.fuseLevel || 0);
+
+    /* 💥 펑! 순간 — 오버레이 */
+    if (st.phase === 'playing' && st.roundState === 'boom' && st.boom) {
+      var key = (st.roundIndex || 0) + ':' + st.boom.id;
+      if (R.lastBoomKey !== key) {
+        R.lastBoomKey = key;
+        micAbort();
+        setMicBtn(false);
+        showBoomOverlay(st.boom);
+      }
+    } else if (st.phase !== 'playing' || st.roundState !== 'boom') {
+      var ov = $('#rmBoom');
+      if (ov) ov.hidden = true;
+      if (st.phase === 'playing' && st.roundState === 'active') R.lastBoomKey = '';
+    }
+
+    /* 폭탄이 나에게 왔는지 */
+    var holding = (st.phase === 'playing' && st.roundState === 'active' && st.holderId === R.playerId);
+    if (holding) {
+      var hkey = (st.roundIndex || 0) + ':' + (st.word || '');
+      if (R.lastHoldKey !== hkey) {
+        R.lastHoldKey = hkey;
+        setHeard($('#rmHeard'), '', '');
+        $('#rmWord').textContent = st.word || '';
+        $('#rmWordSub').textContent = st.sub || '';
+        $('#rmMicNote').textContent = micBlocked() ? micIssueNote() : '';
+        $('#rmTap').classList.toggle('urgent', micBlocked());
+        var wrap = $('#rmBombWrap');
+        if (!wrap.dataset.built) { wrap.innerHTML = CORE.bombSvg(); wrap.dataset.built = '1'; }
+        if (R.wasHolder) {
+          /* 새 단어로 폭탄이 다시 돌아옴 (내가 패스한 직후) */
+        } else {
+          try { SFX.grab(); } catch (e) { }
+          vibrate([40, 30, 60]);
+        }
+        wrap.classList.remove('fly-away'); void wrap.offsetWidth; wrap.classList.add('drop-in');
+      }
+      R.wasHolder = true;
+    } else {
+      if (R.wasHolder) {
+        /* 내가 폭탄을 넘겼어요 */
+        micAbort();
+        setMicBtn(false);
+      }
+      R.wasHolder = false;
+      R.lastHoldKey = '';
+    }
+
+    render();
+  }
+
+  function showBoomOverlay(boom) {
+    var ov = $('#rmBoom');
+    if (!ov) return;
+    var mine = boom.id === R.playerId;
+    var td = (boom.team >= 0 && R.state && R.state.teamCount) ? CORE.teamDef(boom.team) : null;
+    ov.innerHTML = '<div class="boom-card">' +
+      '<div class="boom-art">' + CORE.puffSvg({ label: '펑!' }) + '</div>' +
+      '<p class="boom-title">' + (mine ? '내가 펑!! 💥' : '펑! ' + esc(boom.name) + '님이 펑!') + '</p>' +
+      '<p class="boom-sub">' + (mine ? '+1 펑! 다음 폭탄을 조심해요!' : (td ? td.emoji + ' ' + td.name + ' · ' : '') + '다음 폭탄이 곧 와요!') + '</p>' +
+      '</div>';
+    ov.hidden = false;
+    try { SFX.boom(); } catch (e) { }
+    if (mine) { vibrate([120, 70, 180]); shake(document.body); }
+  }
+
+  /* ---------- join --------------------------------------------------------- */
+  function joinError(msg) {
+    var el = $('#rmJoinError'); if (el) el.textContent = msg || '';
+  }
+  function onEnterClick() {
+    if (R.joining) return;
+    var input = $('#rmName');
+    var name = (input.value || '').trim();
+    if (!name) { joinError('이름이나 별명을 입력해 주세요!'); input.focus(); return; }
+    joinError('');
+    try { SFX.warm(); } catch (e) { }
+    R.name = name.slice(0, 10);
+    R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    if (!R.rt) connect();
+    R.rt.setPlayerId(R.playerId);
+    R.joining = true;
+    sendHello();
+    render();
+    clearTimeout(R.joinTimer);
+    R.joinTimer = setTimeout(function () {
+      if (R.joining && !R.joined) {
+        R.joining = false;
+        joinError('선생님 화면(칠판)과 연결이 안 돼요. 칠판이 켜져 있는지 확인해 주세요!');
+        render();
+      }
+    }, 6000);
+  }
+
+  /* ---------- render ------------------------------------------------------- */
+  function deriveView() {
+    if (!R.joined) return 'join';
+    var st = R.state;
+    if (!st) return 'lobby';
+    if (st.phase === 'lobby') return 'lobby';
+    if (st.phase === 'winner') return 'winner';
+    return 'play';
+  }
+  function render() {
+    var view = deriveView(); R.view = view;
+    Object.keys(VIEW_IDS).forEach(function (v) {
+      var el = document.getElementById(VIEW_IDS[v]);
+      if (el) el.hidden = v !== view;
+    });
+    switch (view) {
+      case 'join': renderJoin(); break;
+      case 'lobby': renderLobby(); break;
+      case 'play': renderRoomPlay(); break;
+      case 'winner': renderWinner(); break;
+    }
+    updateConnUI();
+    renderConfirm();
+  }
+  function updateConnUI() {
+    var st = R.rt ? R.rt.getStatus() : { state: 'connecting' };
+    var cls = 'connecting', txt = '🟡 연결 중...';
+    if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
+    else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
+    else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    var conns = document.querySelectorAll('.rm-conn');
+    for (var i = 0; i < conns.length; i++) {
+      conns[i].className = 'rm-conn ' + cls;
+      conns[i].textContent = txt;
+    }
+    var j = $('#rmJoinConn');
+    if (j) {
+      var c2 = cls, t2 = txt;
+      if (R.joining) { c2 = 'connecting'; t2 = '🟡 방에 들어가는 중...'; }
+      else if (st.state === 'ready') { c2 = 'ready'; t2 = '🟢 선생님 화면에 연결됐어요!'; }
+      else if (st.state === 'connecting') { c2 = 'connecting'; t2 = '🟡 선생님 화면에 연결 중...'; }
+      j.className = 'rm-conn-line ' + c2;
+      j.textContent = t2;
+    }
+  }
+  function renderJoin() {
+    $('#rmJoinRoom').textContent = '📱 방 코드 ' + R.room;
+    var btn = $('#rmEnterBtn');
+    btn.disabled = R.joining;
+    btn.textContent = R.joining ? '🟡 들어가는 중...' : '입장!';
+  }
+  function roomTags() {
+    ['#rmLobbyRoom', '#rmPlayRoom', '#rmWinRoom'].forEach(function (s) {
+      var el = $(s); if (el) el.textContent = '📱 방 코드 ' + R.room;
+    });
+  }
+  function renderMiniRoster(el) {
+    if (!el) return;
+    var st = R.state; if (!st) { el.innerHTML = ''; return; }
+    el.innerHTML = '';
+    st.players.forEach(function (p) {
+      var c = connyById(p.conny);
+      var td = teamOf(p);
+      var span = document.createElement('span');
+      span.className = 'rm-mini' + (p.id === R.playerId ? ' me' : '') + (p.connected === false ? ' gone' : '');
+      span.innerHTML = (td ? '<span class="team-dot" style="background:' + td.color + '"></span>' : '') +
+        '<img src="' + c.img + '" alt="">' + esc(p.name) +
+        ' <span class="rm-mini-score">💥' + (p.booms || 0) + '</span>';
+      el.appendChild(span);
+    });
+  }
+  function renderTeamBar(el) {
+    if (!el) return;
+    var st = R.state;
+    if (!st || !st.teamCount || !st.teams) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false; el.innerHTML = '';
+    st.teams.forEach(function (t) {
+      var td = CORE.teamDef(t.team);
+      var span = document.createElement('span');
+      span.className = 'team-chip';
+      span.style.setProperty('--team-bg', td.bg);
+      span.innerHTML = td.emoji + ' ' + td.name + ' 💥<b>' + t.booms + '</b>';
+      el.appendChild(span);
+    });
+  }
+  function renderLobby() {
+    var st = R.state, me = myPlayer();
+    roomTags();
+    var connyId = (me && me.conny) || 1;
+    var c = connyById(connyId);
+    $('#rmLobbyArt').style.setProperty('--cbg', c.bg);
+    $('#rmLobbyImg').src = c.img; $('#rmLobbyImg').alt = c.name;
+    $('#rmLobbyName').textContent = (me && me.name) || R.name;
+    $('#rmLobbySub').textContent = st ? '방에 입장했어요! 🎉 (' + st.players.length + '명 참가 중)' : '방에 입장했어요! 🎉';
+    var td = teamOf(me);
+    var hint = '폭탄을 들면 마이크를 눌러 단어를 말하고 휙! 넘겨요. 도화선이 다 타면 펑!';
+    if (td) hint = td.emoji + ' ' + td.name + ' 소속! 폭탄이 우리 팀에서 덜 터지게! ' + hint;
+    if (st && st.settings) {
+      hint += ' · ' + st.settings.short + ' · ' + st.totalRounds + '폭탄 · ' + st.settings.fuseLabel;
+    }
+    $('#rmLobbyHint').textContent = hint;
+    renderTeamBar($('#rmLobbyTeams'));
+    renderMiniRoster($('#rmLobbyRoster'));
+  }
+
+  function setMicBtn(listening) {
+    var btn = $('#rmMic');
+    if (!btn) return;
+    btn.classList.toggle('listening', !!listening);
+    btn.textContent = listening ? '🎤 듣고 있어요…' : '🎤 마이크 눌러 말하기';
+  }
+
+  function renderRoomPlay() {
+    var st = R.state;
+    if (!st || !st.players) return;
+    roomTags();
+    var me = myPlayer();
+    $('#rmRound').textContent = (st.roundIndex || 0) + '/' + (st.totalRounds || 0) + ' 폭탄';
+    $('#rmMyBooms').textContent = String((me && me.booms) || 0);
+    $('#rmMyPasses').textContent = String((me && me.passes) || 0);
+    renderTeamBar($('#rmTeams'));
+
+    var active = st.phase === 'playing' && st.roundState === 'active';
+    var holding = active && st.holderId === R.playerId;
+    var safe = !holding;
+    $('#rmHold').hidden = !holding;
+    $('#rmSafe').hidden = holding;
+    $('#rmPaused').hidden = !(st.paused && st.roundState === 'active');
+
+    if (holding) {
+      $('#rmWord').textContent = st.word || '';
+      $('#rmWordSub').textContent = st.sub || '';
+    } else {
+      var hp = playerById(st.holderId);
+      var nm = hp ? hp.name : '친구';
+      var td = hp ? teamOf(hp) : null;
+      $('#rmSafeWho').innerHTML = (td ? td.emoji + ' ' + td.name + ' · ' : '') + esc(nm) + '님께 폭탄!';
+      $('#rmSafeSub').textContent = (st.roundState === 'boom')
+        ? '곧 다음 폭탄이 와요!'
+        : '폭탄이 오면 마이크를 누르고 단어를 말해요!';
+    }
+  }
+  function renderWinner() {
+    var st = R.state, me = myPlayer();
+    roomTags();
+    if (!st) return;
+    var tr = $('#rmWinTrophy');
+    if (tr && !tr.dataset.built) { tr.innerHTML = CORE.trophySvg(); tr.dataset.built = '1'; }
+    $('#rmWinWho').textContent = st.winnerLabel || '🏆 게임 끝!';
+    $('#rmWinSub').textContent = (me ? me.name + ' · 💥 ' + (me.booms || 0) + ' · 💨 ' + (me.passes || 0) : '') +
+      (st.totalRounds ? ' · ' + st.totalRounds + '폭탄 완주' : '');
+    var ol = $('#rmWinRank'); ol.innerHTML = '';
+    (st.rank || []).forEach(function (r, i) {
+      var li = document.createElement('li');
+      if (i === 0) li.className = 'first';
+      if (r.team >= 0) {
+        var td = CORE.teamDef(r.team);
+        li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span><span class="rk-dot" style="background:' + td.color + '"></span>' +
+          '<span class="rk-name">' + td.name + ' · ' + esc((r.members || []).join(', ') || '-') + '</span>' +
+          '<span class="rk-score">💥 <b>' + r.booms + '</b> · 💨 ' + r.passes + '</span>';
+      } else {
+        var cc = connyById(r.conny || 1);
+        li.innerHTML = '<span class="rk-pos">' + (i + 1) + '</span><img class="rk-av" src="' + cc.img + '" alt="">' +
+          '<span class="rk-name">' + esc(r.name) + '</span>' +
+          '<span class="rk-score">💥 <b>' + r.booms + '</b> · 💨 ' + r.passes + '</span>';
+      }
+      ol.appendChild(li);
+    });
+  }
+
+  /* ---------- play interactions (mic / tap fallback) ----------------------- */
+  function canAct() {
+    var st = R.state;
+    return !!(st && st.phase === 'playing' && st.roundState === 'active' && !st.paused && st.holderId === R.playerId);
+  }
+  function sendPass(mode, heard) {
+    var st = R.state;
+    if (!st || !canAct()) return;
+    if (Date.now() < R.passLockUntil) return;
+    if (micBlocked() && mode === 'mic') return;
+    R.passLockUntil = Date.now() + 900;
+    try { R.rt.send({ type: 'pass', round: st.roundIndex, word: st.word, heard: heard || '', mode: mode }); } catch (e) { }
+    try { SFX.passWhoosh(); } catch (e) { }
+    showWhoosh('💨 휙!!');
+    var wrap = $('#rmBombWrap');
+    if (wrap) { wrap.classList.remove('drop-in'); void wrap.offsetWidth; wrap.classList.add('fly-away'); }
+    setHeard($('#rmHeard'), mode === 'tap' ? '터치 패스! 휙!' : '좋아요! “' + heard + '” → 휙!', 'ok');
+    clearTimeout(R.passLockTimer);
+    R.passLockTimer = setTimeout(function () { if (R.view === 'play') renderRoomPlay(); }, 950);
+  }
+  function onRmMicClick() {
+    if (!canAct()) return;
+    var st = R.state;
+    var btn = $('#rmMic');
+    if (MIC.active) {
+      micAbort(); setMicBtn(false);
+      try { R.rt.send({ type: 'listening', on: false }); } catch (e) { }
+      setHeard($('#rmHeard'), '마이크를 멈췄어요. 다시 눌러 말해요!', '');
+      return;
+    }
+    var word = st.word;
+    var started = listenOnce(word, {
+      onStart: function () {
+        setMicBtn(true);
+        setHeard($('#rmHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
+        try { R.rt.send({ type: 'listening', on: true }); } catch (e) { }
+        try { SFX.bgmDuck(true); } catch (e) { }
+      },
+      onResult: function (ok, heard) {
+        try { R.rt.send({ type: 'listening', on: false }); } catch (e) { }
+        try { SFX.bgmDuck(false); } catch (e) { }
+        if (ok) {
+          try { SFX.correct(); } catch (e) { }
+          sendPass('mic', heard);
+        } else {
+          setHeard($('#rmHeard'), '다시 한 번! 들린 말: “' + heard + '”', 'bad');
+          try { SFX.wrong(); } catch (e) { }
+          shake(btn);
+        }
+      },
+      onError: function (code) {
+        if (code === 'no-speech') setHeard($('#rmHeard'), '잘 안 들렸어요! 한 번 더 말해 보세요.', 'bad');
+        else if (code === 'aborted') { /* 내가 멈춤 */ }
+        else if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network' || code === 'unsupported' || code === 'start-failed') {
+          setHeard($('#rmHeard'), micIssueNote(), 'bad');
+          $('#rmMicNote').textContent = micIssueNote();
+          $('#rmTap').classList.add('urgent');
+        } else setHeard($('#rmHeard'), '다시 한 번 말해 보세요!', 'bad');
+      },
+      onEnd: function () {
+        setMicBtn(false);
+        try { if (R.rt) R.rt.send({ type: 'listening', on: false }); } catch (e) { }
+      }
+    });
+    if (!started) {
+      $('#rmMicNote').textContent = micIssueNote();
+      $('#rmTap').classList.add('urgent');
+    }
+  }
+
+  /* ---------- leave confirm ------------------------------------------------ */
+  function renderConfirm() {
+    var c = $('#rmConfirm'); if (c) c.hidden = !R.leaveOpen;
+  }
+  function openLeaveConfirm() { R.leaveOpen = true; renderConfirm(); }
+  function closeLeaveConfirm() { R.leaveOpen = false; renderConfirm(); }
+  function doLeave() {
+    closeLeaveConfirm();
+    micAbort();
+    try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
+    R.joined = false; R.joining = false; R.state = null; R.view = '';
+    R.playerId = null; R.lastHoldKey = ''; R.wasHolder = false; R.lastBoomKey = '';
+    joinError('');
+    render();
+    toast('🚪 방에서 나왔어요. 같은 이름으로 다시 들어오면 이어서 할 수 있어요!', 2400);
+  }
+
+  /* ---------- events ------------------------------------------------------- */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
+    if (e.target.closest('#rmLeaveNo')) { closeLeaveConfirm(); return; }
+    if (e.target.closest('#rmLeaveYes')) { doLeave(); return; }
+  });
+  var nameInput = $('#rmName');
+  if (nameInput) nameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onEnterClick(); } });
+  $('#rmEnterBtn').addEventListener('click', onEnterClick);
+  $('#rmMic').addEventListener('click', onRmMicClick);
+  $('#rmTap').addEventListener('click', function () { if (canAct()) sendPass('tap', '(터치 패스)'); });
+  $('#rmHintListen').addEventListener('click', function () {
+    var st = R.state;
+    if (canAct() && st) { speak(st.word); pulse(this); }
+  });
+  window.addEventListener('pagehide', function () {
+    if (R.joined && R.rt) { try { R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { } }
+  });
+  window.addEventListener('pointerdown', function once() {
+    try { SFX.warm(); } catch (e) { }
+    window.removeEventListener('pointerdown', once);
+  });
+
+  /* ---------- boot --------------------------------------------------------- */
+  window.__phone = { R: R, MIC: MIC };
+  connect();
+  render();
+})();

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF6EC">
+<title>시한폭탄 돌리기 · 채움 플레이그라운드</title>
+<meta name="description" content="채움 플레이그라운드 시한폭탄 돌리기 — 폭탄을 든 친구가 영어 단어를 마이크로 말하고 휙! 다음 친구에게 넘겨요. 도화선이 다 타면 펑! SD 1~6 · VOCA Basic 1·2, 개인전·팀전, 0원.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
+<link rel="stylesheet" href="bomb.css?v=1">
+</head>
+<body class="page-phone">
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<!-- ============================================================ SOLO JOIN -->
+<section id="soloJoin" class="screen join-screen">
+  <header class="join-head">
+    <div class="top-links">
+      <a class="pill-link" href="../hall/">🏠 플레이그라운드</a>
+      <span class="pill-link" id="soloTag">🎧 연습 모드</span>
+    </div>
+    <p class="kicker">CHAEUM PLAYGROUND</p>
+    <h1 class="join-title">시한폭탄 돌리기</h1>
+  </header>
+  <main class="join-card">
+    <label class="field-label" for="soloGroup">교재</label>
+    <select id="soloGroup" class="t-select" aria-label="교재 선택"></select>
+    <label class="field-label" for="soloDeck">덱 (유닛 · 세트)</label>
+    <select id="soloDeck" class="t-select" aria-label="덱 선택"></select>
+    <p class="field-label" style="margin-bottom:6px">이 덱 미리보기</p>
+    <div class="deck-pill" id="soloInfo">…</div>
+    <div class="join-actions">
+      <button type="button" class="btn primary big" id="soloStartBtn">🎧 폭탄 피하기 연습!</button>
+    </div>
+    <p class="hint" style="text-align:center">30초 동안 폭탄이 펑! 하기 전에 단어를 말하고 얼마나 많이 넘기나요?</p>
+    <div class="bgm-row" style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px">
+      <button type="button" class="chip-btn" id="bgmBtn" aria-pressed="true" title="배경음악 켜기/끄기">🎵</button>
+      <select id="bgmTrackSel" class="t-select" style="width:auto;min-height:42px;font-size:14px;padding:5px 8px" aria-label="배경음악 고르기"></select>
+    </div>
+  </main>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ SOLO GAME -->
+<section id="soloGame" class="screen phone-play" hidden>
+  <div class="play-top">
+    <span class="round-pill">🎧 연습 모드</span>
+    <span class="play-score" id="soloScore">💨 <b>0</b>개 패스</span>
+  </div>
+  <div class="hold-zone">
+    <div class="bomb-stage"><div class="bomb-wrap" id="soloBombWrap" data-lv="0"></div></div>
+    <p class="holder-line">폭탄을 들고 있어요! 단어를 말하고 <b>휙!</b> 넘겨요</p>
+    <div class="word-row">
+      <span class="word-big" id="soloWord">apple</span>
+      <button type="button" class="mini-listen" id="soloHintListen" aria-label="단어 발음 듣기">🔊</button>
+    </div>
+    <p class="word-sub" id="soloWordSub"></p>
+    <p class="heard" id="soloHeard"></p>
+    <button type="button" class="mic-btn" id="soloMic">🎤 마이크 눌러 말하기</button>
+    <button type="button" class="tap-fallback" id="soloTap">터치 퀴즈로 패스</button>
+    <p class="mic-note" id="soloMicNote"></p>
+  </div>
+  <div class="fuse-bar" id="soloFuseBar"><i id="soloFuseFill"></i></div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+  <div class="boom-overlay" id="soloBoom" hidden></div>
+</section>
+
+<!-- ============================================================ SOLO WIN -->
+<section id="soloWin" class="screen phone-win" hidden>
+  <div class="win-card">
+    <p class="win-kicker">✨ TIME'S UP ✨</p>
+    <h2 class="win-title">펑! 하고 터졌어요</h2>
+    <p class="win-name" id="soloWinScore">0개 패스</p>
+    <p class="win-stats" id="soloWinSub"></p>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="soloAgainDeck">📚 덱 바꾸기</button>
+      <button type="button" class="btn primary" id="soloAgainBtn">🔁 한 번 더!</button>
+    </div>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM JOIN -->
+<section id="rmJoin" class="screen join-screen rm-screen" hidden>
+  <header class="join-head">
+    <div class="top-links">
+      <span class="rm-tag" id="rmJoinRoom">📱 방 코드 ----</span>
+      <span class="rm-conn">🟡 연결 중...</span>
+    </div>
+    <p class="kicker">CHAEUM PLAYGROUND</p>
+    <h1 class="join-title">시한폭탄 돌리기</h1>
+    <p class="rm-conn-line connecting" id="rmJoinConn">🟡 선생님 화면에 연결 중...</p>
+  </header>
+  <main class="join-card">
+    <div class="join-form">
+      <label class="field-label" for="rmName">이름이나 별명</label>
+      <input id="rmName" class="name-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="이름을 입력하세요" enterkeyhint="done">
+      <p class="join-error" id="rmJoinError" role="alert"></p>
+    </div>
+    <div class="join-actions">
+      <button type="button" class="btn primary big" id="rmEnterBtn">입장!</button>
+    </div>
+  </main>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM LOBBY -->
+<section id="rmLobby" class="screen rm-screen" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmLobbyRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="rm-card rm-me-card">
+    <div class="rm-me-art" id="rmLobbyArt"><img id="rmLobbyImg" alt=""></div>
+    <h2 class="rm-me-name" id="rmLobbyName">민수</h2>
+    <p class="rm-me-sub" id="rmLobbySub">방에 입장했어요! 🎉</p>
+    <div class="team-bar" id="rmLobbyTeams" hidden></div>
+    <div class="rm-mini-row" id="rmLobbyRoster"></div>
+  </div>
+  <div class="rm-card" style="text-align:center">
+    <p class="rm-big-who">🎧 선생님이 시작할 때까지 기다려요!</p>
+    <p class="rm-big-hint" id="rmLobbyHint">폭탄을 들면 마이크를 눌러 단어를 말하고 휙! 넘겨요. 도화선이 다 타면 펑!</p>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ ROOM PLAY -->
+<section id="rmPlay" class="screen phone-play rm-screen" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmPlayRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="play-top">
+    <span class="round-pill" id="rmRound">1/7 폭탄</span>
+    <span class="stat-chip" style="margin-left:auto">💥 <b id="rmMyBooms">0</b></span>
+    <span class="stat-chip">💨 <b id="rmMyPasses">0</b></span>
+  </div>
+  <div class="team-bar" id="rmTeams" hidden style="margin-top:0"></div></div>
+
+  <!-- 내가 폭탄을 들었을 때 -->
+  <div class="hold-zone" id="rmHold" hidden>
+    <div class="bomb-stage"><div class="bomb-wrap" id="rmBombWrap" data-lv="0"></div></div>
+    <p class="holder-line" id="rmHolderLine">내가 폭탄을 들고 있어요!</p>
+    <div class="word-row">
+      <span class="word-big" id="rmWord">apple</span>
+      <button type="button" class="mini-listen" id="rmHintListen" aria-label="단어 발음 듣기">🔊</button>
+    </div>
+    <p class="word-sub" id="rmWordSub"></p>
+    <p class="heard" id="rmHeard"></p>
+    <button type="button" class="mic-btn" id="rmMic">🎤 마이크 눌러 말하기</button>
+    <button type="button" class="tap-fallback" id="rmTap">터치 퀴즈로 패스</button>
+    <p class="mic-note" id="rmMicNote"></p>
+  </div>
+
+  <!-- 내가 폭탄을 안 들었을 때 -->
+  <div class="safe-zone" id="rmSafe" hidden>
+    <div class="safe-card">
+      <div class="safe-cloud" aria-hidden="true">
+        <svg viewBox="0 0 140 100">
+          <path d="M30 86c-13 0-23-9-23-20 0-10 7.4-17.6 17.4-18.6 1.6-13 12.6-22.4 26-22.4 9.4-10 27.6-8.4 35 3.4 12-1.6 23.6 6 25.6 17.6 11 .6 19 8.6 19 19.4 0 11.6-9.4 20.6-21.6 20.6z"
+                fill="#EAF7FF" stroke="#8A6E5B" stroke-width="4.6" stroke-linejoin="round"/>
+          <path d="M48 62q5-5 10 0M82 62q5-5 10 0" fill="none" stroke="#8A6E5B" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M66 72q4 3.4 8 0" fill="none" stroke="#8A6E5B" stroke-width="3.4" stroke-linecap="round"/>
+          <ellipse cx="44" cy="70" rx="5.6" ry="3.4" fill="#FFB7C5" opacity=".85"/>
+          <ellipse cx="96" cy="70" rx="5.6" ry="3.4" fill="#FFB7C5" opacity=".85"/>
+          <path d="M30 44q7-8 17-9" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".95"/>
+        </svg>
+      </div>
+      <p class="safe-title">휴~ 안전해요!</p>
+      <p class="safe-who" id="rmSafeWho">민수님께 폭탄!</p>
+      <p class="safe-sub" id="rmSafeSub">폭탄이 오면 마이크를 누르고 단어를 말해요!</p>
+    </div>
+  </div>
+
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+  <div class="boom-overlay" id="rmBoom" hidden></div>
+  <div class="play-paused" id="rmPaused" hidden>⏸ 선생님이 잠깐 멈췄어요</div>
+</section>
+
+<!-- ============================================================ ROOM WINNER -->
+<section id="rmWinner" class="screen phone-win" hidden>
+  <header class="rm-top">
+    <span class="rm-tag" id="rmWinRoom">📱 방 코드 ----</span>
+    <span class="rm-conn">🟡 연결 중...</span>
+    <button type="button" class="rm-leave" data-leave="1">🚪 나가기</button>
+  </header>
+  <div class="win-card">
+    <p class="win-kicker">✨ GAME OVER ✨</p>
+    <div class="win-trophy" id="rmWinTrophy"></div>
+    <h2 class="win-title" id="rmWinWho">🏆 우승!</h2>
+    <p class="win-name" id="rmWinSub"></p>
+    <ol class="rank-list" id="rmWinRank"></ol>
+    <p class="rm-big-hint" style="margin-top:10px">다음 판도 기대해요!</p>
+  </div>
+  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
+</section>
+
+<!-- ============================================================ LEAVE CONFIRM -->
+<div class="rm-confirm" id="rmConfirm" hidden>
+  <div class="rm-confirm-card">
+    <p>방에서 나갈까요?<br><small style="font-size:13px;color:var(--ink-soft)">같은 이름으로 다시 들어오면 점수를 이어서 할 수 있어요!</small></p>
+    <div class="rm-confirm-btns">
+      <button type="button" class="btn ghost small" id="rmLeaveNo">계속 하기</button>
+      <button type="button" class="btn small" id="rmLeaveYes" style="background:#FFE0D2">🚪 나가기</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="qr.js?v=1"></script>
+<script src="sfx.js?v=1"></script>
+<script src="realtime.js?v=1"></script>
+<script src="phone.js?v=1"></script>
+</body>
+</html>

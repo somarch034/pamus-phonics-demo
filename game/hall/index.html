@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF6EC">
 <title>Chaeum Playground · 채움 플레이그라운드</title>
-<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기. 우리 학원 단어로 노는 0원 수업 게임 3종!">
+<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기. 우리 학원 단어로 노는 0원 수업 게임 4종!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -95,7 +95,8 @@
   .hall-sub { margin: 0; font-size: 15px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
 
   .hall-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-  @media (min-width: 900px) { .hall-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+  @media (min-width: 600px) { .hall-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+  @media (min-width: 1120px) { .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
 
   /* 마시멜로 카드 (부드러운 파스텔 · 몽글몽글한 그림자) */
   .hall-card {
@@ -130,9 +131,11 @@
   .hall-card.c1 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(238,253,245,.88) 100%); }
   .hall-card.c2 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,245,236,.88) 100%); }
   .hall-card.c3 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(240,248,255,.88) 100%); }
+  .hall-card.c4 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,244,226,.90) 100%); }
   .hall-card.c1 .art { background: radial-gradient(circle at 32% 28%, #F3FFF9 0%, #C4F1DC 72%); }
   .hall-card.c2 .art { background: radial-gradient(circle at 32% 28%, #FFF7EE 0%, #FFD8BC 72%); }
   .hall-card.c3 .art { background: radial-gradient(circle at 32% 28%, #F3FAFF 0%, #C7E5FF 72%); }
+  .hall-card.c4 .art { background: radial-gradient(circle at 32% 28%, #FFFAF0 0%, #FFE0A6 72%); }
 
   .hall-card h2 {
     margin: 0; font-weight: 400; font-size: clamp(23px, 5.4vw, 28px); line-height: 1.2;
@@ -155,6 +158,7 @@
   .hall-card.c1 .go { background: linear-gradient(180deg, #D2F7E6 0%, #A6E8CB 100%); color: #2E6A55; }
   .hall-card.c2 .go { background: linear-gradient(180deg, #FFE5D1 0%, #FFCBAA 100%); color: #8A5637; }
   .hall-card.c3 .go { background: linear-gradient(180deg, #D9EEFF 0%, #B4DAFF 100%); color: #365F94; }
+  .hall-card.c4 .go { background: linear-gradient(180deg, #FFE2CC 0%, #FFB99C 100%); color: #7A4732; }
 
   .hall-foot {
     text-align: center; font-size: 12px; color: var(--ink-faint);
@@ -209,7 +213,7 @@
       <span class="kick-cloud" aria-hidden="true"><svg><use href="#ic-puff"></use></svg></span>
     </p>
     <h1 class="hall-title">채움 플레이그라운드</h1>
-    <p class="hall-sub">몽글몽글 놀러 오세요 · 우리 학원 단어로 노는 0원 수업 게임 3종</p>
+    <p class="hall-sub">몽글몽글 놀러 오세요 · 우리 학원 단어로 노는 0원 수업 게임 4종</p>
   </header>
 
   <div class="hall-grid">
@@ -315,6 +319,50 @@
       </div>
       <h2>스피드 단어 만들기</h2>
       <a class="go" href="../speed/">학생 게임 시작</a>
+    </section>
+
+    <!-- 4호 · 시한폭탄 돌리기 -->
+    <section class="hall-card c4">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="시한폭탄 돌리기">
+          <!-- 반짝 후광 -->
+          <circle cx="90" cy="18" r="12" fill="#FFE08A" opacity=".55"/>
+          <!-- 도화선 -->
+          <path d="M76 42 C 88 36, 94 28, 90 18" fill="none" stroke="#8A6E5B" stroke-width="5" stroke-linecap="round"/>
+          <!-- 불꽃 -->
+          <g transform="translate(90 16)">
+            <path d="M0 -12 L3.4 -3.4 L12 0 L3.4 3.4 L0 12 L-3.4 3.4 L-12 0 L-3.4 -3.4 Z" fill="#FFC93C" stroke="#E3AE45" stroke-width="2" stroke-linejoin="round"/>
+            <circle r="4.4" fill="#FF8F73"/>
+            <circle r="2" fill="#FFF6D6"/>
+          </g>
+          <!-- 고리 캡 -->
+          <g transform="rotate(32 72 46)">
+            <rect x="60" y="36" width="24" height="14" rx="7" fill="#C7A78E" stroke="#8A6E5B" stroke-width="4"/>
+            <path d="M64 40q4-2 8-1" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+          </g>
+          <!-- 동글동글 몸통 -->
+          <circle cx="58" cy="70" r="34" fill="#7A6890" stroke="#4B3E5C" stroke-width="4.6"/>
+          <path d="M34 62 q5 -15 20 -19" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+          <circle cx="30" cy="72" r="2.6" fill="#FFFFFF" opacity=".45"/>
+          <!-- 발그레 볼 -->
+          <ellipse cx="40" cy="81" rx="7" ry="4.2" fill="#FFAFC5" opacity=".9"/>
+          <ellipse cx="76" cy="81" rx="7" ry="4.2" fill="#FFAFC5" opacity=".9"/>
+          <!-- 초롱 눈 -->
+          <ellipse cx="46" cy="71" rx="4.4" ry="5.6" fill="#2E2438"/>
+          <ellipse cx="70" cy="71" rx="4.4" ry="5.6" fill="#2E2438"/>
+          <circle cx="47.6" cy="68.8" r="1.7" fill="#FFFFFF"/>
+          <circle cx="71.6" cy="68.8" r="1.7" fill="#FFFFFF"/>
+          <!-- 방긋 입 -->
+          <path d="M53 81 q5 5 10 0" fill="none" stroke="#2E2438" stroke-width="2.6" stroke-linecap="round"/>
+          <ellipse cx="58" cy="85.4" rx="2.6" ry="1.6" fill="#FF8FA8" opacity=".9"/>
+          <!-- 반짝이 -->
+          <path d="M18 22l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="104" cy="96" r="3" fill="#FFD3C2"/>
+          <circle cx="16" cy="98" r="2.4" fill="#C9E8FF"/>
+        </svg>
+      </div>
+      <h2>시한폭탄 돌리기</h2>
+      <a class="go" href="../bomb/">학생 게임 시작</a>
     </section>
   </div>
 
