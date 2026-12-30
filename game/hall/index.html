@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF6EC">
 <title>Chaeum Playground · 채움 플레이그라운드</title>
-<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기. 우리 학원 단어로 노는 0원 수업 게임 4종!">
+<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -87,13 +87,11 @@
   .kick-cloud { width: 26px; height: 18px; color: #FFFFFF; filter: drop-shadow(0 4px 6px rgba(150,165,225,.28)); }
   .kick-cloud svg { width: 100%; height: 100%; display: block; }
   .hall-title {
-    margin: 0 0 8px; font-family: var(--f-ko); font-weight: 400;
+    margin: 0; font-family: var(--f-ko); font-weight: 400;
     font-size: clamp(30px, 7.8vw, 52px); line-height: 1.16; letter-spacing: -.01em;
     color: #FF8F73;
     text-shadow: 0 2px 0 #FFFFFF, 0 12px 24px rgba(255,145,115,.26);
   }
-  .hall-sub { margin: 0; font-size: 15px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
-
   .hall-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
   @media (min-width: 600px) { .hall-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
   @media (min-width: 1120px) { .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
@@ -213,7 +211,6 @@
       <span class="kick-cloud" aria-hidden="true"><svg><use href="#ic-puff"></use></svg></span>
     </p>
     <h1 class="hall-title">채움 플레이그라운드</h1>
-    <p class="hall-sub">몽글몽글 놀러 오세요 · 우리 학원 단어로 노는 0원 수업 게임 4종</p>
   </header>
 
   <div class="hall-grid">
@@ -246,7 +243,7 @@
         </svg>
       </div>
       <h2>파닉스 주사위 레이스</h2>
-      <a class="go" href="../">학생 게임 시작</a>
+      <a class="go" href="../board/">선생님 모드 시작</a>
     </section>
 
     <!-- 2호 · 단어·그림 짝 맞추기 -->
@@ -280,7 +277,7 @@
         </svg>
       </div>
       <h2>단어·그림 짝 맞추기</h2>
-      <a class="go" href="../match/">학생 게임 시작</a>
+      <a class="go" href="../match/board/">선생님 모드 시작</a>
     </section>
 
     <!-- 3호 · 스피드 단어 만들기 -->
@@ -318,7 +315,7 @@
         </svg>
       </div>
       <h2>스피드 단어 만들기</h2>
-      <a class="go" href="../speed/">학생 게임 시작</a>
+      <a class="go" href="../speed/board/">선생님 모드 시작</a>
     </section>
 
     <!-- 4호 · 시한폭탄 돌리기 -->
@@ -362,7 +359,7 @@
         </svg>
       </div>
       <h2>시한폭탄 돌리기</h2>
-      <a class="go" href="../bomb/">학생 게임 시작</a>
+      <a class="go" href="../bomb/board/">선생님 모드 시작</a>
     </section>
   </div>
 

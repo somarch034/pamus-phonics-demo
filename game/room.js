@@ -74,7 +74,7 @@
     if (el) el.hidden = true;
   });
   document.body.classList.add('room-mode');
-  try { document.title = '📱 주사위 컨트롤러 · 채움 게임관 1호'; } catch (e) { }
+  try { document.title = '📱 주사위 컨트롤러 · 채움 플레이그라운드 1호'; } catch (e) { }
 
   var root = document.createElement('div');
   root.id = 'roomRoot';
@@ -90,7 +90,7 @@
     '    <div class="top-links">' +
     '      <span class="rm-room-pill" id="rmJoinRoom">📱 방 코드 ----</span>' +
     '    </div>' +
-    '    <p class="kicker">CHAEUM GAME HALL · 1호 · 실시간</p>' +
+    '    <p class="kicker">CHAEUM PLAYGROUND · 1호 · 실시간</p>' +
     '    <h1 class="join-title">파닉스 주사위 레이스</h1>' +
     '    <div class="book-row"><span class="book-pill" id="rmBookPill">SD 1 · 전체 유닛 · 18칸</span></div>' +
     '    <p class="rm-conn-line connecting" id="rmJoinConn">🟡 선생님 화면에 연결 중...</p>' +

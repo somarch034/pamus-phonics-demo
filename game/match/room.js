@@ -35,7 +35,7 @@
     if (el) el.hidden = true;
   });
   document.body.classList.add('room-mode');
-  try { document.title = '📱 짝 맞추기 컨트롤러 · 채움 게임관 2호'; } catch (e) { }
+  try { document.title = '📱 짝 맞추기 컨트롤러 · 채움 플레이그라운드 2호'; } catch (e) { }
 
   var RM_LEAVE = '<button type="button" class="rm-leave" data-leave="1" aria-label="방에서 나가기">🚪 나가기</button>';
   function rmTop(tagId, tagTxt) {
@@ -50,7 +50,7 @@
     '<section id="rmJoin" class="screen join-screen rm-screen rm-join" hidden>' +
     '  <header class="join-head">' +
     '    <div class="top-links"><span class="rm-tag" id="rmJoinRoom">📱 방 코드 ----</span><span class="rm-conn">🟡 연결 중...</span></div>' +
-    '    <p class="kicker">CHAEUM GAME HALL · 2호 · 실시간</p>' +
+    '    <p class="kicker">CHAEUM PLAYGROUND · 2호 · 실시간</p>' +
     '    <h1 class="join-title">단어·그림 짝 맞추기</h1>' +
     '    <div class="deck-row"><span class="deck-pill" id="rmDeckPill">덱 확인 중...</span></div>' +
     '    <p class="rm-conn-line connecting" id="rmJoinConn">🟡 선생님 화면에 연결 중...</p>' +

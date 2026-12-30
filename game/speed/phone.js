@@ -378,7 +378,7 @@
   ['soloJoin', 'soloGame', 'soloWin'].forEach(function (id) {
     var el = document.getElementById(id); if (el) el.hidden = true;
   });
-  try { document.title = '📱 스피드 단어 만들기 · 채움 게임관'; } catch (e) { }
+  try { document.title = '📱 스피드 단어 만들기 · 채움 플레이그라운드'; } catch (e) { }
 
   var R = {
     room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
