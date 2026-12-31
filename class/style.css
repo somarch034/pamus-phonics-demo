@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — style.css  (v5)
+   채움 랩 (Chaeum Lab) — style.css  (v8 · 히어로 큰 제목 = 카테고리 이름 고정 · 히어로 드롭다운 규칙 삭제)
    #FFF8F0 크림 + 파스텔 스카이 + 네이비(#263B8C) · Pretendard
    ════════════════════════════════════════════════════════════════ */
 @font-face{font-family:'Pretendard';src:url('../assets/fonts/Pretendard-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -93,54 +93,7 @@ button{font-family:inherit}
 .hero-art{position:absolute;right:12px;top:10px;width:88px;z-index:0;pointer-events:none}
 .hero-copy{position:relative;z-index:1;padding-right:92px}
 .hero-kicker{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--navy-2)}
-.hero-title{margin:6px 0 8px;font-size:clamp(19px,5vw,33px);font-weight:900;letter-spacing:-.03em;color:var(--navy);line-height:1.16}
-/* 히어로 큰 제목 = 레벨 드롭다운 트리거 (제목 + ▾) → 메뉴(#heroMenu, position:fixed) */
-.hero-pick{
-  position:relative;display:inline-flex;align-items:center;gap:4px;max-width:100%;vertical-align:top;
-  margin:0;padding:0;border:0;background:none;color:inherit;text-align:left;
-  font:inherit;letter-spacing:inherit;line-height:inherit;cursor:pointer;
-  border-radius:14px;-webkit-tap-highlight-color:transparent;
-}
-.hero-pick-text{white-space:nowrap}
-.hero-pick-arrow{
-  flex:none;width:24px;height:24px;padding:5px;border-radius:50%;
-  background:rgba(38,59,140,.09);color:var(--navy);
-  transition:background .14s ease, transform .18s ease;
-}
-.hero-pick:hover .hero-pick-arrow{background:rgba(38,59,140,.16)}
-.hero-pick:active .hero-pick-arrow{background:rgba(38,59,140,.22)}
-.hero-pick[aria-expanded="true"] .hero-pick-arrow{background:rgba(38,59,140,.16);transform:rotate(180deg)}
-.hero-pick:focus-visible{outline:3px solid rgba(38,59,140,.34);outline-offset:4px}
-@media (min-width:760px){
-  .hero-pick{gap:8px}
-  .hero-pick-arrow{width:32px;height:32px;padding:7px}
-}
-/* 레벨 드롭다운 메뉴 (hero overflow:hidden 밖, body 바로 아래 position:fixed) */
-.hero-menu{
-  position:fixed;left:0;top:0;z-index:60;min-width:320px;max-width:calc(100vw - 24px);
-  padding:7px;border-radius:20px;border:1.5px solid #fff;
-  background:#FFFCF8;
-  box-shadow:0 34px 64px -26px rgba(38,59,140,.58), 0 4px 14px -6px rgba(38,59,140,.16);
-  animation:menuIn .16s cubic-bezier(.2,.8,.3,1);
-}
-.hero-menu[hidden]{display:none}
-@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
-.hero-opt{
-  display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 11px 8px 14px;
-  border:0;border-radius:14px;background:transparent;color:var(--ink);text-align:left;
-  font:inherit;letter-spacing:-.01em;cursor:pointer;transition:background .12s ease;
-}
-.hero-opt:hover,.hero-opt:focus-visible{background:rgba(61,87,196,.09);outline:none}
-.hero-opt.is-on{background:linear-gradient(135deg, rgba(220,235,255,.95) 0%, rgba(232,242,255,.75) 100%)}
-.hero-opt-name{font-size:15.5px;font-weight:800;color:var(--navy);white-space:nowrap}
-.hero-opt-meta{margin-left:auto;font-size:12px;font-weight:800;color:var(--ink-mute);white-space:nowrap}
-.hero-opt-meta.is-soon{color:#8E99BC}
-.hero-opt-tick{flex:none;width:16px;height:16px;color:var(--navy);opacity:0}
-.hero-opt.is-on .hero-opt-tick{opacity:1}
-@media (max-width:380px){
-  .hero-opt-name{font-size:14.5px}
-  .hero-opt-meta{font-size:11.5px}
-}
+.hero-title{margin:6px 0 8px;font-size:clamp(21px,5vw,34px);font-weight:900;letter-spacing:-.03em;color:var(--navy);line-height:1.16}
 .hero-desc{margin:0;font-size:13.5px;font-weight:600;color:var(--ink-soft);line-height:1.55;word-break:keep-all}
 .hero-desc b{color:var(--navy);font-weight:800}
 
@@ -394,6 +347,7 @@ main[hidden]{display:none}
 }
 
 /* ════════ v7 · English Holic 카테고리 (Basic Structure 하늘색 · Bridge Writing Starter 핑크) ════════ */
+/* v8: 히어로 큰 제목은 'Grammar' / 'English Holic' 카테고리 이름만 표시(드롭다운·▾ 없음) — 레벨은 검색창 아래 드롭다운에서 선택 */
 /* 카테고리 스위치: Grammar / English Holic (히어로 안, 헤드라인 아래) */
 .cat-switch{
   position:relative;z-index:1;display:flex;gap:5px;width:min(440px,100%);
@@ -429,29 +383,11 @@ main[hidden]{display:none}
 .hero.is-teal::before{background:radial-gradient(circle, rgba(151,206,228,.55) 0%, rgba(151,206,228,0) 70%)}
 .hero.is-teal .hero-kicker{color:#2B7A9F}
 .hero.is-teal .hero-title{color:#1F5F7D}
-.hero.is-teal .hero-pick-arrow{background:rgba(56,137,178,.13);color:#2B7A9F}
-.hero.is-teal .hero-pick:hover .hero-pick-arrow{background:rgba(56,137,178,.22)}
-.hero.is-teal .hero-pick:focus-visible{outline-color:rgba(56,137,178,.4)}
 /* 히어로 테마: Bridge Writing Starter (로즈 핑크 #E05A92 · #FCE4EE) */
 .hero.is-rose{background:linear-gradient(135deg, rgba(255,255,255,.95) 0%, rgba(252,228,238,.94) 100%)}
 .hero.is-rose::before{background:radial-gradient(circle, rgba(255,178,208,.55) 0%, rgba(255,178,208,0) 70%)}
 .hero.is-rose .hero-kicker{color:#C24A80}
 .hero.is-rose .hero-title{color:#A8336A}
-.hero.is-rose .hero-pick-arrow{background:rgba(224,90,146,.13);color:#C24A80}
-.hero.is-rose .hero-pick:hover .hero-pick-arrow{background:rgba(224,90,146,.22)}
-.hero.is-rose .hero-pick:focus-visible{outline-color:rgba(224,90,146,.4)}
-
-/* 히어로 드롭다운: GRAMMAR / ENGLISH HOLIC 묶음 + 시리즈 색 */
-.hero-group{padding:9px 14px 3px;font-size:10px;font-weight:900;letter-spacing:.14em;color:var(--ink-mute)}
-.hero-group:first-child{padding-top:5px}
-.hero-opt[data-theme="teal"] .hero-opt-name{color:#22617F}
-.hero-opt[data-theme="teal"] .hero-opt-tick{color:#3889B2}
-.hero-opt[data-theme="teal"].is-on{background:linear-gradient(135deg, rgba(214,238,247,.95) 0%, rgba(232,246,251,.8) 100%)}
-.hero-opt[data-theme="teal"]:hover,.hero-opt[data-theme="teal"]:focus-visible{background:rgba(56,137,178,.09)}
-.hero-opt[data-theme="rose"] .hero-opt-name{color:#A8336A}
-.hero-opt[data-theme="rose"] .hero-opt-tick{color:#E05A92}
-.hero-opt[data-theme="rose"].is-on{background:linear-gradient(135deg, rgba(252,224,236,.95) 0%, rgba(253,238,244,.8) 100%)}
-.hero-opt[data-theme="rose"]:hover,.hero-opt[data-theme="rose"]:focus-visible{background:rgba(224,90,146,.09)}
 
 /* 파트 드롭다운이 하나뿐인 시리즈(English Holic): 레벨 드롭다운만 전체 폭 */
 .filters.is-single{grid-template-columns:1fr}

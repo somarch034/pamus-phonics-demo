@@ -1,8 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — app.js  (v6 · Grammar / English Holic 카테고리 + 히어로 레벨 드롭다운 + 목차 전체 키워드 검색)
+   채움 랩 (Chaeum Lab) — app.js  (v7 · Grammar / English Holic 카테고리 + 아래 레벨·파트 드롭다운 + 목차 전체 키워드 검색)
    · 히어로 카테고리 스위치: Grammar(Level 1·2·3) / English Holic(Basic Structure · Bridge Writing Starter)
-   · 히어로 큰 제목 = 레벨 드롭다운 (카테고리별 묶음) — 아래 레벨 드롭다운과 양방향 동기화
-   · 레벨 드롭다운 (현재 카테고리의 레벨/시리즈)
+   · 히어로 큰 제목 = 현재 카테고리 이름 그대로 (Grammar / English Holic · 드롭다운 아님)
+   · 레벨 드롭다운 (검색창 아래 · 현재 카테고리의 레벨/시리즈 전부)
    · 문법 파트 드롭다운 (챕터 번호 없이 파트명만 · 챕터가 하나뿐인 시리즈는 숨김)
    · 검색 · 플레이어 모달(이전/다음 유닛)
    · AI 호출 0회 — 100% 브라우저 안에서만 동작
@@ -157,7 +157,7 @@
   /* ── 카테고리(트랙): Grammar / English Holic ─────────────────── */
   var TRACKS = [
     { id: 'grammar', name: 'Grammar', kicker: '채움 teacher 수업 영상' },
-    { id: 'holic', name: 'English Holic', kicker: 'English Holic · 영어홀릭 수업 영상' }
+    { id: 'holic', name: 'English Holic', kicker: '영어홀릭 수업 영상' }
   ].map(function (t) {
     t.levels = LEVELS.filter(function (lv) { return lv.track === t.id; });
     return t;
@@ -188,15 +188,14 @@
   var levelSel = $('levelSel'), partSel = $('partSel');
   var soonEl = $('soon'), soonTitle = $('soonTitle'), soonSub = $('soonSub'), soonBack = $('soonBack');
   var heroTitle = $('heroTitle'), heroDesc = $('heroDesc');
-  var heroPick = $('heroPick'), heroMenu = $('heroMenu');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
   var heroEl = $('hero'), heroKicker = $('heroKicker'), filtersEl = $('filters');
   var catTabs = Array.prototype.slice.call(document.querySelectorAll('#catSwitch .cat-tab'));
 
-  var HERO_DESC_READY = '유닛을 누르면 수업 영상이 열려요.<br>문법 파트를 골라 차례대로 보세요.';
-  var HERO_DESC_HOLIC = 'English Holic 수업 영상이에요.<br>유튜브 업로드가 끝나면 유닛을 눌러 바로 볼 수 있어요.';
+  var HERO_DESC_READY = '유닛을 누르면 수업 영상이 열려요.<br>레벨·문법 파트를 골라 차례대로 보세요.';
+  var HERO_DESC_HOLIC = '유튜브 업로드가 끝나면 유닛을 눌러 바로 볼 수 있어요.';
   var HERO_DESC_SOON = '수업 영상이 곧 올라와요.<br>조금만 기다려 주세요 ☁️';
 
   /* ── 카테고리 스위치 (Grammar / English Holic) ─────────────── */
@@ -227,69 +226,16 @@
     levelSel.value = String(curLevel);
   }
 
-  /* ── 히어로 제목 = 레벨 드롭다운 메뉴 ───────────────────────────
-     · #heroPick(제목 + ▾) 클릭 → #heroMenu(body 바로 아래, position:fixed)
-     · 레벨을 고르면 setLevel() → 아래 레벨 드롭다운(levelSel)도 같이 바뀜
-     · 레벨 드롭다운(levelSel)·soonBack 에서 바꿔도 heroTitle 이 함께 바뀜 (applyLevel) */
-  var heroOpen = false;
-  function heroMenuMeta(lv) {
-    if (!lv.total) return lv.ready ? '' : '준비 중';
-    return lv.live + '/' + lv.total + (lv.ready ? '' : ' · 준비 중');
-  }
-  function renderHeroMenu() {
-    if (!heroMenu) return;
-    heroMenu.innerHTML = TRACKS.map(function (tr) {
-      var opts = tr.levels.map(function (lv) {
-        var on = lv.level === curLevel;
-        var nm = lv.track === 'holic' ? lv.name : lv.series;
-        return '<button class="hero-opt' + (on ? ' is-on' : '') + '" type="button" role="option" data-level="' + lv.level + '" data-track="' + lv.track + '"' + (lv.theme ? ' data-theme="' + lv.theme + '"' : '') + ' aria-selected="' + (on ? 'true' : 'false') + '">' +
-          '<span class="hero-opt-name">' + esc(nm) + '</span>' +
-          '<span class="hero-opt-meta' + (lv.ready ? '' : ' is-soon') + '">' + esc(heroMenuMeta(lv)) + '</span>' +
-          '<svg class="hero-opt-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
-        '</button>';
-      }).join('');
-      return '<div class="hero-group" role="presentation">' + esc(tr.id === 'holic' ? 'ENGLISH HOLIC' : 'GRAMMAR') + '</div>' + opts;
+  /* ── 레벨 드롭다운 (검색창 아래 · 현재 카테고리의 모든 레벨/시리즈) ──
+     · Grammar: Level 1 · Level 2 · Level 3
+     · English Holic: Basic Structure · Bridge Writing Starter
+     · 카테고리 스위치(Grammar / English Holic)와 양방향 동기화 */
+  function renderLevelSel() {
+    var tr = TRACK_BY_ID[CUR().track];
+    levelSel.innerHTML = tr.levels.map(function (lv) {
+      return '<option value="' + lv.level + '">' + esc(levelLabel(lv)) + '</option>';
     }).join('');
-  }
-  function heroOptions() {
-    return heroMenu ? Array.prototype.slice.call(heroMenu.querySelectorAll('.hero-opt')) : [];
-  }
-  function placeHeroMenu() {
-    if (!heroOpen || !heroMenu || !heroPick) return;
-    var r = heroPick.getBoundingClientRect();
-    var vw = document.documentElement.clientWidth || window.innerWidth;
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    heroMenu.style.minWidth = Math.max(320, Math.round(r.width)) + 'px';   // 데스크톱은 제목 너비에 맞춤
-    var mw = heroMenu.offsetWidth, mh = heroMenu.offsetHeight;
-    var left = Math.max(12, Math.min(r.left, vw - 12 - mw));
-    var top = r.bottom + 8;
-    if (top + mh > vh - 12) top = Math.max(12, r.top - 8 - mh);   // 아래 자리가 없으면 위로 펼침
-    heroMenu.style.left = Math.round(left) + 'px';
-    heroMenu.style.top = Math.round(top) + 'px';
-  }
-  function openHeroMenu(focusOpt) {
-    if (!heroMenu || !heroPick) return;
-    renderHeroMenu();
-    heroMenu.hidden = false;
-    heroOpen = true;
-    heroPick.setAttribute('aria-expanded', 'true');
-    placeHeroMenu();
-    if (focusOpt) {
-      var cur = heroMenu.querySelector('.hero-opt.is-on') || heroOptions()[0];
-      if (cur) { try { cur.focus({ preventScroll: true }); } catch (e) { cur.focus(); } }
-    }
-  }
-  function closeHeroMenu(refocus) {
-    if (!heroOpen || !heroMenu) return;
-    heroOpen = false;
-    heroMenu.hidden = true;
-    heroPick.setAttribute('aria-expanded', 'false');
-    if (refocus) { try { heroPick.focus({ preventScroll: true }); } catch (e) { heroPick.focus(); } }
-  }
-  function pickHeroLevel(n) {
-    closeHeroMenu(true);
-    if (!LEVEL_BY_NO[n] || n === curLevel) return;
-    setLevel(n, { scrollTop: true });
+    levelSel.value = String(curLevel);
   }
 
   function renderParts() {
@@ -325,7 +271,7 @@
     renderLevelSel();
     renderCatTabs();
     if (heroKicker) heroKicker.textContent = TRACK_BY_ID[curTrack].kicker;
-    heroTitle.textContent = cur.track === 'holic' ? cur.name : cur.series;
+    heroTitle.textContent = TRACK_BY_ID[curTrack].name;
     if (heroEl) {
       heroEl.classList.toggle('is-teal', cur.theme === 'teal');
       heroEl.classList.toggle('is-rose', cur.theme === 'rose');
@@ -352,7 +298,6 @@
   function setLevel(levelNo, opts) {
     opts = opts || {};
     if (!LEVEL_BY_NO[levelNo]) return;
-    if (heroOpen) closeHeroMenu(false);
     curLevel = levelNo;
     curTrack = LEVEL_BY_NO[levelNo].track;
     filter = 0;
@@ -577,44 +522,6 @@
   levelSel.addEventListener('change', function () {
     setLevel(Number(levelSel.value) || LEVELS[0].level, { scrollTop: true });
   });
-
-  if (heroPick && heroMenu) {
-    heroPick.addEventListener('click', function (e) {
-      if (heroOpen) { closeHeroMenu(false); return; }
-      openHeroMenu(e.detail === 0);   // 키보드(Enter·Space)로 열면 현재 레벨에 포커스
-    });
-    heroPick.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!heroOpen) openHeroMenu(true); }
-      else if (e.key === 'Escape' && heroOpen) { e.preventDefault(); closeHeroMenu(false); }
-    });
-    heroMenu.addEventListener('click', function (e) {
-      var opt = e.target.closest ? e.target.closest('.hero-opt') : null;
-      if (opt) pickHeroLevel(Number(opt.getAttribute('data-level')));
-    });
-    heroMenu.addEventListener('keydown', function (e) {
-      var opts = heroOptions();
-      if (!opts.length) return;
-      var i = opts.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
-      else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
-      else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
-      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHeroMenu(true); }
-      else if (e.key === 'Tab') { closeHeroMenu(false); }
-    });
-    document.addEventListener('pointerdown', function (e) {
-      if (!heroOpen) return;
-      if (heroMenu.contains(e.target) || heroPick.contains(e.target)) return;
-      closeHeroMenu(false);
-    });
-    document.addEventListener('focusin', function (e) {
-      if (!heroOpen) return;
-      if (heroMenu.contains(e.target) || heroPick.contains(e.target)) return;
-      closeHeroMenu(false);
-    });
-    window.addEventListener('resize', placeHeroMenu);
-    window.addEventListener('scroll', function () { if (heroOpen) placeHeroMenu(); }, { passive: true });
-  }
 
   partSel.addEventListener('change', function () {
     filter = Number(partSel.value) || 0;
