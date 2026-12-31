@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
-   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 3/63)
+   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 24/63)
    English Holic · Basic Structure 9 UNIT (제작 완료 · 유튜브 업로드 대기 = 준비 중)
    English Holic · Bridge Writing Starter 5 UNIT (Part 1~5 · 준비 중)
    ────────────────────────────────────────────────────────────────────
@@ -225,78 +225,78 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 1, title: "문장의 형식", status: "ready",
           units: [
-            { no: 1, title: "SV, SVC", hint: "1형식 · 2형식 · 감각동사", yt: "ZW_dIaKyquA",
+            { no: 1, title: "SV, SVC", hint: "1형식 · 2형식 · 감각동사", yt: "UAyNVtgymok",
               keywords: ["문장의 형식", "SV", "SVC", "1형식", "2형식", "감각동사", "인식 동사", "생각 동사", "seem", "appear", "보어"] },
-            { no: 2, title: "SVO, SVOO", hint: "3형식 · 4형식 · 수여동사", yt: "wmHLFk2-XxY",
+            { no: 2, title: "SVO, SVOO", hint: "3형식 · 4형식 · 수여동사", yt: "DUkEdlzQ6rs",
               keywords: ["문장의 형식", "SVO", "SVOO", "3형식", "4형식", "수여동사", "간접목적어", "직접목적어", "to", "for", "of"] },
-            { no: 3, title: "SVOC(명사, 형용사, to부정사 보어)", hint: "5형식 · 명사·형용사·to부정사 보어", yt: "",
+            { no: 3, title: "SVOC(명사, 형용사, to부정사 보어)", hint: "5형식 · 명사·형용사·to부정사 보어", yt: "OUUGp7Qg6wg",
               keywords: ["문장의 형식", "SVOC", "5형식", "목적격보어", "목적격 보어", "명사 보어", "형용사 보어", "to부정사 보어"] },
-            { no: 4, title: "SVOC(동사원형 보어)", hint: "5형식 · 동사원형 보어", yt: "",
+            { no: 4, title: "SVOC(동사원형 보어)", hint: "5형식 · 동사원형 보어", yt: "wM8SlA5Wqbo",
               keywords: ["문장의 형식", "SVOC", "5형식", "동사원형", "원형부정사", "사역동사", "지각동사", "make", "let", "have"] }
           ]
         },
         {
           no: 2, title: "문장의 종류", status: "ready",
           units: [
-            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "",
+            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "QtDWBN3GO10",
               keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
-            { no: 2, title: "의문사 의문문", hint: "who · what · when · where · why · how", yt: "",
+            { no: 2, title: "의문사 의문문", hint: "who · what · when · where · why · how", yt: "YfC6YiLGHO4",
               keywords: ["문장의 종류", "의문사 의문문", "의문사", "who", "what", "when", "where", "why", "how"] },
-            { no: 3, title: "부가의문문", hint: "~지, 그렇지?", yt: "",
+            { no: 3, title: "부가의문문", hint: "~지, 그렇지?", yt: "WRCSyrkpVgY",
               keywords: ["문장의 종류", "부가의문문", "부가 의문문", "확인", "대답"] }
           ]
         },
         {
           no: 3, title: "시제", status: "ready",
           units: [
-            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "",
+            { no: 1, title: "현재시제와 과거시제", hint: "현재 vs 과거", yt: "Y-2O-XmV1Mk",
               keywords: ["시제", "현재시제", "과거시제", "현재 시제", "과거 시제", "현재", "과거"] },
-            { no: 2, title: "미래시제와 진행형", hint: "will · be going to · 진행형", yt: "",
+            { no: 2, title: "미래시제와 진행형", hint: "will · be going to · 진행형", yt: "lhS4ODGW3Go",
               keywords: ["시제", "미래시제", "진행형", "현재진행형", "과거진행형", "will", "be going to", "미래"] },
-            { no: 3, title: "현재완료의 형태", hint: "have/has + p.p.", yt: "",
+            { no: 3, title: "현재완료의 형태", hint: "have/has + p.p.", yt: "pQgXYEYE5Mc",
               keywords: ["시제", "현재완료", "현재 완료", "형태", "have", "has", "과거분사", "p.p."] },
-            { no: 4, title: "현재완료의 부정문과 의문문", hint: "부정문과 의문문", yt: "",
+            { no: 4, title: "현재완료의 부정문과 의문문", hint: "부정문과 의문문", yt: "CBB3E_B7Ecs",
               keywords: ["시제", "현재완료", "현재 완료", "부정문", "의문문", "haven't", "hasn't", "ever", "yet"] },
-            { no: 5, title: "현재완료의 의미", hint: "완료 · 경험 · 계속 · 결과", yt: "gxmzVzgAyBc",
+            { no: 5, title: "현재완료의 의미", hint: "완료 · 경험 · 계속 · 결과", yt: "9SG4vq7__44",
               keywords: ["시제", "현재완료", "현재 완료", "현재완료의 의미", "완료", "경험", "계속", "결과"] }
           ]
         },
         {
           no: 4, title: "조동사", status: "ready",
           units: [
-            { no: 1, title: "can/could", hint: "능력 · 가능 · 요청", yt: "",
+            { no: 1, title: "can/could", hint: "능력 · 가능 · 요청", yt: "wvHjns0M5iQ",
               keywords: ["조동사", "can", "could", "능력", "가능", "요청"] },
-            { no: 2, title: "may/might, will/would", hint: "추측 · 허가 · 미래", yt: "",
+            { no: 2, title: "may/might, will/would", hint: "추측 · 허가 · 미래", yt: "Zcnr5gsEJas",
               keywords: ["조동사", "may", "might", "will", "would", "추측", "허가", "미래"] },
-            { no: 3, title: "must, have to, should", hint: "의무 · 조언", yt: "",
+            { no: 3, title: "must, have to, should", hint: "의무 · 조언", yt: "deT4fBhTZ2M",
               keywords: ["조동사", "must", "have to", "should", "의무", "조언"] },
-            { no: 4, title: "had better, used to, would like to", hint: "충고 · 과거 습관 · 희망", yt: "",
+            { no: 4, title: "had better, used to, would like to", hint: "충고 · 과거 습관 · 희망", yt: "Mya4gNFQcp0",
               keywords: ["조동사", "had better", "used to", "would like to", "충고", "과거 습관"] }
           ]
         },
         {
           no: 5, title: "수동태", status: "ready",
           units: [
-            { no: 1, title: "수동태의 형태와 쓰임", hint: "be + p.p.", yt: "",
+            { no: 1, title: "수동태의 형태와 쓰임", hint: "be + p.p.", yt: "o9oJicJTlDs",
               keywords: ["수동태", "형태", "쓰임", "be + p.p.", "과거분사", "by"] },
-            { no: 2, title: "수동태의 여러 가지 형태", hint: "부정문 · 의문문 · 진행 · 완료", yt: "",
+            { no: 2, title: "수동태의 여러 가지 형태", hint: "부정문 · 의문문 · 진행 · 완료", yt: "Y42m7IxUNrE",
               keywords: ["수동태", "수동태의 여러 가지 형태", "부정문", "의문문", "진행형", "완료"] },
-            { no: 3, title: "주의해야 할 수동태", hint: "주의할 수동태 표현", yt: "",
+            { no: 3, title: "주의해야 할 수동태", hint: "주의할 수동태 표현", yt: "hiXZ0L_oFAk",
               keywords: ["수동태", "주의해야 할 수동태", "주의 수동태", "수동태 표현"] }
           ]
         },
         {
           no: 6, title: "to부정사", status: "ready",
           units: [
-            { no: 1, title: "명사적 I", hint: "주어 · 보어", yt: "",
+            { no: 1, title: "명사적 I", hint: "주어 · 보어", yt: "AM7fbDVPP8Q",
               keywords: ["to부정사", "to 부정사", "명사적", "명사적 I", "주어", "보어"] },
-            { no: 2, title: "명사적 II", hint: "목적어 · 의문사+to부정사", yt: "",
+            { no: 2, title: "명사적 II", hint: "목적어 · 의문사+to부정사", yt: "zCWwSqqFG5E",
               keywords: ["to부정사", "to 부정사", "명사적", "명사적 II", "목적어", "의문사+to부정사"] },
-            { no: 3, title: "형용사적", hint: "명사 수식", yt: "",
+            { no: 3, title: "형용사적", hint: "명사 수식", yt: "r-H07m6Xkbk",
               keywords: ["to부정사", "to 부정사", "형용사적", "형용사적 쓰임", "명사 수식"] },
-            { no: 4, title: "부사적", hint: "목적 · 감정 · 판단", yt: "",
+            { no: 4, title: "부사적", hint: "목적 · 감정 · 판단", yt: "EHue0nCstEo",
               keywords: ["to부정사", "to 부정사", "부사적", "부사적 쓰임", "목적", "감정", "판단"] },
-            { no: 5, title: "주요 구문", hint: "too ~ to · enough to", yt: "",
+            { no: 5, title: "주요 구문", hint: "too ~ to · enough to", yt: "6oXVmVbSeZg",
               keywords: ["to부정사", "to 부정사", "주요 구문", "too ~ to", "enough to", "seem to"] }
           ]
         },
