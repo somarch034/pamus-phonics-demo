@@ -38,12 +38,12 @@
        2) 🕹 오락실 칩튠   (138 BPM · 통통 튀는 레트로 아케이드 스퀘어/트라이앵글)
        3) 🎪 서커스 바운스 (126 BPM · 옴-파 옴-파 서커스 스타카토 행진)
        4) 🌴 우쿨렐레 팡   (104 BPM · 햇살 통통 튀는 트로피컬 피치카토/플럭)
-     · 마스터 볼륨 ~0.07 (매우 잔잔) · 발음 듣기(speechSynthesis)/말하기 모달 중엔 ~0.022 로 자동 duck
+     · 마스터 볼륨 ~0.03 (12-31 기본 하향 · 교실에서 은은하게) · 발음 듣기(speechSynthesis)/말하기 모달 중엔 ~0.009 로 자동 duck
      · 선생님 일시정지(B.paused) · 탭 숨김 · 🔇 토글 중엔 자동 음소거
      ====================================================================== */
   var N = { C3: 130.81, D3: 146.83, E3: 164.81, G2: 98.00, A2: 110.00, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
-  var BGM_MASTER = 0.07;
-  var BGM_DUCK = 0.022;
+  var BGM_MASTER = 0.03;   // 🔉 2026-12-31 기본 BGM 하향 (0.07 → 0.03 · 수업 방해 없이 은은하게)
+  var BGM_DUCK = 0.009;    // 발음 듣기·말하기 중 자동 감쇠 (0.022 → 0.009)
 
   /* 음이름("E5") → 주파수(Hz). 시퀀스 문자열: 음이름 · '.'=쉼표 · '|'=무시 */
   var _PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -167,7 +167,7 @@
   function bgmApplyGain() {
     if (!bgm.gainNode || !ctx) return;
     var hidden = (typeof document !== 'undefined') && document.hidden;
-    var duck = bgm.ducked || bgm.softDucked;   // 발음 듣기 중이거나 말하기 문제 모달이 열려 있으면 ~0.02 로 속삭이듯
+    var duck = bgm.ducked || bgm.softDucked;   // 발음 듣기 중이거나 말하기 문제 모달이 열려 있으면 ~0.009 로 속삭이듯
     var target = (bgm.on && bgm.started && !bgm.paused && !hidden) ? (duck ? BGM_DUCK : BGM_MASTER) : 0;
     try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, 0.12); }
     catch (e) { try { bgm.gainNode.gain.value = target; } catch (e2) { } }
@@ -239,7 +239,7 @@
     bgm.paused = !!p;
     if (bgm.on && ctx) bgmApplyGain();
   }
-  /* 말하기(마이크) 문제 모달이 열려 있는 동안 BGM 을 ~0.02 로 자동 감쇠 (음성인식 방해 방지) */
+  /* 말하기(마이크) 문제 모달이 열려 있는 동안 BGM 을 ~0.009 로 자동 감쇠 (음성인식 방해 방지) */
   function bgmDuck(on) {
     bgm.softDucked = !!on;
     if (bgm.on && ctx) bgmApplyGain();
