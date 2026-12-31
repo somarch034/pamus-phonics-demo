@@ -384,9 +384,35 @@
     room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
     paused: false, rt: null, joinTimer: null, view: '', avKey: '', poolKey: '',
     slots: [], cardById: {}, used: {}, roundLen: 0, revealed: false,
-    lockUntil: 0, lockTimer: null, leaveOpen: false, lastRound: -1
+    lockUntil: 0, lockTimer: null, leaveOpen: false, lastRound: -1,
+    lastMsgAt: 0, lastSyncAt: 0, syncDueAt: 0, stale: false, recoverAt: 0, auto: false
   };
   var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', play: 'rmPlay', winner: 'rmWinner' };
+
+  /* ---------- reliable state sync ----------------------------------------
+     폰이 배경에 있다 돌아오면 WebRTC 연결이 소리 없이 끊겨 있는 경우가 있어요.
+     그때 화면은 '연결됨' + 로비에 그대로 멈춰요.
+     → 로비 대기 중에는 몇 초마다 상태를 다시 요청(sync_req)하고,
+       응답이 없으면 연결이 끊긴 것으로 보고 조용히 다시 붙어요. */
+  var SYNC_EVERY = 1800;     // 로비 대기 중 상태 재요청 주기
+  var SYNC_WAIT = 2200;      // 재요청 응답 대기 한도 (넘으면 끊긴 것)
+  var BEAT_AFTER = 3000;     // 라운드 진행 중에는 보드가 1초마다 상태를 보내요 — 이만큼 조용하면 확인
+  var PROBE_AFTER = 6000;    // 정지·공개·우승 화면처럼 조용한 구간에서 상태 확인 주기
+  var RECOVER_WAIT = 8000;   // 재연결 시도 후 다시 시도까지 기다리는 시간
+  var ID_KEY = 'chaeum_speed_pid_' + roomParam;
+  function saveIdentity() {
+    try { sessionStorage.setItem(ID_KEY, JSON.stringify({ playerId: R.playerId, name: R.name })); } catch (e) { }
+  }
+  function clearIdentity() {
+    try { sessionStorage.removeItem(ID_KEY); } catch (e) { }
+  }
+  function loadIdentity() {
+    try {
+      var o = JSON.parse(sessionStorage.getItem(ID_KEY) || 'null');
+      if (o && o.playerId && o.name) return o;
+    } catch (e) { }
+    return null;
+  }
 
   function myPlayer() {
     var st = R.state;
@@ -403,7 +429,7 @@
   /* ---------- realtime ---------------------------------------------------- */
   function connect() {
     var conn = RT.create({
-      role: 'client', room: R.room,
+      role: 'client', room: R.room, playerId: R.playerId,
       onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
       onStatus: function () { if (conn === R.rt) updateConnUI(); },
       onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
@@ -412,38 +438,74 @@
     R.rt = conn;
   }
   function sendHello() {
-    if (!R.playerId || !R.name) return;
-    R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name });
+    if (!R.playerId || !R.name || !R.rt) return;
+    var m = { type: 'hello', playerId: R.playerId, name: R.name };
+    if (R.joined || R.auto) m.resync = true;   // 조용한 재연결 — 보드는 환영 토스트 없이 상태만 다시 보내요
+    try { R.rt.send(m); } catch (e) { }
+  }
+  function sendSyncReq() {
+    if (!R.joined || !R.rt) return;
+    try { R.rt.send({ type: 'sync_req' }); } catch (e) { }
+    R.lastSyncAt = Date.now();
+    if (!R.syncDueAt) R.syncDueAt = Date.now() + SYNC_WAIT;
+  }
+  function recoverConnection() {
+    if (!R.joined) return;
+    R.stale = true; R.syncDueAt = 0; R.lastMsgAt = Date.now(); R.recoverAt = Date.now();
+    updateConnUI();
+    try { if (R.rt) R.rt.close(); } catch (e) { }
+    R.rt = null;
+    connect();
+    if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    // 같은 playerId·이름으로 다시 hello → 보드가 기존 자리(점수·팀) 그대로 이어 줘요
+    setTimeout(function () { if (R.rt && (R.joined || R.joining)) sendHello(); }, 60);
+  }
+  function onResume() {
+    if (!R.joined || !R.rt) return;
+    if (document.visibilityState === 'hidden') return;
+    if (R.stale) return;                       // 이미 다시 붙는 중
+    if (Date.now() - R.lastMsgAt > 12000) { recoverConnection(); return; }
+    R.lastSyncAt = 0;
+    sendSyncReq();
   }
   function onRtMessage(msg) {
+    R.lastMsgAt = Date.now();
+    R.syncDueAt = 0;
+    if (R.stale) { R.stale = false; updateConnUI(); }
     switch (msg.type) {
       case 'state':
         R.state = msg.state || null; afterState(); break;
       case 'welcome':
         if (msg.playerId !== R.playerId) break;
-        R.joined = true; R.joining = false;
+        R.joined = true; R.joining = false; R.auto = false;
         clearTimeout(R.joinTimer);
         if (msg.state) R.state = msg.state;
-        try { SFX.blip(); } catch (e) { }
-        toast(msg.rejoined ? '🔄 다시 입장! 이어서 플레이해요!' : '🎉 방에 입장했어요!', 1700);
+        if (!msg.resync) {
+          try { SFX.blip(); } catch (e) { }
+          toast(msg.rejoined ? '🔄 다시 입장! 이어서 플레이해요!' : '🎉 방에 입장했어요!', 1700);
+        }
         afterState(); break;
       case 'replaced':
-        R.joined = false; R.joining = false; R.state = null;
+        R.joined = false; R.joining = false; R.auto = false; R.state = null;
+        clearIdentity();
         joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
         render(); break;
       case 'full':
-        R.joining = false; R.joined = false;
+        R.joining = false; R.joined = false; R.auto = false;
         clearTimeout(R.joinTimer);
+        clearIdentity();
         joinError('방이 가득 찼어요! 선생님께 말해 주세요.');
         render(); break;
       case 'kicked':
-        R.joined = false; R.joining = false; R.state = null;
+        R.joined = false; R.joining = false; R.auto = false; R.state = null;
+        clearIdentity();
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
         render(); break;
       case 'room_closed':
         R.leaveOpen = false;
-        R.joined = false; R.joining = false; R.state = null; R.view = '';
+        R.joined = false; R.joining = false; R.auto = false; R.state = null; R.view = '';
         R.playerId = null; R.poolKey = ''; R.lastRound = -1; R.slots = []; R.used = {};
+        clearIdentity();
         try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
         joinError(msg.reason === 'newroom' ? '🆕 새 방이 열렸어요! QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!');
         render();
@@ -498,6 +560,8 @@
     primeTTS();
     R.name = name.slice(0, 10);
     R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    R.auto = false;
+    saveIdentity();
     if (!R.rt) connect();
     R.rt.setPlayerId(R.playerId);
     R.joining = true;
@@ -543,6 +607,7 @@
     if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
     else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
     else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    if (R.stale) { cls = 'connecting'; txt = '🟡 다시 연결 중...'; }   // 응답 없는 연결은 '연결됨'으로 표시하지 않아요
     var conns = document.querySelectorAll('.rm-conn');
     for (var i = 0; i < conns.length; i++) {
       conns[i].className = 'rm-conn ' + cls;
@@ -770,8 +835,10 @@
   function doLeave() {
     closeLeaveConfirm();
     try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
-    R.joined = false; R.joining = false; R.state = null; R.view = '';
+    R.joined = false; R.joining = false; R.auto = false; R.state = null; R.view = '';
+    R.stale = false; R.syncDueAt = 0;
     R.playerId = null; R.poolKey = ''; R.slots = []; R.used = {};
+    clearIdentity();
     joinError('');
     render();
     toast('🚪 방에서 나왔어요. 같은 이름으로 다시 들어오면 이어서 할 수 있어요!', 2400);
@@ -809,7 +876,50 @@
   });
 
   /* ---------- boot --------------------------------------------------------- */
-  window.__phone = { R: R };
+  window.__phone = { R: R, sync: sendSyncReq, recover: recoverConnection };
+
+  // 새로고침·탭 복귀 자동 재입장 — 같은 방에서 같은 이름(playerId)이면 보드가 자리를 그대로 돌려줘요
+  var savedId = loadIdentity();
+  if (savedId) {
+    R.playerId = savedId.playerId; R.name = savedId.name; R.auto = true; R.joining = true;
+    var nameEl = $('#rmName'); if (nameEl) nameEl.value = savedId.name;
+  }
   connect();
+  if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+  if (savedId) {
+    sendHello();
+    clearTimeout(R.joinTimer);
+    R.joinTimer = setTimeout(function () {
+      if (R.joining && !R.joined) {
+        R.joining = false; R.auto = false; R.playerId = null;
+        joinError('선생님 화면과 다시 연결하지 못했어요. 이름을 확인하고 [입장!] 을 눌러 주세요!');
+        render();
+      }
+    }, 6000);
+  }
+
+  // 상태 동기화 감시 — 로비 대기 중 재요청, 응답 없으면 조용히 재연결
+  setInterval(function () {
+    if (!R.joined || !R.rt) return;
+    if (document.visibilityState === 'hidden') return;
+    var now = Date.now();
+    if (R.stale) {
+      if (now - R.recoverAt > RECOVER_WAIT) recoverConnection();
+      return;
+    }
+    if (R.syncDueAt && now > R.syncDueAt) { recoverConnection(); return; }
+    if (R.view === 'lobby') {
+      if (now - R.lastSyncAt >= SYNC_EVERY) sendSyncReq();
+    } else {
+      var st = R.state;
+      var beatOn = !!(st && st.phase === 'playing' && st.roundState === 'active' && !st.paused);
+      if (now - R.lastMsgAt >= (beatOn ? BEAT_AFTER : PROBE_AFTER)) sendSyncReq();
+    }
+  }, 700);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
+  window.addEventListener('pageshow', onResume);
+  window.addEventListener('focus', onResume);
+  window.addEventListener('online', onResume);
+
   render();
 })();
