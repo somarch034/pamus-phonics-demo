@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v5 · Grammar Level 1·2 + English Holic 통합 검색)
-   · 큰 검색창 하나 · 검색어를 입력하면 맞는 유닛 카드만 표시
+   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v6 · 레벨 알약(Level 1 · Level 2 · Level 3 · 영어홀릭) 범위 검색)
+   · 검색창 위 4개 알약 — 고른 레벨 안에서만 100% 범위 한정 검색(다른 레벨·트랙 결과 0)
+   · 큰 검색창 하나 · 검색어를 입력하면 고른 레벨의 맞는 유닛 카드만 표시
    · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) + English Holic(Basic Structure · Bridge Writing Starter) 목차 전체 keywords + 공백 무시 매칭
    · 카드 클릭 → 플레이어 모달(이전/다음은 검색 결과 안에서만 이동)
    · 10분 미사용 자동 잠금(600,000ms) — 아래 잠금 블록은 v4 그대로 유지
@@ -83,6 +84,8 @@
   function $(id) { return document.getElementById(id); }
   var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
+  var guideEl = $('guide'), emptyT = $('emptyT'), emptyS = $('emptyS');
+  var pills = Array.prototype.slice.call(document.querySelectorAll('#levelPills .lvl-pill'));
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
 
@@ -91,6 +94,24 @@
   var currentKey = null;
   var currentIndex = -1;
   var lastFocus = null;
+
+  /* ── 레벨 알약 필터 (v6) ─────────────────────────────────────
+     · Level 1(기본) · Level 2 · Level 3 · 영어홀릭 4개만, '전체' 없음
+     · 검색은 고른 알약 안에서만 100% 한정 (다른 레벨·트랙 누수 0) */
+  var FILTERS = {
+    '1': { label: 'Level 1', placeholder: 'Level 1 문법을 검색해 보세요', guide: 'Level 1에서 찾을 문법을 입력해 보세요.' },
+    '2': { label: 'Level 2', placeholder: 'Level 2 문법을 검색해 보세요', guide: 'Level 2에서 찾을 문법을 입력해 보세요.' },
+    '3': { label: 'Level 3', placeholder: 'Level 3은 준비 중이에요', guide: 'Level 3는 아직 준비 중이에요. 곧 올라와요 ☁️' },
+    'holic': { label: '영어홀릭', placeholder: '영어홀릭 문법 · 영작을 검색해 보세요', guide: '영어홀릭에서 찾을 문법 · 영작을 입력해 보세요.' }
+  };
+  var currentFilter = '1';
+  function inFilter(u, f) {
+    if (f === 'holic') return u.track === 'holic';
+    return u.track === 'grammar' && u.level === Number(f);
+  }
+  function scopedUnits(f) {
+    return UNITS.filter(function (u) { return inFilter(u, f || currentFilter); });
+  }
 
   /* ── 10분 미사용 자동 잠금 (student 전용) ─────────────────────
      · 포인터·키·터치·스크롤·입력·클릭·유튜브 재생 클릭을 '활동'으로 보고
@@ -229,9 +250,9 @@
       return tokens.every(function (t) { return tokenHit(u._hay, u._hayC, t, allowCompact); });
     };
   }
-  function searchKeys(q) {
+  function searchKeys(q, f) {
     var m = buildMatcher(q);
-    return UNITS.filter(function (u) { return !m || m(u); }).map(function (u) { return u.key; });
+    return scopedUnits(f).filter(function (u) { return !m || m(u); }).map(function (u) { return u.key; });
   }
 
   /* ── 유닛 카드 ─────────────────────────────────────────────── */
@@ -261,25 +282,35 @@
 
   /* ── 검색 결과 그리기 ─────────────────────────────────────── */
   function render() {
+    var f = FILTERS[currentFilter] || FILTERS['1'];
     var matcher = buildMatcher(query);
     if (!matcher) {
       results = [];
       listEl.hidden = true;
       listEl.innerHTML = '';
       resultNote.hidden = true;
+      resultNote.innerHTML = '';
       emptyEl.hidden = true;
       return;
     }
-    results = UNITS.filter(function (u) { return matcher(u); });
+    var q = query.trim();
+    results = scopedUnits(currentFilter).filter(function (u) { return matcher(u); });
     var pending = 0;
     results.forEach(function (u) { if (!u.yt) pending++; });
     resultNote.hidden = false;
-    resultNote.innerHTML = '‘<b>' + esc(query.trim()) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개' +
+    resultNote.innerHTML = '<span class="rn-scope">' + esc(f.label) + '</span> · ‘<b>' + esc(q) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개' +
       (pending ? ' <span class="rn-pending">· 준비 중 <b>' + pending + '</b>개</span>' : '');
     if (!results.length) {
       listEl.hidden = true;
       listEl.innerHTML = '';
       emptyEl.hidden = false;
+      if (currentFilter === '3') {
+        emptyT.textContent = 'Level 3는 준비 중이에요';
+        emptyS.textContent = 'Level 3 영상은 아직 준비 중이에요. 다른 레벨을 골라 보세요.';
+      } else {
+        emptyT.textContent = '검색 결과가 없어요';
+        emptyS.textContent = f.label + '에 ‘' + q + '’와 맞는 유닛이 없어요. 다른 키워드로 다시 검색해 보세요.';
+      }
       return;
     }
     emptyEl.hidden = true;
@@ -401,6 +432,24 @@
   }
   qClear.addEventListener('click', clearSearch);
 
+  function setFilter(f) {
+    if (!FILTERS[f]) return;
+    currentFilter = f;
+    var meta = FILTERS[f];
+    pills.forEach(function (b) {
+      var on = b.getAttribute('data-filter') === f;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.body.setAttribute('data-level', f);
+    if (guideEl) guideEl.textContent = meta.guide;
+    qEl.placeholder = meta.placeholder;
+    render();
+  }
+  pills.forEach(function (b) {
+    b.addEventListener('click', function () { setFilter(b.getAttribute('data-filter')); });
+  });
+
   emptyReset.addEventListener('click', function () {
     qEl.value = ''; query = ''; qClear.hidden = true; render();
     try { qEl.focus(); } catch (err) {}
@@ -432,7 +481,7 @@
 
   /* ── 시작 ─────────────────────────────────────────────────── */
   function startPage() {
-    render();
+    setFilter(currentFilter);
     var h = String(location.hash || '').replace(/^#/, '');
     if (h && UNIT_BY_KEY[h]) openUnit(h);
   }
@@ -495,6 +544,9 @@
     lock: lock,
     isLocked: function () { return locked; },
     idleMs: IDLE_MS,
-    lastActive: function () { return lastActive; }
+    lastActive: function () { return lastActive; },
+    filter: function () { return currentFilter; },
+    setFilter: setFilter,
+    results: function () { return results.map(function (u) { return u.key; }); }
   };
 })();

@@ -206,7 +206,7 @@ main[hidden]{display:none}
 .empty[hidden]{display:none}
 .empty-cloud{width:112px;margin:0 auto 8px;opacity:.95}
 .empty-t{margin:0;font-size:17px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
-.empty-s{margin:6px 0 14px;font-size:13px;font-weight:600;color:var(--ink-mute)}
+.empty-s{margin:6px 0 14px;font-size:13px;font-weight:600;color:var(--ink-mute);word-break:keep-all}
 .empty-btn{height:42px;padding:0 18px;border-radius:999px;border:0;background:var(--navy);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 12px 22px -14px rgba(38,59,140,.85)}
 
 /* ───── 푸터 ───── */
@@ -368,3 +368,53 @@ body.is-locked .wrap{display:none}
 }
 .m-screen.is-teal .ph-msg{color:#1F5F7D}
 .m-screen.is-rose .ph-msg{color:#A8336A}
+
+/* ════════ v6 · 레벨 알약 (Level 1 · Level 2 · Level 3 · 영어홀릭) — 검색창 바로 위 ════════ */
+.level-pills{
+  display:flex;align-items:stretch;gap:5px;
+  margin:0 0 12px;max-width:460px;
+}
+.lvl-pill{
+  flex:1 1 0;min-width:0;height:36px;padding:0 4px;border-radius:999px;
+  border:1.5px solid rgba(38,59,140,.13);background:rgba(255,255,255,.80);
+  color:var(--ink-soft);font-size:clamp(11.5px,3.45vw,13.5px);font-weight:800;letter-spacing:-.02em;line-height:1;
+  white-space:nowrap;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 18px -16px rgba(38,59,140,.45);
+  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .12s ease;
+}
+.lvl-pill:active{transform:scale(.96)}
+.lvl-pill:focus-visible{outline:3px solid rgba(38,59,140,.38);outline-offset:2px}
+@media (hover:hover){
+  .lvl-pill:not(.is-active):hover{background:#fff;color:var(--navy);border-color:rgba(38,59,140,.24)}
+}
+.lvl-pill[data-filter="1"].is-active{
+  background:var(--navy);border-color:var(--navy);color:#FFF8F0;
+  box-shadow:0 12px 20px -12px rgba(38,59,140,.78);
+}
+.lvl-pill[data-filter="2"].is-active{
+  background:#4A89DC;border-color:#4A89DC;color:#fff;
+  box-shadow:0 12px 20px -12px rgba(74,137,220,.80);
+}
+.lvl-pill[data-filter="3"].is-active{
+  background:#7E6BC4;border-color:#7E6BC4;color:#fff;
+  box-shadow:0 12px 20px -12px rgba(126,107,196,.82);
+}
+.lvl-pill[data-filter="holic"].is-active{
+  background:linear-gradient(120deg,#CDEBFA 0%,#E3DCFB 48%,#FFD6E6 100%);
+  border-color:rgba(224,90,146,.42);color:#4B3C86;
+  box-shadow:0 12px 20px -12px rgba(190,120,190,.72), inset 0 1px 0 #fff;
+}
+@media (min-width:760px){
+  .level-pills{gap:8px;margin-bottom:14px;max-width:500px}
+  .lvl-pill{height:40px;font-size:14px;padding:0 10px}
+}
+
+/* 결과 안내의 레벨표 (결과가 어느 레벨 안에서만 나온 것인지 한눈에) */
+.rn-scope{
+  display:inline-block;padding:2px 9px;border-radius:999px;vertical-align:1px;
+  background:var(--navy);color:#FFF8F0;font-size:11.5px;font-weight:900;letter-spacing:.01em;
+}
+body[data-level="2"] .rn-scope{background:#4A89DC}
+body[data-level="3"] .rn-scope{background:#7E6BC4}
+body[data-level="holic"] .rn-scope{background:linear-gradient(120deg,#8FD0EC,#F4A6C8);color:#3E356E}
