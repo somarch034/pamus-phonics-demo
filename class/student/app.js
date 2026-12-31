@@ -1,6 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v6 · 레벨 알약(Level 1 · Level 2 · Level 3 · 영어홀릭) 범위 검색)
-   · 검색창 위 4개 알약 — 고른 레벨 안에서만 100% 범위 한정 검색(다른 레벨·트랙 결과 0)
+   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v7 · 큰 탭 Grammar | English Holic + Grammar 레벨 알약 범위 검색)
+   · 검색 카드 맨 위 큰 2탭 토글 — Grammar(Level 1 · 2 · 3) | English Holic(영어홀릭)
+   · Grammar 선택 시 Level 1 · Level 2 · Level 3 알약 3개(기본 Level 1), English Holic 선택 시 알약 숨김
+   · 검색은 고른 카테고리·레벨 안에서만 100% 범위 한정 검색(다른 레벨·트랙 결과 0)
    · 큰 검색창 하나 · 검색어를 입력하면 고른 레벨의 맞는 유닛 카드만 표시
    · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) + English Holic(Basic Structure · Bridge Writing Starter) 목차 전체 keywords + 공백 무시 매칭
    · 카드 클릭 → 플레이어 모달(이전/다음은 검색 결과 안에서만 이동)
@@ -85,7 +87,9 @@
   var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var guideEl = $('guide'), emptyT = $('emptyT'), emptyS = $('emptyS');
-  var pills = Array.prototype.slice.call(document.querySelectorAll('#levelPills .lvl-pill'));
+  var levelPills = Array.prototype.slice.call(document.querySelectorAll('#levelPills .lvl-pill'));
+  var catTabs = Array.prototype.slice.call(document.querySelectorAll('#catSwitch .cat-tab'));
+  var levelPillsWrap = $('levelPills');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
 
@@ -95,16 +99,20 @@
   var currentIndex = -1;
   var lastFocus = null;
 
-  /* ── 레벨 알약 필터 (v6) ─────────────────────────────────────
-     · Level 1(기본) · Level 2 · Level 3 · 영어홀릭 4개만, '전체' 없음
-     · 검색은 고른 알약 안에서만 100% 한정 (다른 레벨·트랙 누수 0) */
+  /* ── 카테고리·레벨 필터 (v7) ─────────────────────────────────
+     · 큰 탭: Grammar(기본) | English Holic
+     · Grammar 안: Level 1(기본) · Level 2 · Level 3 알약 3개만, '전체' 없음
+     · English Holic 안: 알약 숨기고 Basic Structure + Bridge Writing Starter 전체
+     · 검색은 고른 카테고리·레벨 안에서만 100% 한정 (다른 레벨·트랙 누수 0) */
   var FILTERS = {
     '1': { label: 'Level 1', placeholder: 'Level 1 문법을 검색해 보세요', guide: 'Level 1에서 찾을 문법을 입력해 보세요.' },
     '2': { label: 'Level 2', placeholder: 'Level 2 문법을 검색해 보세요', guide: 'Level 2에서 찾을 문법을 입력해 보세요.' },
     '3': { label: 'Level 3', placeholder: 'Level 3은 준비 중이에요', guide: 'Level 3는 아직 준비 중이에요. 곧 올라와요 ☁️' },
-    'holic': { label: '영어홀릭', placeholder: '영어홀릭 문법 · 영작을 검색해 보세요', guide: '영어홀릭에서 찾을 문법 · 영작을 입력해 보세요.' }
+    'holic': { label: 'English Holic', placeholder: 'English Holic 문법·영작 검색', guide: 'English Holic에서 찾을 문법 · 영작을 입력해 보세요.' }
   };
-  var currentFilter = '1';
+  var currentFilter = '1';   // '1' | '2' | '3' | 'holic'
+  var curTrack = 'grammar';  // 'grammar' | 'holic'
+  var curLevel = '1';        // Grammar 안에서 기억하는 레벨 '1' | '2' | '3'
   function inFilter(u, f) {
     if (f === 'holic') return u.track === 'holic';
     return u.track === 'grammar' && u.level === Number(f);
@@ -432,22 +440,59 @@
   }
   qClear.addEventListener('click', clearSearch);
 
-  function setFilter(f) {
-    if (!FILTERS[f]) return;
-    currentFilter = f;
+  function applyFilter() {
+    var f = currentFilter;
     var meta = FILTERS[f];
-    pills.forEach(function (b) {
-      var on = b.getAttribute('data-filter') === f;
+    catTabs.forEach(function (b) {
+      var on = b.getAttribute('data-track') === curTrack;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    levelPillsWrap.hidden = curTrack !== 'grammar';
+    levelPills.forEach(function (b) {
+      var on = b.getAttribute('data-filter') === curLevel;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     document.body.setAttribute('data-level', f);
+    document.body.setAttribute('data-track', curTrack);
     if (guideEl) guideEl.textContent = meta.guide;
     qEl.placeholder = meta.placeholder;
     render();
   }
-  pills.forEach(function (b) {
+  function setFilter(f) {
+    if (!FILTERS[f]) return;
+    if (f === 'holic') {
+      curTrack = 'holic';
+    } else {
+      curTrack = 'grammar';
+      curLevel = f;
+    }
+    currentFilter = f;
+    applyFilter();
+  }
+  function setTrack(track) {
+    if (track !== 'grammar' && track !== 'holic') return;
+    if (track === curTrack) return;
+    curTrack = track;
+    currentFilter = track === 'holic' ? 'holic' : curLevel;   // Grammar 로 돌아오면 기억해 둔 레벨 그대로
+    applyFilter();
+  }
+  levelPills.forEach(function (b) {
     b.addEventListener('click', function () { setFilter(b.getAttribute('data-filter')); });
+  });
+  catTabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { setTrack(b.getAttribute('data-track')); });
+    b.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+      e.preventDefault();
+      var n = k === 'Home' ? 0 : (k === 'End' ? catTabs.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + catTabs.length) % catTabs.length);
+      var target = catTabs[n];
+      try { target.focus(); } catch (err) {}
+      setTrack(target.getAttribute('data-track'));
+    });
   });
 
   emptyReset.addEventListener('click', function () {
@@ -547,6 +592,9 @@
     lastActive: function () { return lastActive; },
     filter: function () { return currentFilter; },
     setFilter: setFilter,
+    track: function () { return curTrack; },
+    setTrack: setTrack,
+    level: function () { return curLevel; },
     results: function () { return results.map(function (u) { return u.key; }); }
   };
 })();

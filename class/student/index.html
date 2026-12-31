@@ -11,7 +11,7 @@
 <title>채움 student · 채움 Grammar · English Holic</title>
 <meta name="description" content="채움 student — 채움 Grammar Level 1·2 · English Holic(Basic Structure · Bridge Writing Starter) 수업 영상 검색">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="student">
 
@@ -63,11 +63,18 @@
       <svg class="cloud" viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg>
     </div>
     <div class="hero-copy">
-      <div class="level-pills" id="levelPills" role="group" aria-label="레벨 선택">
+      <div class="cat-switch" id="catSwitch" role="tablist" aria-label="수업 카테고리">
+        <button class="cat-tab is-on" id="catGrammar" type="button" role="tab" data-track="grammar" aria-selected="true">
+          <b>Grammar</b><small>Level 1 · 2 · 3</small>
+        </button>
+        <button class="cat-tab" id="catHolic" type="button" role="tab" data-track="holic" aria-selected="false" tabindex="-1">
+          <b>English Holic</b><small>영어홀릭</small>
+        </button>
+      </div>
+      <div class="level-pills" id="levelPills" role="group" aria-label="Grammar 레벨 선택">
         <button class="lvl-pill is-active" type="button" data-filter="1" aria-pressed="true">Level 1</button>
         <button class="lvl-pill" type="button" data-filter="2" aria-pressed="false">Level 2</button>
         <button class="lvl-pill" type="button" data-filter="3" aria-pressed="false">Level 3</button>
-        <button class="lvl-pill lvl-pill-holic" type="button" data-filter="holic" aria-pressed="false">영어홀릭</button>
       </div>
       <div class="search search-big">
         <svg class="search-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-search"></use></svg>
@@ -141,6 +148,6 @@
 </div>
 
 <script src="../data.js?v=11"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
