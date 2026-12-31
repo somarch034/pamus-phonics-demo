@@ -31,7 +31,8 @@
   /* ---------- state -------------------------------------------------------- */
   var B = {
     room: '', deckId: 'idiom_e1', pairsSel: 8, diff: 'normal', teamCount: 0, turnMode: 'random',
-    phase: 'lobby',                    // lobby | playing | winner
+    phase: 'lobby',                    // lobby | preview | playing | winner
+    previewLeft: 0, previewEndAt: 0,
     players: [],                       // {id, name, conny, score, team, connected}
     activeId: null, winnerId: null, winnerLabel: '', rank: null,
     cards: [], firstIdx: -1, secondIdx: -1, busy: false, peekOn: false, paused: false,
@@ -202,7 +203,7 @@
     if (pb) {
       pb.textContent = B.paused ? '▶ 계속' : '⏸ 정지';
       pb.classList.toggle('on', !!B.paused);
-      pb.disabled = B.phase === 'lobby';
+      pb.disabled = B.phase === 'lobby' || B.phase === 'preview';
     }
     // 설정 요약 문구
     var deck = getDeck(B.deckId);
@@ -298,7 +299,8 @@
         return { state: c.state, kind: c.kind, text: c.item.text, img: c.item.img, meaning: c.item.meaning || '' };
       }),
       firstIdx: B.firstIdx, secondIdx: B.secondIdx,
-      locked: B.peekOn || B.busy, banner: B.banner,
+      locked: B.phase === 'preview' || B.peekOn || B.busy, banner: B.banner,
+      previewLeft: B.phase === 'preview' ? B.previewLeft : 0,
       matched: B.matchedPairs, totalPairs: B.totalPairs, moves: B.moves,
       lastEvent: B.lastEvent
     };
@@ -481,6 +483,7 @@
     if (!B.players.length) {
       // 남은 학생 0명 → 로비로
       clearRoundTimers();
+      hidePreviewBadge(); B.previewLeft = 0;
       hideCheer();
       B.cards = []; B.firstIdx = -1; B.secondIdx = -1; B.busy = false; B.peekOn = false;
       if (B.paused) B.paused = false;
@@ -492,6 +495,18 @@
     }
 
     if (B.phase === 'lobby' && B.teamCount) rebalanceTeams();
+
+    if (B.phase === 'preview') {
+      // ⏱️ 미리보기 중에 뺐어요 — 카운트다운은 그대로 이어가고, 뺀 학생이 차례이면 다음 친구로만 교체
+      if (wasActive) {
+        var nxtP = B.players[idx % B.players.length];
+        if (nxtP) B.activeId = nxtP.id;
+      }
+      if (B.teamCount) rebalanceTeams();
+      broadcastState(); renderAll();
+      toast('🚪 ' + p.name + '님을 뺐어요. 10초 뒤에 바로 시작해요!', 1800);
+      return;
+    }
 
     if (wasActive || (B.phase === 'winner' && wasWinner)) {
       clearRoundTimers();
@@ -519,10 +534,11 @@
      GAME FLOW (host authoritative)
      ====================================================================== */
   function clearRoundTimers() {
-    ['resolve', 'wrong', 'peek', 'finish', 'banner'].forEach(function (k) {
+    ['resolve', 'wrong', 'peek', 'finish', 'banner', 'pvHide'].forEach(function (k) {
       if (B.activeTimers[k]) { clearTimeout(B.activeTimers[k]); delete B.activeTimers[k]; }
     });
     clearInterval(B.activeTimers.tick);
+    delete B.activeTimers.tick;
   }
 
   function buildRound() {
@@ -534,6 +550,7 @@
     B.moves = 0;
     B.firstIdx = -1; B.secondIdx = -1;
     B.busy = false; B.peekOn = false;
+    B.previewLeft = 0; B.previewEndAt = 0;
     B.winnerId = null; B.winnerLabel = ''; B.rank = null;
     B.lastEvent = null;
     B.gridBuilt = -1;
@@ -554,42 +571,111 @@
     if (B.phase !== 'lobby' || !B.players.length) return;
     closeKickConfirm();
     $('#winnerModal').hidden = true;
+    syncUrl(); saveSettings();
+    launchRound();
+  }
+
+  function onAgain() {
+    if (B.phase !== 'winner') return;
+    $('#winnerModal').hidden = true;
+    launchRound();
+  }
+
+  /* 새 판 시작: 카드 섞기 → 첫 차례 정하기 → 10초 미리보기(전부 앞면) → "시작!" */
+  function launchRound() {
     buildRound();
     B.activeId = pickFirstPlayer();
-    B.phase = 'playing';
-    B.banner = '';
-    var dd = diffDef();
-    if (dd.peek > 0) beginPeek(dd.peek);
-    else {
-      B.peekOn = false; B.busy = false;
-      B.banner = '🃏 카드를 두 장 뒤집어 짝을 맞춰요!';
-      B.activeTimers.banner = setTimeout(function () { B.banner = ''; updateTurnUI(); broadcastState(); }, 1600);
-    }
-    try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 게임 시작마다 새 곡부터!
-    SFX.warm(); SFX.blip();
-    syncUrl(); saveSettings();
+    try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 판마다 새 곡 선택 — 소리는 미리보기 끝나고!
+    SFX.warm();
+    beginPreview();
     renderAll(); broadcastState();
   }
 
-  function beginPeek(ms) {
-    B.peekOn = true; B.busy = false;
-    var left = Math.ceil(ms / 1000);
-    B.banner = '👀 ' + left + '초 동안 카드를 외워요!';
+  /* ======================================================================
+     ⏱️ 시작 전 10초 외우기 미리보기 + 카운트다운
+     - 보드·학생 폰 모두 카드를 전부 앞면(전체 그림 · contain)으로 보여주고
+       "외우세요! 10 → 9 → … → 1 → 시작!" · 미리보기 중 뒤집기 잠금 · 끝나면 카드가 뒤집히며 BGM·게임 시작
+     ====================================================================== */
+  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 10;
+  function showPreviewBadge(n) {
+    var b = $('#previewBadge'); if (!b) return;
+    b.hidden = false;
+    b.classList.remove('is-go', 'is-tick', 'is-last');
+    $('#pvLabel').textContent = '외우세요!';
+    var num = $('#pvNum'); num.hidden = false; num.textContent = String(n);
+    $('#pvUnit').hidden = false;
+    var sk = $('#pvSkip'); sk.hidden = false; sk.disabled = false;
+    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  }
+  function updatePreviewBadge(left) {
+    var b = $('#previewBadge'); if (!b) return;
+    var num = $('#pvNum'); if (num) num.textContent = String(left);
+    b.classList.toggle('is-last', left <= 3);
+    b.classList.remove('is-tick'); void b.offsetWidth;
+    if (left <= 3) b.classList.add('is-tick');
+  }
+  function showGoBadge() {
+    var b = $('#previewBadge'); if (!b) return;
+    b.hidden = false;
+    b.classList.remove('is-tick', 'is-last'); b.classList.add('is-go');
+    $('#pvLabel').textContent = '시작!';
+    $('#pvNum').hidden = true; $('#pvUnit').hidden = true; $('#pvSkip').hidden = true;
+    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    if (B.activeTimers.pvHide) clearTimeout(B.activeTimers.pvHide);
+    B.activeTimers.pvHide = setTimeout(function () { b.hidden = true; b.classList.remove('is-go'); }, 950);
+  }
+  function hidePreviewBadge() {
+    var b = $('#previewBadge'); if (b) { b.hidden = true; b.classList.remove('is-go', 'is-tick', 'is-last'); }
+    if (B.activeTimers.pvHide) { clearTimeout(B.activeTimers.pvHide); delete B.activeTimers.pvHide; }
+  }
+
+  function beginPreview() {
+    clearInterval(B.activeTimers.tick);
+    if (B.activeTimers.pvHide) { clearTimeout(B.activeTimers.pvHide); delete B.activeTimers.pvHide; }
+    B.phase = 'preview';
+    B.peekOn = true; B.busy = false; B.banner = '';
+    B.previewLeft = PREVIEW_SECS;
+    B.previewEndAt = Date.now() + PREVIEW_SECS * 1000;
     SFX.peek();
-    if (B.activeTimers.tick) clearInterval(B.activeTimers.tick);
-    B.activeTimers.tick = setInterval(function () {
-      left--;
-      if (left > 0) { B.banner = '👀 ' + left + '초 동안 카드를 외워요!'; updateTurnUI(); broadcastState(); }
-    }, 1000);
-    renderAll(); broadcastState();
-    B.activeTimers.peek = setTimeout(function () {
-      clearInterval(B.activeTimers.tick);
-      B.peekOn = false; B.busy = false;
-      SFX.flipBack();
-      B.banner = '🃏 이제 시작! 카드를 두 장 뒤집어 짝을 맞춰요!';
-      updateBoard(); updateTurnUI(); broadcastState();
-      B.activeTimers.banner = setTimeout(function () { B.banner = ''; updateTurnUI(); broadcastState(); }, 1500);
-    }, ms);
+    showPreviewBadge(PREVIEW_SECS);
+    B.activeTimers.tick = setInterval(previewTick, 120);
+  }
+
+  function previewTick() {
+    if (B.phase !== 'preview') return;
+    var remain = B.previewEndAt - Date.now();
+    var left = Math.max(0, Math.ceil(remain / 1000));
+    if (left === B.previewLeft) return;
+    var prev = B.previewLeft;
+    B.previewLeft = left;
+    if (left <= 0) { endPreview(false); return; }
+    updatePreviewBadge(left);
+    if (left < prev && left <= 3) { try { SFX.tick(); } catch (e) { } }   // 마지막 3초 또각또각
+    updateTurnUI();
+    broadcastState();
+  }
+
+  function endPreview(skipped) {
+    if (B.phase !== 'preview') return;
+    clearInterval(B.activeTimers.tick); delete B.activeTimers.tick;
+    B.peekOn = false; B.busy = false;
+    B.previewLeft = 0;
+    B.phase = 'playing';
+    SFX.flipBack(); SFX.blip();
+    showGoBadge();
+    // 미리보기 중 차례 학생 연결이 끊겼으면 다음 친구로
+    var ap = B.activeId ? findPlayer(B.activeId) : null;
+    if (!ap || ap.connected === false) advanceTurn();
+    B.banner = skipped ? '🃏 바로 시작! 카드를 두 장 뒤집어 짝을 맞춰요!' : '🃏 시작! 카드를 두 장 뒤집어 짝을 맞춰요!';
+    syncBgm();   // 🎵 이제 BGM ON (phase === 'playing')
+    updateBoard(); updateTurnUI(); updateScoreUI(); syncSettingsUI(); renderLiveBar(); broadcastState();
+    B.activeTimers.banner = setTimeout(function () { B.banner = ''; updateTurnUI(); broadcastState(); }, 1500);
+  }
+
+  function skipPreview() {
+    if (B.phase !== 'preview') return;
+    SFX.pop();
+    endPreview(true);
   }
 
   function onBoardCardClick(i) {
@@ -718,28 +804,10 @@
     renderAll(true);
   }
 
-  function onAgain() {
-    if (B.phase !== 'winner') return;
-    $('#winnerModal').hidden = true;
-    buildRound();
-    B.activeId = pickFirstPlayer();
-    B.phase = 'playing';
-    B.banner = '';
-    var dd = diffDef();
-    if (dd.peek > 0) beginPeek(dd.peek);
-    else {
-      B.peekOn = false; B.busy = false;
-      B.banner = '🃏 다시 시작! 카드를 두 장 뒤집어 짝을 맞춰요!';
-      B.activeTimers.banner = setTimeout(function () { B.banner = ''; updateTurnUI(); broadcastState(); }, 1500);
-    }
-    try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 다시 하기에서도 새 곡!
-    SFX.blip();
-    renderAll(); broadcastState();
-  }
-
   function toLobby() {
     if (B.busy) return;
     clearRoundTimers();
+    hidePreviewBadge(); B.previewLeft = 0;
     hideCheer();
     $('#winnerModal').hidden = true;
     closeKickConfirm();
@@ -811,14 +879,15 @@
   function updateTurnUI(keepSub) {
     var p = B.activeId ? findPlayer(B.activeId) : null;
     var who = $('#turnWho'), sub = $('#turnSub'), img = $('#turnImg'), av = $('#turnAvatar');
-    if (B.phase === 'playing' && p) {
+    if ((B.phase === 'playing' || B.phase === 'preview') && p) {
       var c = connyById(p.conny);
       av.style.setProperty('--cbg', c.bg);
       img.src = connyImg(c.id); img.alt = c.name;
       var label = p.name + (p.team >= 0 ? ' · ' + CORE.teamLabel(p.team) : '');
       who.textContent = label + ' 차례!';
       if (!keepSub) {
-        if (B.paused) sub.textContent = '⏸ 선생님이 잠깐 멈췄어요 — ▶ 계속을 누르면 이어져요!';
+        if (B.phase === 'preview') sub.textContent = '👀 외우세요! ' + (B.previewLeft || PREVIEW_SECS) + '초 동안 카드를 외워요!';
+        else if (B.paused) sub.textContent = '⏸ 선생님이 잠깐 멈췄어요 — ▶ 계속을 누르면 이어져요!';
         else if (B.peekOn) sub.textContent = B.banner || '👀 카드를 외우는 시간!';
         else if (B.banner) sub.textContent = B.banner;
         else sub.textContent = '카드를 두 장 뒤집어 짝을 맞춰요! 짝 성공 = +1점 + 한 번 더!';
@@ -1179,8 +1248,10 @@
       advanceTurn();
       updateTurnUI(); updateScoreUI(); broadcastState(); renderLiveBar();
     });
+    var pvSkipBtn = $('#pvSkip');
+    if (pvSkipBtn) pvSkipBtn.addEventListener('click', skipPreview);
     $('#pauseBtn').addEventListener('click', function () {
-      if (B.phase === 'lobby') return;
+      if (B.phase === 'lobby' || B.phase === 'preview') return;
       B.paused = !B.paused;
       SFX.pop();
       if (B.paused) { B.banner = ''; hideCheer(); if (B.activeTimers.tick) clearInterval(B.activeTimers.tick); }
@@ -1192,7 +1263,7 @@
       if (B.phase !== 'lobby') { toast('게임 중에는 새 방을 만들 수 없어요. 로비로 돌아온 뒤 눌러 주세요!', 2000); return; }
       // ① 학생들 폰에 room_closed 먼저 알림 → ② 잠시 뒤 새 방 코드로 연결
       closeRoomBroadcast('newroom');
-      clearRoundTimers(); hideCheer(); closeKickConfirm();
+      clearRoundTimers(); hidePreviewBadge(); B.previewLeft = 0; hideCheer(); closeKickConfirm();
       $('#winnerModal').hidden = true;
       B.players = []; B.rosterSeen = {}; B.teamAssign = {};
       B.activeId = null; B.winnerId = null; B.winnerLabel = ''; B.rank = null; B.lastEvent = null;

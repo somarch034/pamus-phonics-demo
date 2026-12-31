@@ -33,11 +33,12 @@
     pickerOpen: false,
     roster: [], draft: { name: '', conny: null },
     inGame: false, players: [], turnIdx: 0,
+    phase: 'join', previewLeft: 0, previewEndAt: 0,
     cards: [], firstIdx: -1, secondIdx: -1, busy: false, lock: true, peekOn: false,
     totalPairs: 0, matchedPairs: 0, moves: 0, startTime: 0,
     deck: null, diffDef: null, round: 0
   };
-  var timers = { peek: null, wrong: null, match: null, flash: null, banner: null, sub: null };
+  var timers = { peek: null, wrong: null, match: null, flash: null, banner: null, sub: null, previewTick: null, pvHide: null };
 
   /* ---------- helpers ------------------------------------------------------ */
   function getDeck(id) { return CORE.deckById(id); }
@@ -333,15 +334,15 @@
     state.deck = getDeck(state.deckId);
     state.diffDef = CORE.diffById(state.diff);
     try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 매 판 새 곡부터!
-    try { if (SFX && SFX.bgmPause) SFX.bgmPause(false); } catch (e) { }   // 🎵 게임 시작 → BGM ON
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }   // ⏱️ 10초 미리보기 동안은 BGM OFF — "시작!" 때 켜져요
     var r = CORE.buildRound(state.deck, state.pairs);
     state.cards = r.cards;
     state.totalPairs = r.totalPairs;
     state.matchedPairs = 0;
     state.moves = 0;
     state.firstIdx = -1; state.secondIdx = -1;
-    state.busy = false; state.lock = true; state.peekOn = false;
-    state.startTime = Date.now();
+    state.busy = false; state.lock = true; state.peekOn = true;
+    state.startTime = 0;                       // ⏱️ 게임 시계는 미리보기가 끝나고 시작!
     state.round++;
     state.players.forEach(function (p) { p.score = 0; });
     if (state.teamCount) CORE.assignTeamsRoundRobin(state.players, state.teamCount);
@@ -356,42 +357,108 @@
     state.cards.forEach(function (c) {
       if (c.kind === 'pic') { var im = new Image(); im.src = c.item.img; }
     });
-
-    var peek = state.diffDef.peek || 0;
-    if (peek > 0) beginPeek(peek);
-    else {
-      state.lock = false;
-      setBanner('🦁 도전! 카드를 두 장 뒤집어 짝을 찾아요!', 1800);
-    }
+    beginPreview();
   }
 
   function clearRoundTimers() {
     clearTimeout(timers.peek); clearTimeout(timers.wrong); clearTimeout(timers.match);
     clearTimeout(timers.flash); clearTimeout(timers.sub);
     clearTimeout(timers.banner);
+    clearTimeout(timers.pvHide); timers.pvHide = null;
+    clearInterval(timers.previewTick); timers.previewTick = null;
   }
 
-  function beginPeek(peek) {
+  /* ======================================================================
+     ⏱️ 시작 전 10초 외우기 미리보기 + 카운트다운
+     - 모든 카드를 앞면(전체 그림 · contain)으로 보여주고 "외우세요! 10 → … → 1 → 시작!"
+     - 미리보기 중 클릭 잠금 · 끝나면 카드가 뒤집히며 BGM·게임 시계 시작
+     ====================================================================== */
+  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 10;
+  function showPreviewBadge(n) {
+    var b = $('#previewBadge'); if (!b) return;
+    b.hidden = false;
+    b.classList.remove('is-go', 'is-tick', 'is-last');
+    $('#pvLabel').textContent = '외우세요!';
+    var num = $('#pvNum'); num.hidden = false; num.textContent = String(n);
+    $('#pvUnit').hidden = false;
+    var sk = $('#pvSkip'); sk.hidden = false; sk.disabled = false;
+    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  }
+  function updatePreviewBadge(left) {
+    var b = $('#previewBadge'); if (!b) return;
+    var num = $('#pvNum'); if (num) num.textContent = String(left);
+    b.classList.toggle('is-last', left <= 3);
+    b.classList.remove('is-tick'); void b.offsetWidth;
+    if (left <= 3) b.classList.add('is-tick');
+  }
+  function showGoBadge() {
+    var b = $('#previewBadge'); if (!b) return;
+    b.hidden = false;
+    b.classList.remove('is-tick', 'is-last'); b.classList.add('is-go');
+    $('#pvLabel').textContent = '시작!';
+    $('#pvNum').hidden = true; $('#pvUnit').hidden = true; $('#pvSkip').hidden = true;
+    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    clearTimeout(timers.pvHide);
+    timers.pvHide = setTimeout(function () { b.hidden = true; b.classList.remove('is-go'); }, 950);
+  }
+  function hidePreviewBadge() {
+    var b = $('#previewBadge'); if (b) { b.hidden = true; b.classList.remove('is-go', 'is-tick', 'is-last'); }
+    clearTimeout(timers.pvHide); timers.pvHide = null;
+  }
+
+  function beginPreview() {
+    clearInterval(timers.previewTick);
+    clearTimeout(timers.pvHide); timers.pvHide = null;
+    state.phase = 'preview';
+    state.lock = true; state.peekOn = true; state.busy = false;
+    state.previewLeft = PREVIEW_SECS;
+    state.previewEndAt = Date.now() + PREVIEW_SECS * 1000;
     var grid = $('#cardGrid');
-    state.peekOn = true; state.lock = true;
     grid.classList.add('peek');
     grid.classList.add('locked');
+    setBanner('');
     SFX.peek();
-    var left = Math.ceil(peek / 1000);
-    setBanner('👀 ' + left + '초 동안 카드를 외워요!');
-    var tick = setInterval(function () {
-      left--;
-      if (left > 0) setBanner('👀 ' + left + '초 동안 카드를 외워요!');
-    }, 1000);
-    timers.peek = setTimeout(function () {
-      clearInterval(tick);
-      grid.classList.remove('peek');
-      SFX.flipBack();
-      state.peekOn = false;
-      state.lock = false;
-      grid.classList.remove('locked');
-      setBanner('🃏 카드를 두 장 뒤집어 짝을 맞춰요!', 1500);
-    }, peek);
+    showPreviewBadge(PREVIEW_SECS);
+    setTurnSub('👀 외우세요! ' + PREVIEW_SECS + '초 동안 카드를 외워요!');
+    timers.previewTick = setInterval(previewTick, 120);
+  }
+
+  function previewTick() {
+    if (state.phase !== 'preview') return;
+    var remain = state.previewEndAt - Date.now();
+    var left = Math.max(0, Math.ceil(remain / 1000));
+    if (left === state.previewLeft) return;
+    var prev = state.previewLeft;
+    state.previewLeft = left;
+    if (left <= 0) { endPreview(false); return; }
+    updatePreviewBadge(left);
+    if (left < prev && left <= 3) { try { SFX.tick(); } catch (e) { } }   // 마지막 3초 또각또각
+    setTurnSub('👀 외우세요! ' + left + '초 동안 카드를 외워요!');
+  }
+
+  function endPreview(skipped) {
+    if (state.phase !== 'preview') return;
+    clearInterval(timers.previewTick); timers.previewTick = null;
+    state.phase = 'playing';
+    state.previewLeft = 0;
+    state.peekOn = false;
+    state.lock = false;
+    state.busy = false;
+    state.startTime = Date.now();               // ⏱️ 게임 시계 시작!
+    var grid = $('#cardGrid');
+    grid.classList.remove('peek');
+    grid.classList.remove('locked');
+    SFX.flipBack(); SFX.blip();
+    showGoBadge();
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(false); } catch (e) { }   // 🎵 "시작!" 순간 BGM ON
+    setBanner(skipped ? '🃏 바로 시작! 카드를 두 장 뒤집어 짝을 맞춰요!' : '🃏 시작! 카드를 두 장 뒤집어 짝을 맞춰요!', 1500);
+    updateTurnUI();
+  }
+
+  function skipPreview() {
+    if (state.phase !== 'preview') return;
+    SFX.pop();
+    endPreview(true);
   }
 
   function cardFaceHTML(c) {
@@ -438,7 +505,7 @@
   }
 
   function onCardClick(i) {
-    if (!state.inGame || state.lock || state.busy || state.peekOn) return;
+    if (!state.inGame || state.phase !== 'playing' || state.lock || state.busy || state.peekOn) return;
     var c = state.cards[i];
     if (!c || c.state !== 'down') return;
     try { SFX.warm(); } catch (e) { }
@@ -585,6 +652,7 @@
      FINISH / WIN
      ====================================================================== */
   function finishGame() {
+    state.phase = 'winner';
     state.inGame = false;
     state.lock = true;
     try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }   // 🏆 게임 끝 → BGM OFF
@@ -652,11 +720,14 @@
   function onAgain() {
     $('#winModal').hidden = true;
     state.turnIdx = 0;
-    startRound();
+    startRound();   // ⏱️ 다시 하기에도 10초 미리보기 다시!
   }
   function onOtherDeck() {
     $('#winModal').hidden = true;
     state.inGame = false;
+    state.phase = 'join';
+    hidePreviewBadge();
+    state.lock = true; state.peekOn = false; state.busy = false;
     try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }   // 📚 입장 화면 → BGM OFF
     state.roster = state.players.map(function (p) { return { name: p.name, conny: p.conny }; });
     state.draft = { name: '', conny: null };
@@ -927,6 +998,8 @@
       var t = $('#pfText').textContent;
       speak(t);
     });
+    var pvSkip = $('#pvSkip');
+    if (pvSkip) pvSkip.addEventListener('click', skipPreview);
 
     initBgm();
     window.addEventListener('pointerdown', function once() {

@@ -102,6 +102,30 @@
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
     '</section>' +
 
+    '<!-- PREVIEW (시작 전 10초 외우기) -->' +
+    '<section id="rmPreview" class="rm-screen rm-preview" hidden>' +
+    rmTop('rmPreviewRoom', '📱 방 코드 ----') +
+    '  <div class="rm-preview-top">' +
+    '    <div class="preview-badge" id="rmPvBadge">' +
+    '      <span class="pv-ico" aria-hidden="true">👀</span>' +
+    '      <span class="pv-label">외우세요!</span>' +
+    '      <b class="pv-num" id="rmPvNum">10</b>' +
+    '      <span class="pv-unit">초</span>' +
+    '    </div>' +
+    '  </div>' +
+    '  <div class="rm-card">' +
+    '    <div class="rm-turn-head">' +
+    '      <span class="rm-turn-badge" id="rmPvBadgeTag">👀 외우는 시간!</span>' +
+    '      <span class="rm-turn-sub" id="rmPvSub">10초 동안 카드를 외워요!</span>' +
+    '    </div>' +
+    '    <div class="team-bar" id="rmPreviewTeams" hidden style="margin:0 0 8px"></div>' +
+    '    <div class="rm-slot-grid" id="rmPvGrid" aria-label="카드 미리보기"></div>' +
+    '    <p class="rm-grid-note" id="rmPvNote">카드를 외우고 있으면 곧 뒤집혀요! 선생님이 시작하면 눌러서 뒤집을 수 있어요.</p>' +
+    '  </div>' +
+    '  <div class="rm-mini-row" id="rmPreviewRoster"></div>' +
+    '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
+    '</section>' +
+
     '<!-- MY TURN -->' +
     '<section id="rmTurn" class="rm-screen rm-turn" hidden>' +
     rmTop('rmTurnRoom', '📱 방 코드 ----') +
@@ -149,10 +173,10 @@
   var R = {
     room: roomParam, playerId: null, name: '', pickConny: null, myConny: null,
     joined: false, joining: false, state: null, paused: false, view: '',
-    rt: null, joinTimer: null, gridKey: '', avKey: '',
+    rt: null, joinTimer: null, gridKey: '', avKey: '', pvKey: '',
     local: { pendingUntil: 0, lastFlipAt: 0 }
   };
-  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', wait: 'rmWait', turn: 'rmTurn', winner: 'rmWinner' };
+  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', wait: 'rmWait', preview: 'rmPreview', turn: 'rmTurn', winner: 'rmWinner' };
 
   var toastTimer = null;
   function toast(msg, ms) {
@@ -231,7 +255,7 @@
         // 선생님이 방을 종료하거나 새 방을 열었어요 → 입장 화면으로 바로 돌려보내요
         leaveOpen = false;
         R.joined = false; R.joining = false; R.state = null; R.view = '';
-        R.playerId = null; R.myConny = null; R.avKey = ''; R.gridKey = '';
+        R.playerId = null; R.myConny = null; R.avKey = ''; R.gridKey = ''; R.pvKey = '';
         try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
         joinError(msg.reason === 'newroom'
           ? '🆕 새 방이 열렸어요! QR을 다시 찍어 주세요.'
@@ -357,6 +381,7 @@
     if (!st) return 'lobby';
     if (st.phase === 'lobby') return 'lobby';
     if (st.phase === 'winner') return 'winner';
+    if (st.phase === 'preview') return 'preview';
     if (st.phase === 'playing' && st.activeId === R.playerId) return 'turn';
     return 'wait';
   }
@@ -371,6 +396,7 @@
       case 'join': renderJoin(); break;
       case 'lobby': renderLobby(); break;
       case 'wait': renderWait(); break;
+      case 'preview': renderPreview(); break;
       case 'turn': renderTurn(); break;
       case 'winner': renderWinner(); break;
     }
@@ -401,7 +427,7 @@
   }
 
   function roomTags() {
-    ['#rmLobbyRoom', '#rmWaitRoom', '#rmTurnRoom', '#rmWinRoom'].forEach(function (s) {
+    ['#rmLobbyRoom', '#rmWaitRoom', '#rmPreviewRoom', '#rmTurnRoom', '#rmWinRoom'].forEach(function (s) {
       var el = $(s); if (el) el.textContent = '📱 방 코드 ' + R.room;
     });
   }
@@ -490,6 +516,48 @@
     renderMiniRoster($('#rmWaitRoster'));
     var hintEl = $('#rmWaitHint');
     hintEl.dataset.prog = prog;
+  }
+
+  /* ⏱️ 시작 전 10초 외우기 — 폰에도 칠판과 똑같이 카드를 전부 앞면으로 보여주고 카운트다운!
+     미리보기 동안에는 누를 수 없고, "시작!"하고 카드가 뒤집히면 내 차례 화면(누를 수 있음)으로 바뀌어요. */
+  function renderPreview() {
+    var st = R.state, me = myPlayer();
+    roomTags();
+    if (!st) return;
+    var cards = st.cards || [];
+    var total = cards.length;
+    var key = (st.round || 0) + '|' + cards.map(function (c) { return c.kind + ':' + (c.img || c.text); }).join(',');
+    var grid = $('#rmPvGrid');
+    if (R.pvKey !== key) {
+      R.pvKey = key;
+      var cols = total <= 12 ? 3 : 4;
+      grid.style.setProperty('--cols', String(cols));
+      grid.innerHTML = cards.map(function (c, i) {
+        var inner = c.kind === 'pic'
+          ? '<img src="' + c.img + '" alt="" draggable="false">'
+          : '<span style="padding:2px;text-align:center">' + esc(c.text) + '</span>';
+        return '<span class="rm-slot up pv-card" aria-label="카드 ' + (i + 1) + '">' + inner + '</span>';
+      }).join('');
+    }
+    var left = st.previewLeft != null ? Math.max(0, +st.previewLeft || 0) : 0;
+    var numEl = $('#rmPvNum');
+    var badge = $('#rmPvBadge');
+    if (numEl && numEl.textContent !== String(left)) {
+      numEl.textContent = String(left);
+      if (badge) {
+        badge.classList.toggle('is-last', left > 0 && left <= 3);
+        badge.classList.remove('is-tick'); void badge.offsetWidth;
+        if (left > 0 && left <= 3) badge.classList.add('is-tick');
+      }
+    }
+    var sub = $('#rmPvSub');
+    if (sub) sub.textContent = left > 0 ? (left + '초 동안 카드를 외워요! 곧 뒤집혀요!') : '시작! 이제 카드를 뒤집어요!';
+    var note = $('#rmPvNote');
+    if (note) note.textContent = me && me.id === st.activeId
+      ? '네가 먼저 시작해요! 카드를 외워 두면 유리해요.'
+      : '카드를 외우고 있으면 곧 뒤집혀요!';
+    renderTeamBar($('#rmPreviewTeams'));
+    renderMiniRoster($('#rmPreviewRoster'));
   }
 
   function slotHTML(card, i, canFlip) {
@@ -595,7 +663,7 @@
     try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
     R.joined = false; R.joining = false; R.state = null; R.view = '';
     R.playerId = null; R.myConny = null;
-    R.avKey = ''; R.gridKey = '';
+    R.avKey = ''; R.gridKey = ''; R.pvKey = '';
     joinError('');
     render();
     toast('🚪 방에서 나왔어요. 같은 이름으로 다시 들어오면 이어서 할 수 있어요!', 2400);
