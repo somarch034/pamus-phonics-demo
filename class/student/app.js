@@ -1,8 +1,9 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v2 · Level 1·2 통합 검색)
+   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v5 · Grammar Level 1·2 + English Holic 통합 검색)
    · 큰 검색창 하나 · 검색어를 입력하면 맞는 유닛 카드만 표시
-   · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) 목차 전체 keywords + 공백 무시 매칭
+   · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) + English Holic(Basic Structure · Bridge Writing Starter) 목차 전체 keywords + 공백 무시 매칭
    · 카드 클릭 → 플레이어 모달(이전/다음은 검색 결과 안에서만 이동)
+   · 10분 미사용 자동 잠금(600,000ms) — 아래 잠금 블록은 v4 그대로 유지
    · AI 호출 0회 — 100% 브라우저 안에서만 동작
    ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -19,44 +20,64 @@
   }
   function badgeOf(status, yt) {
     if (yt) return { kind: 'live', text: '시청 가능' };
+    if (status === 'prep') return { kind: 'prep', text: '준비 중' };
     if (status === 'ready') return { kind: 'ready', text: '제작 완료 · 유튜브 업로드 대기' };
     return { kind: 'making', text: '제작 중' };
   }
 
-  /* ── 데이터 펼치기: data.js 의 모든 레벨(Level 1 · 2 · 3 …) 합치기 ── */
+  /* ── 데이터 펼치기: data.js 의 모든 레벨(Level 1 · 2 · 3 …) + English Holic 합치기 ── */
   var RAW_LEVELS = Array.isArray(DATA.levels) ? DATA.levels : [];
+  var RAW_HOLIC = Array.isArray(DATA.holic) ? DATA.holic : [];
   var CHAPTERS = [];
   var UNITS = [], UNIT_BY_KEY = {};
-  RAW_LEVELS.forEach(function (raw, li) {
-    var levelNo = Number(raw.level) || (li + 1);
+
+  function addGroup(raw, levelNo, track, theme, prefix, hueFixed) {
     var levelName = raw.name || ('Level ' + levelNo);
-    var prefix = levelNo === 1 ? '' : 'l' + levelNo + '-';   // Level 1 은 기존 key 그대로(ch01-u01)
     (raw.chapters || []).forEach(function (ch, ci) {
-      var status = ch.status === 'ready' ? 'ready' : 'making';
-      var hue = ci % 8;
+      var status = ch.status === 'ready' ? 'ready' : (ch.status === 'prep' ? 'prep' : 'making');
+      var hue = typeof hueFixed === 'number' ? hueFixed : (ci % 8);
       var units = (ch.units || []).map(function (u) {
         var yt = String(u.yt || '').trim();
         var kw = Array.isArray(u.keywords) ? u.keywords.join(' ') : String(u.keywords || '');
+        var label = u.label || ('UNIT ' + pad2(u.no));
+        var chLabel = track === 'holic' ? ch.title : ((levelNo !== 1 ? levelName + ' · ' : '') + ch.title);
+        var key = track === 'holic' ? (prefix + '-u' + pad2(u.no)) : (prefix + 'ch' + pad2(ch.no) + '-u' + pad2(u.no));
         return {
-          key: prefix + 'ch' + pad2(ch.no) + '-u' + pad2(u.no),
-          no: u.no, title: u.title, hint: u.hint || '', yt: yt, keywords: kw,
+          key: key,
+          no: u.no, label: label, title: u.title, hint: u.hint || '', yt: yt, keywords: kw,
           chKeywords: Array.isArray(ch.keywords) ? ch.keywords.join(' ') : String(ch.keywords || ''),
-          chNo: ch.no, chTitle: ch.title, chStatus: status, hue: hue,
+          chNo: ch.no, chTitle: ch.title, chLabel: chLabel, chSeries: raw.series || levelName,
+          chStatus: status, hue: hue, theme: theme || '', track: track,
           level: levelNo, levelName: levelName,
           badge: badgeOf(status, yt)
         };
       });
       if (!units.length) return;
-      CHAPTERS.push({ key: levelNo + '-' + ch.no, level: levelNo, levelName: levelName, no: ch.no, title: ch.title, units: units });
+      CHAPTERS.push({
+        key: levelNo + '-' + ch.no, level: levelNo, levelName: levelName, no: ch.no, title: ch.title,
+        label: track === 'holic' ? ch.title : ((levelNo !== 1 ? levelName + ' · ' : '') + ch.title),
+        theme: theme || '', track: track, units: units
+      });
       units.forEach(function (u) {
         u.index = UNITS.length;
         UNITS.push(u);
         UNIT_BY_KEY[u.key] = u;
       });
     });
+  }
+  RAW_LEVELS.forEach(function (raw, li) {
+    var levelNo = Number(raw.level) || (li + 1);
+    var prefix = levelNo === 1 ? '' : 'l' + levelNo + '-';   // Level 1 은 기존 key 그대로(ch01-u01)
+    addGroup(raw, levelNo, 'grammar', '', prefix);
+  });
+  RAW_HOLIC.forEach(function (raw, hi) {
+    var levelNo = 101 + hi;
+    var theme = raw.theme === 'teal' ? 'teal' : 'rose';
+    var prefix = String(raw.key || ('holic-h' + hi));   // key: holic-bs-u01 (teacher 와 동일)
+    addGroup(raw, levelNo, 'holic', theme, prefix, theme === 'teal' ? 6 : 4);
   });
   if (!UNITS.length) return;
-  function chapLabel(u) { return (u.level !== 1 ? u.levelName + ' · ' : '') + u.chTitle; }
+  function chapLabel(u) { return u.chLabel || ((u.level !== 1 ? u.levelName + ' · ' : '') + u.chTitle); }
 
   /* ── DOM ──────────────────────────────────────────────────── */
   function $(id) { return document.getElementById(id); }
@@ -191,7 +212,7 @@
   }
   function haystack(u) {
     return [
-      u.title, u.hint, u.keywords, u.chTitle, u.chKeywords,
+      u.title, u.label, u.hint, u.keywords, u.chTitle, u.chLabel, u.chSeries, u.chKeywords,
       'chapter ' + pad2(u.chNo), 'ch.' + pad2(u.chNo), 'ch' + pad2(u.chNo),
       'unit ' + pad2(u.no), 'unit' + pad2(u.no), 'u' + pad2(u.no), u.key
     ].join(' ').toLowerCase();
@@ -217,15 +238,16 @@
   function cardHTML(u) {
     var kind = u.badge.kind;
     var glyph;
-    if (kind === 'making') {
+    if (kind === 'making' || kind === 'prep') {
       glyph = '<span class="thumb-play soon" aria-hidden="true"><svg viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg></span>';
     } else {
       glyph = '<span class="thumb-play" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#ic-play"></use></svg></span>';
     }
+    var lab = u.label || ('UNIT ' + pad2(u.no));
     return '<article class="card hue-' + u.hue + '" data-key="' + u.key + '">' +
-      '<button class="card-open" type="button" data-open="' + u.key + '" aria-label="' + esc(chapLabel(u)) + ' · UNIT ' + pad2(u.no) + ' ' + esc(u.title) + ' 열기">' +
+      '<button class="card-open" type="button" data-open="' + u.key + '" aria-label="' + esc(chapLabel(u)) + ' · ' + esc(lab) + ' ' + esc(u.title) + ' 열기">' +
         '<span class="thumb">' +
-          '<span class="thumb-no">UNIT ' + pad2(u.no) + '</span>' +
+          '<span class="thumb-no">' + esc(lab) + '</span>' +
           glyph +
           '<span class="thumb-badge ' + kind + '">' + esc(u.badge.text) + '</span>' +
         '</span>' +
@@ -249,8 +271,11 @@
       return;
     }
     results = UNITS.filter(function (u) { return matcher(u); });
+    var pending = 0;
+    results.forEach(function (u) { if (!u.yt) pending++; });
     resultNote.hidden = false;
-    resultNote.innerHTML = '‘<b>' + esc(query.trim()) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개';
+    resultNote.innerHTML = '‘<b>' + esc(query.trim()) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개' +
+      (pending ? ' <span class="rn-pending">· 준비 중 <b>' + pending + '</b>개</span>' : '');
     if (!results.length) {
       listEl.hidden = true;
       listEl.innerHTML = '';
@@ -268,8 +293,8 @@
     CHAPTERS.forEach(function (ch) {
       var units = byCh[ch.key];
       if (!units) return;
-      var label = (ch.level !== 1 ? ch.levelName + ' · ' : '') + ch.title;
-      html += '<section class="chapter" data-ch="' + ch.no + '" data-level="' + ch.level + '">' +
+      var label = ch.label || ((ch.level !== 1 ? ch.levelName + ' · ' : '') + ch.title);
+      html += '<section class="chapter' + (ch.theme ? ' theme-' + ch.theme : '') + '" data-ch="' + ch.no + '" data-level="' + ch.level + '">' +
         '<header class="ch-head">' +
           '<div class="ch-title"><h3><span class="ch-bar" aria-hidden="true"></span>' + esc(label) + '</h3></div>' +
         '</header>' +
@@ -282,10 +307,11 @@
 
   /* ── 플레이어 모달 ─────────────────────────────────────────── */
   function fillModal(u) {
+    var lab = u.label || ('UNIT ' + pad2(u.no));
     mChap.textContent = chapLabel(u);
-    mTitle.textContent = 'UNIT ' + pad2(u.no) + ' · ' + u.title;
+    mTitle.textContent = lab + ' · ' + u.title;
     mHint.textContent = u.hint;
-    mBadge.className = 'm-badge ' + u.badge.kind;
+    mBadge.className = 'm-badge ' + u.badge.kind + (u.theme ? ' ' + u.theme : '');
     mBadge.textContent = u.badge.text;
     mPrev.disabled = currentIndex <= 0;
     mNext.disabled = currentIndex < 0 || currentIndex >= results.length - 1;
@@ -294,18 +320,18 @@
       mScreen.className = 'm-screen';
       mScreen.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(u.yt) +
         '?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1"' +
-        ' title="' + esc(u.chTitle) + ' · UNIT ' + pad2(u.no) + ' ' + esc(u.title) + '"' +
+        ' title="' + esc(u.chTitle) + ' · ' + esc(lab) + ' ' + esc(u.title) + '"' +
         ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
         ' referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
       var ytFrame = mScreen.querySelector('iframe');
       if (ytFrame) hookYouTube(ytFrame);
     } else {
-      mScreen.className = 'm-screen is-placeholder';
+      mScreen.className = 'm-screen is-placeholder' + (u.theme ? ' is-' + u.theme : '');
       mScreen.innerHTML = '<div class="ph">' +
         '<svg class="cloud ph-cloud" viewBox="0 0 168 120" aria-hidden="true"><use href="#ic-cloud"></use></svg>' +
         '<div class="ph-copy">' +
           '<p class="ph-msg">영상 업로드 준비 중이에요! <span class="nowrap">곧 올라와요 ☁️</span></p>' +
-          '<p class="ph-sub">UNIT ' + pad2(u.no) + ' · ' + esc(u.title) + '</p>' +
+          '<p class="ph-sub">' + esc(lab) + ' · ' + esc(u.title) + '</p>' +
         '</div>' +
       '</div>';
     }

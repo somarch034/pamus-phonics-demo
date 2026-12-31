@@ -345,3 +345,26 @@ body.is-locked .wrap{display:none}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
 }
+
+/* ════════ v5 · English Holic (Basic Structure 하늘색 · Bridge Writing Starter 핑크) ════════ */
+.rn-pending{color:var(--ink-mute);font-weight:800}
+.chapter.theme-teal .ch-bar{background:#3889B2}
+.chapter.theme-rose .ch-bar{background:#E05A92}
+.thumb-badge.prep{background:rgba(255,255,255,.92);color:#2B7A9F;border:1.5px dashed rgba(56,137,178,.42);box-shadow:none}
+.theme-rose .thumb-badge.prep{color:#C2417C;border-color:rgba(224,90,146,.45)}
+.m-badge.prep{background:rgba(56,137,178,.09);color:#2B7A9F;border:1.5px dashed rgba(56,137,178,.38)}
+.m-badge.prep.rose{background:rgba(224,90,146,.09);color:#C2417C;border-color:rgba(224,90,146,.42)}
+.m-screen.is-placeholder.is-teal{
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(160,214,235,.88), transparent 70%),
+    radial-gradient(56% 90% at 0% 100%, rgba(214,238,247,.9), transparent 70%),
+    linear-gradient(180deg,#FFFDF8 0%,#E6F4F9 100%);
+}
+.m-screen.is-placeholder.is-rose{
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(255,186,214,.85), transparent 70%),
+    radial-gradient(56% 90% at 0% 100%, rgba(255,224,237,.9), transparent 70%),
+    linear-gradient(180deg,#FFFDF8 0%,#FCE4EE 100%);
+}
+.m-screen.is-teal .ph-msg{color:#1F5F7D}
+.m-screen.is-rose .ph-msg{color:#A8336A}

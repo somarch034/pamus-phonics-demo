@@ -8,10 +8,10 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>채움 teacher · 채움 Grammar Level 1</title>
-<meta name="description" content="채움 teacher — 채움 Grammar Level 1 수업 영상 54 UNIT">
+<title>채움 teacher · 채움 Grammar · English Holic</title>
+<meta name="description" content="채움 teacher — 채움 Grammar Level 1~3 · English Holic(Basic Structure · Bridge Writing Starter) 수업 영상">
 <link rel="icon" type="image/png" href="../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -63,12 +63,12 @@
     </a>
   </header>
 
-  <section class="hero" aria-label="채움 teacher">
+  <section class="hero" id="hero" aria-label="채움 teacher">
     <div class="hero-art" aria-hidden="true">
       <svg class="cloud" viewBox="0 0 168 120"><use href="#ic-cloud"></use></svg>
     </div>
     <div class="hero-copy">
-      <p class="hero-kicker">채움 teacher 수업 영상</p>
+      <p class="hero-kicker" id="heroKicker">채움 teacher 수업 영상</p>
       <h2 class="hero-title">
         <button class="hero-pick" id="heroPick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="heroMenu">
           <span class="hero-pick-text" id="heroTitle">채움 Grammar Level 1</span>
@@ -77,12 +77,20 @@
       </h2>
       <p class="hero-desc" id="heroDesc">유닛을 누르면 수업 영상이 열려요.<br>문법 파트를 골라 차례대로 보세요.</p>
     </div>
+    <div class="cat-switch" id="catSwitch" role="tablist" aria-label="수업 카테고리">
+      <button class="cat-tab is-on" id="catGrammar" type="button" role="tab" data-track="grammar" aria-selected="true">
+        <b>Grammar</b><small>Level 1 · 2 · 3</small>
+      </button>
+      <button class="cat-tab" id="catHolic" type="button" role="tab" data-track="holic" aria-selected="false" tabindex="-1">
+        <b>English Holic</b><small>영어홀릭</small>
+      </button>
+    </div>
   </section>
 
   <div class="toolbar" id="toolbar">
     <div class="search">
       <svg class="search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-      <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="유닛명 · 문법 키워드 검색" aria-label="유닛 검색">
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="유닛명 · 문법 · 영작 키워드 검색" aria-label="유닛 검색">
       <button class="search-x" id="qClear" type="button" aria-label="검색어 지우기" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -92,7 +100,7 @@
         <select id="levelSel" aria-label="레벨 선택"></select>
         <svg class="sel-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </label>
-      <label class="sel sel-part" for="partSel">
+      <label class="sel sel-part" id="partWrap" for="partSel">
         <select id="partSel" aria-label="문법 파트 선택"></select>
         <svg class="sel-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </label>
@@ -120,7 +128,7 @@
 </div>
 
 <!-- ════════ 히어로 레벨 드롭다운 메뉴 (hero 안 overflow 밖에 두어 잘림 방지) ════════ -->
-<div class="hero-menu" id="heroMenu" role="listbox" aria-label="채움 Grammar 레벨 선택" hidden></div>
+<div class="hero-menu" id="heroMenu" role="listbox" aria-label="채움 Grammar · English Holic 선택" hidden></div>
 
 <noscript>
   <p style="text-align:center;padding:20px;font-weight:700;color:#263B8C">채움 teacher를 보려면 브라우저의 JavaScript를 켜 주세요.</p>
@@ -153,7 +161,7 @@
   </div>
 </div>
 
-<script src="data.js?v=10"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=11"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

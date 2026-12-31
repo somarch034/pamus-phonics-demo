@@ -2,6 +2,14 @@
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
    Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 3/63)
+   English Holic · Basic Structure 9 UNIT (제작 완료 · 유튜브 업로드 대기 = 준비 중)
+   English Holic · Bridge Writing Starter 5 UNIT (Part 1~5 · 준비 중)
+   ────────────────────────────────────────────────────────────────────
+   ▶ 카테고리: levels = 채움 Grammar(Level 1~3) / holic = English Holic(Basic Structure · Bridge Writing Starter)
+     · holic 항목도 levels 와 같은 chapter/unit 모양이며, status: "prep" → 뱃지 「준비 중」
+     · 유튜브에 영상이 올라오면 해당 유닛 yt 값에 YouTube 영상 ID만 넣으면 「시청 가능」으로 바뀝니다.
+     · theme: "teal"(Basic Structure 하늘색 #3889B2·#E6F4F9) / "rose"(Bridge Writing Starter 핑크 #E05A92·#FCE4EE)
+     · label: 카드 왼쪽 위 알약 문구(없으면 UNIT NN) · Speaking Practice 는 SPEAKING, Bridge 는 PART N
    ────────────────────────────────────────────────────────────────────
    ▶ 레벨 구조: levels 배열 하나가 레벨 하나입니다.
      · chapters 에 유닛이 있으면 → 레벨 드롭다운·문법 파트 드롭다운·목록이 바로 열림
@@ -17,7 +25,7 @@
      대표 단어/표현을 유닛별로 모두 담았습니다.
    ════════════════════════════════════════════════════════════════════ */
 window.CHAEUM_CLASS_DATA = {
-  updated: "2026.12.30",
+  updated: "2026.12.31",
   levels: [
     {
       level: 1,
@@ -413,6 +421,70 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["화법", "화법 전환", "간접화법", "직접화법"] },
             { no: 4, title: "강조, 도치", hint: "강조 · 도치", yt: "",
               keywords: ["강조", "도치", "특수구문"] }
+          ]
+        }
+      ]
+    }
+  ],
+  holic: [
+    {
+      id: "basic-structure",
+      key: "holic-bs",
+      name: "Basic Structure",
+      series: "English Holic · Basic Structure",
+      theme: "teal",
+      accent: "#3889B2",
+      accentSoft: "#E6F4F9",
+      chapters: [
+        {
+          no: 1, title: "English Holic · Basic Structure", status: "prep",
+          keywords: ["english holic", "영어홀릭", "eholic", "basic structure", "기초 문장", "문장 구조", "기초 영문법"],
+          units: [
+            { no: 1, label: "UNIT 01", title: "명사", hint: "이름이 있는 모든 것 · a/an/the · 단수·복수", yt: "",
+              keywords: ["명사", "noun", "이름", "관사", "a", "an", "the", "단수", "복수", "a book", "the book", "books", "book", "house", "boy", "girl", "nose", "eye", "an eye", "an apple", "모음"] },
+            { no: 2, label: "UNIT 02", title: "대명사", hint: "명사 대신에 쓰는 말 · I · You · We · He · She · It · They", yt: "",
+              keywords: ["대명사", "pronoun", "명사 대신", "인칭대명사", "I", "you", "we", "he", "she", "it", "they", "내 이름", "상대방", "a girl", "the girls"] },
+            { no: 3, label: "UNIT 03", title: "형용사", hint: "명사의 모습이나 상태를 설명하는 말 · happy · big · long", yt: "",
+              keywords: ["형용사", "adjective", "모습", "상태", "설명", "angry", "happy", "tired", "big", "small", "long", "화난", "행복한", "피곤한", "큰", "작은", "긴"] },
+            { no: 4, label: "UNIT 04", title: "동작", hint: "사람이나 물건의 움직임을 나타내는 말 · sleep · go · read", yt: "",
+              keywords: ["동작", "동사", "verb", "움직임", "행동", "sleep", "go", "read", "like", "write", "draw", "자다", "가다", "읽다", "좋아하다", "쓰다", "그리다"] },
+            { no: 5, label: "UNIT 05", title: "기본문장 (I)", hint: "주인공 · 동작 · 대상 찾기 (주어 · 동사 · 목적어)", yt: "",
+              keywords: ["기본문장", "기본 문장", "주인공", "주어", "동작", "동사", "대상", "목적어", "SVO", "문장 만들기", "주어 동사 목적어", "문장의 형식"] },
+            { no: 6, label: "UNIT 06", title: "전치사", hint: "명사나 대명사 앞에 쓰는 말 · in · on", yt: "",
+              keywords: ["전치사", "preposition", "in the house", "on the house", "in", "on", "under", "with", "for", "앞에", "위치", "안에", "위에"] },
+            { no: 7, label: "UNIT 07", title: "기본문장 + 전치사 + 명사", hint: "기본문장 뒤에 전치사 + 명사로 이어 쓰기 · I sleep in the house", yt: "",
+              keywords: ["기본문장", "전치사", "명사", "이어쓰기", "연결", "in the house", "I sleep in the house", "I like the book", "문장 확장"] },
+            { no: 8, label: "UNIT 08", title: "기본문장 (II)", hint: "동작이 없는 문장도 있어요 · be동사 (He is a teacher)", yt: "",
+              keywords: ["기본문장", "동작이 없는", "be동사", "am", "are", "is", "보어", "상태", "I am", "He is", "They are", "그는 선생님이다"] },
+            { no: 9, label: "SPEAKING", title: "Speaking Practice", hint: "배운 문장으로 실전 말하기 연습", yt: "",
+              keywords: ["speaking", "practice", "speaking practice", "말하기", "스피킹", "연습", "회화", "스피킹 연습"] }
+          ]
+        }
+      ]
+    },
+    {
+      id: "bridge-writing",
+      key: "holic-bw",
+      name: "Bridge Writing Starter",
+      series: "English Holic · Bridge Writing Starter",
+      theme: "rose",
+      accent: "#E05A92",
+      accentSoft: "#FCE4EE",
+      chapters: [
+        {
+          no: 1, title: "English Holic · Bridge Writing Starter", status: "prep",
+          keywords: ["english holic", "영어홀릭", "bridge writing starter", "bridge writing", "영작", "영작문", "문장 쓰기", "writing"],
+          units: [
+            { no: 1, label: "PART 1", title: "명사의 복수", hint: "복수형 규칙 -s · -es · -ies · a/an", yt: "",
+              keywords: ["bridge writing", "영작", "명사의 복수", "복수", "복수형", "단수", "a", "an", "-s", "-es", "-ies", "books", "girls", "houses", "turtles", "lions", "ears"] },
+            { no: 2, label: "PART 2", title: "대명사의 소유격", hint: "my · your · his · her · our · their", yt: "",
+              keywords: ["bridge writing", "영작", "대명사", "소유격", "my", "your", "his", "her", "its", "our", "their", "나의", "너의", "그의", "그녀의", "우리의"] },
+            { no: 3, label: "PART 3", title: "진행형", hint: "be + 동사 -ing · go → going · write → writing · run → running", yt: "",
+              keywords: ["bridge writing", "영작", "진행형", "현재진행형", "be ing", "-ing", "going", "writing", "running", "reading", "drawing", "하고 있다"] },
+            { no: 4, label: "PART 4", title: "but", hint: "그러나 · 하지만 — but 뒤에는 주어 + 동사", yt: "",
+              keywords: ["bridge writing", "영작", "but", "그러나", "하지만", "연결어", "접속사", "I am happy but he is unhappy"] },
+            { no: 5, label: "PART 5", title: "명령문", hint: "~해라 · 동작으로 시작 · Be happy", yt: "",
+              keywords: ["bridge writing", "영작", "명령문", "명령", "해라", "동작으로 시작", "be", "go", "run", "sleep", "read", "walk", "주어 없이"] }
           ]
         }
       ]
