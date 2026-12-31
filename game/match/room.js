@@ -59,7 +59,7 @@
     '    <div class="join-form">' +
     '      <label class="field-label" for="rmName">이름이나 별명</label>' +
     '      <input id="rmName" class="name-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="이름이나 별명을 입력하세요" enterkeyhint="done">' +
-    '      <p class="pick-title">함께할 코니를 골라요! <small>8마리 중 1마리</small></p>' +
+    '      <p class="pick-title">함께할 코니를 골라요!</p>' +
     '      <div class="av-grid" id="rmAvGrid" role="radiogroup" aria-label="코니 8마리 선택"></div>' +
     '      <p class="join-error" id="rmJoinError" role="alert"></p>' +
     '    </div>' +
