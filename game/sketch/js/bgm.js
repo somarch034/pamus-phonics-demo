@@ -168,6 +168,13 @@
     } catch (e) { ctx = null; master = null; return false; }
   }
 
+  /* iOS Safari: AudioContext 가 잠들어 있으면(suspended / interrupted) 깨우기 */
+  function resumeCtx() {
+    if (!ensureCtx()) return false;
+    try { if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ }
+    return true;
+  }
+
   function tone(type, freq, t, dur, peak, opt) {
     if (!ctx) return;
     opt = opt || {};
@@ -351,8 +358,7 @@
   function play() {
     wantPlayWhileHidden = false;
     if (document.hidden) { wantPlayWhileHidden = true; hiddenPaused = true; return; }
-    if (!ensureCtx()) return;
-    try { if (ctx.state === 'suspended') ctx.resume(); } catch (e) { /* ignore */ }
+    if (!resumeCtx()) return;
     if (playing) { emit(); return; }
     playing = true;
     stepIndex = 0;
@@ -418,9 +424,9 @@
   }
 
   function unlock() {
-    if (ensureCtx() && ctx.state === 'suspended' && playing) {
-      try { ctx.resume(); } catch (e) { /* ignore */ }
-    }
+    if (!ensureCtx()) return;
+    /* iOS Safari 는 'suspended' 뿐 아니라 'interrupted' 상태도 있어요 — running 이 아니면 무조건 재개 */
+    try { if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ }
   }
 
   function debugState() {
@@ -537,13 +543,30 @@
       }
       if (playing) { playing = false; refreshPanels(); }
       if (document.body) document.body.setAttribute('data-bgm', 'stopped' + (muted ? '+muted' : ''));
-    } else if (hiddenPaused || wantPlayWhileHidden) {
-      hiddenPaused = false;
-      wantPlayWhileHidden = false;
-      playing = false;
-      play();
+    } else {
+      wake();
     }
   });
+
+  /* 📱 iPhone Safari: 다른 앱에 갔다 돌아오면 AudioContext 가 'interrupted' 로 잠들어 음악이 꺼져요.
+     화면 복귀·다시 보기·첫 손가락 터치마다 다시 깨우고, 게임 중(play 상태)이면 BGM 을 자동으로 이어서 재생해요. */
+  function wake() {
+    if (document.hidden) return;
+    if (hiddenPaused || wantPlayWhileHidden) {
+      hiddenPaused = false; wantPlayWhileHidden = false;
+      playing = false;
+      play();
+      return;
+    }
+    if (!resumeCtx()) return;
+    if (playing && !schedTimer) schedTimer = setInterval(scheduler, TIMER_MS);
+  }
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, wake, { passive: true, capture: true });
+  });
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('focus', wake);
+  window.addEventListener('online', wake);
 
   global.SketchBgm = {
     TRACKS: TRACKS,

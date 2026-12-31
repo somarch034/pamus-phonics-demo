@@ -265,11 +265,20 @@
       case 'flip': handleFlip(msg.playerId, +msg.index); break;
       case 'bye': handleBye(msg.playerId); break;
       case 'peek': broadcastState(); break;
+      case 'ping': case 'sync_req': replyState(msg.playerId); break;
     }
   }
   function broadcastState() {
     if (!B.rt) return;
     try { B.rt.send({ type: 'state', state: publicState() }); } catch (e) { }
+  }
+  /* 폰이 상태를 다시 요청(sync_req)하면 — 요청한 폰에게만 최신 상태를 바로 돌려줘요.
+     (로비에서 대기 중이거나, 배경에 있다 돌아온 폰이 끊긴 화면에 머물지 않도록) */
+  function replyState(pid) {
+    if (!B.rt) return;
+    var m = { type: 'state', state: publicState() };
+    if (pid) m._to = pid;
+    try { B.rt.send(m); } catch (e) { }
   }
   /* 🎵 BGM 규칙: 게임 진행 중(playing)에만 재생 — 로비/일시정지/승자 화면에서는 자동 음소거 */
   function syncBgm() {
@@ -318,7 +327,7 @@
       clearGoneTimer(pid);
       p.name = name; p.connected = true;
       if (conny && p.conny !== conny && !connyTaken(conny, pid)) p.conny = conny;
-      sendWelcome(p, { rejoined: true });
+      sendWelcome(p, { rejoined: true, resync: !!msg.resync });
       broadcastState(); renderAll();
       return;
     }
@@ -330,10 +339,12 @@
       rebindPlayerId(oldId, pid);
       same.name = name; same.connected = true;
       try { B.rt.send({ type: 'replaced', _to: oldId }); } catch (e) { }
-      SFX.blip();
-      sendWelcome(same, { rejoined: true });
+      sendWelcome(same, { rejoined: true, resync: !!msg.resync });
       broadcastState(); renderAll();
-      toast('🔄 ' + same.name + '님이 다시 들어왔어요! ' + same.score + '쌍 그대로 이어서 해요!' + (same.team >= 0 ? ' (' + CORE.teamLabel(same.team) + ')' : ''), 2400);
+      if (!msg.resync) {
+        SFX.blip();
+        toast('🔄 ' + same.name + '님이 다시 들어왔어요! ' + same.score + '쌍 그대로 이어서 해요!' + (same.team >= 0 ? ' (' + CORE.teamLabel(same.team) + ')' : ''), 2400);
+      }
       return;
     }
     if (B.players.length >= MAX_PLAYERS) {
@@ -1290,12 +1301,19 @@
       if (e.key === 'Escape') { closeKickConfirm(); }
     });
 
-    // ← 뒤로가기 / 선생님 설정으로 나가기: 학생 폰 전부 room_closed 로 정리
+    // ← 뒤로가기 / 선생님 설정 · 플레이그라운드로 나가기: 학생 폰 전부 room_closed 로 정리
     var tLink = $('#tLink');
     if (tLink) tLink.addEventListener('click', function (e) {
       e.preventDefault();
       closeRoomBroadcast('closed');
       var href = tLink.getAttribute('href');
+      setTimeout(function () { location.href = href; }, 160);
+    });
+    var hallLink = document.querySelector('.b-top a[href*="hall"]');
+    if (hallLink) hallLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      closeRoomBroadcast('closed');
+      var href = hallLink.getAttribute('href');
       setTimeout(function () { location.href = href; }, 160);
     });
     window.addEventListener('pagehide', function () { closeRoomBroadcast('closed'); });

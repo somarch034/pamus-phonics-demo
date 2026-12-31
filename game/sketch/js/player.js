@@ -35,6 +35,29 @@
   var joinTimer = null;
   var closedFlag = false;
 
+  /* ---------------- 자동 재연결 / 자동 재입장 ----------------
+     폰이 배경에 있다 돌아오면 WebRTC 연결이 소리 없이 끊겨 있는 경우가 있어요.
+     → 로비 대기 중에는 몇 초마다 상태를 다시 요청하고, 응답이 없으면 조용히 다시 붙어요.
+       다시 붙어도 계속 응답이 없으면(선생님 화면이 닫혔거나 꺼졌음) 방 종료 안내 화면으로. */
+  var lastMsgAt = 0, lastSyncAt = 0, syncDueAt = 0, stale = false, recoverAt = 0, recoverStartedAt = 0, autoJoin = false;
+  var SYNC_WAIT = 2200;      // 재요청 응답 대기 한도 (넘으면 끊긴 것)
+  var BEAT_AFTER = 3000;     // 게임 진행 중에는 보드가 0.5초마다 tick 을 보내요 — 이만큼 조용하면 확인
+  var PROBE_AFTER = 5000;    // 로비·정지·결과처럼 조용한 구간에서 상태 확인 주기
+  var RECOVER_WAIT = 4000;   // 재연결 시도 후 다시 시도까지 기다리는 시간
+  var GONE_AFTER = 9000;     // 다시 붙었는데도 이만큼 응답이 없으면 방이 닫힌 것으로
+  var SESSION_KEY = 'chaeum-sketch-session';
+  function saveSession() {
+    try { if (me.roomCode && me.name) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ room: me.roomCode, name: me.name })); } catch (e) { /* ignore */ }
+  }
+  function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ } }
+  function loadSession() {
+    try {
+      var o = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      if (o && o.room && o.name) return o;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
   var ST = null;            // 마지막으로 받은 board state
   var tick = null;          // { phase, leftMs, totalMs, no, at }
   var secret = null;        // { no, word, meaning, grp, ipa, say }
@@ -170,7 +193,11 @@
         try { net.close(); } catch (e) { /* ignore */ }
         net = null;
         $('#btnJoin').disabled = false;
-        setJoinMsg('방을 찾을 수 없어요. 방 코드를 확인하거나 선생님께 다시 물어봐 주세요.');
+        clearSession();
+        setJoinMsg(autoJoin
+          ? '선생님 화면과 다시 연결하지 못했어요. 방 코드를 확인하고 [방 입장]을 눌러 주세요.'
+          : '방을 찾을 수 없어요. 방 코드를 확인하거나 선생님께 다시 물어봐 주세요.');
+        autoJoin = false;
       }
     }, 6000);
   }
@@ -187,11 +214,14 @@
       net = null;
     }
     joined = false;
+    stale = false; syncDueAt = 0;
   }
 
   function backToJoin() {
     teardownNet(false);
     closedFlag = false;
+    autoJoin = false;
+    clearSession();
     ST = null; tick = null; secret = null; myCorrect = null; wrongChoices = {}; strokes = []; lastRoundNo = 0;
     $('#panelRoom').hidden = true;
     $('#panelJoin').hidden = false;
@@ -205,6 +235,8 @@
   function onRoomClosed(reason) {
     if (closedFlag) return;
     closedFlag = true;
+    autoJoin = false;
+    clearSession();
     teardownNet(false);
     ST = null; tick = null; secret = null;
     if (Bgm) Bgm.pause();
@@ -218,28 +250,42 @@
       $('#closedTitle').textContent = '새 방이 만들어졌어요';
       $('#closedText').textContent = '선생님이 새 방을 열었어요. 새 방 코드를 받아 다시 입장해 주세요.';
     } else if (reason === 'host_left') {
-      $('#closedTitle').textContent = '칠판이 닫혔어요';
+      $('#closedTitle').textContent = '선생님이 방을 종료했어요';
       $('#closedText').textContent = '선생님의 칠판 화면이 닫혔어요. 다시 시작되면 새 방 코드로 입장해 주세요.';
     } else {
-      $('#closedTitle').textContent = '방이 닫혔어요';
-      $('#closedText').textContent = '선생님이 게임을 정리했어요. 새 방 코드를 받아 다시 입장해 주세요.';
+      $('#closedTitle').textContent = '선생님이 방을 종료했어요';
+      $('#closedText').textContent = '선생님이 방을 정리했어요. 새 방 코드를 받아 다시 입장해 주세요.';
     }
   }
 
   function onRoomFull() {
     teardownNet(true);
+    autoJoin = false;
+    clearSession();
     $('#btnJoin').disabled = false;
     setJoinMsg('방이 가득 찼어요. 선생님께 알려 주세요.');
   }
 
   /* ---------------- 호스트 메시지 ---------------- */
   function onHostMessage(msg) {
+    lastMsgAt = now();
+    syncDueAt = 0;
+    if (stale) stale = false;
     switch (msg.t) {
       case 'state':
         joined = true;
+        autoJoin = false;
         clearTimeout(joinTimer);
         $('#btnJoin').disabled = false;
+        saveSession();
         applyState(msg.state);
+        break;
+      case 'pong':
+        joined = true;
+        autoJoin = false;
+        clearTimeout(joinTimer);
+        $('#btnJoin').disabled = false;
+        saveSession();
         break;
       case 'secret':
         secret = msg;
@@ -275,6 +321,43 @@
         onRoomFull();
         break;
     }
+  }
+
+  /* ---------------- 상태 동기화 · 자동 재연결 ---------------- */
+  function sendSyncReq() {
+    if (!joined || !net) return;
+    try { net.send({ t: 'sync_req' }); } catch (e) { /* ignore */ }
+    lastSyncAt = now();
+    if (!syncDueAt) syncDueAt = now() + SYNC_WAIT;
+  }
+  function sendPing() {
+    if (!joined || !net) return;
+    try { net.send({ t: 'ping' }); } catch (e) { /* ignore */ }
+    lastSyncAt = now();
+    if (!syncDueAt) syncDueAt = now() + SYNC_WAIT;
+  }
+  function recoverConnection() {
+    if (!joined || !me.roomCode || !me.name || closedFlag) return;
+    var t = now();
+    if (!stale) { stale = true; recoverStartedAt = t; }
+    recoverAt = t; syncDueAt = 0; lastMsgAt = t;
+    var old = net; net = null;
+    if (old) { try { old.close(); } catch (e) { /* ignore */ } }
+    net = Net.join(me.roomCode, me.id, {
+      onMessage: onHostMessage,
+      onTransport: function () { /* 전송 상태 표시는 생략 */ },
+      onPeerOpen: function () { resendJoin(); }
+    });
+    // 같은 clientId·이름으로 다시 join → 보드가 기존 자리·점수 그대로 이어서 현재 라운드를 내려 줘요
+    sendJoin();
+  }
+  function onResume() {
+    if (!joined || !net || closedFlag) return;
+    if (document.hidden) return;
+    if (stale) return;                       // 이미 다시 붙는 중
+    if (now() - lastMsgAt > 12000) { recoverConnection(); return; }
+    syncDueAt = 0;
+    sendSyncReq();
   }
 
   function resetRoundLocal(newRound) {
@@ -617,6 +700,7 @@
     ev.preventDefault();
     try { scribeCanvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
     drawing = true;
+    document.body.classList.add('is-drawing');
     strokeSeq += 1;
     var id = me.id + '-' + (ST.round ? ST.round.no : 0) + '-' + strokeSeq;
     lastPt = canvasPoint(ev);
@@ -629,7 +713,7 @@
 
   function onPointerMove(ev) {
     if (!drawing) return;
-    if (!canDraw()) { drawing = false; lastPt = null; return; }
+    if (!canDraw()) { drawing = false; lastPt = null; document.body.classList.remove('is-drawing'); return; }
     ev.preventDefault();
     var pt = canvasPoint(ev);
     if (lastPt && Math.abs(pt[0] - lastPt[0]) < 0.0012 && Math.abs(pt[1] - lastPt[1]) < 0.0012) return;
@@ -645,6 +729,7 @@
     if (!drawing) return;
     drawing = false;
     lastPt = null;
+    document.body.classList.remove('is-drawing');
     try { scribeCanvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
   }
 
@@ -829,7 +914,22 @@
     scribeCanvas.addEventListener('pointermove', onPointerMove);
     scribeCanvas.addEventListener('pointerup', onPointerUp);
     scribeCanvas.addEventListener('pointercancel', onPointerUp);
-    scribeCanvas.addEventListener('lostpointercapture', function () { drawing = false; lastPt = null; });
+    scribeCanvas.addEventListener('lostpointercapture', function () {
+      drawing = false; lastPt = null; document.body.classList.remove('is-drawing');
+    });
+
+    /* 📱 iPhone Safari: 그리는 동안 스크롤·바운스·핀치 확대를 막아 캔버스가 흔들리지 않게 */
+    function blockTouch(ev) { if (ev.cancelable) ev.preventDefault(); }
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) {
+      scribeCanvas.addEventListener(t, blockTouch, { passive: false });
+    });
+    document.addEventListener('touchmove', function (ev) {
+      if (drawing && ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    document.addEventListener('gesturestart', function (ev) { ev.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('.canvas-wrap')) ev.preventDefault();
+    }, { passive: false });
 
     /* 정답 맞히기 */
     $('#answerChoice').addEventListener('click', onChoiceClick);
@@ -869,19 +969,51 @@
     });
 
     /* 다른 앱에 다녀오거나(홈/카메라) 뒤로가기로 페이지가 되살아났을 때:
-       pagehide 때 보낸 leave 나 잠자기로 끊긴 P2P 때문에 칠판이 나를 '나감'으로 볼 수 있어 바로 다시 join 을 보낸다 */
-    function rejoinIfNeeded() {
-      if (joined && net && !closedFlag) resendJoin();
-    }
+       pagehide 때 보낸 leave 나 잠자기로 끊긴 P2P 때문에 칠판이 나를 '나감'으로 볼 수 있어 바로 다시 확인한다 */
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) rejoinIfNeeded();
+      if (!document.hidden) onResume();
     });
-    window.addEventListener('pageshow', function () { rejoinIfNeeded(); });
-    window.addEventListener('focus', function () { rejoinIfNeeded(); });
-    window.addEventListener('online', function () { rejoinIfNeeded(); });
+    window.addEventListener('pageshow', onResume);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('online', onResume);
 
-    setInterval(function () { if (net && joined) net.send({ t: 'ping' }); }, 10000);
+    /* 상태 동기화 감시 — 게임 중 tick 이 조용해지면 ping, 로비·정지·결과에서는 sync_req,
+       응답이 없으면 조용히 재연결, 다시 붙어도 계속 없으면 방 종료 안내 */
+    setInterval(function () {
+      if (!joined || !net || closedFlag) return;
+      if (document.visibilityState === 'hidden') return;
+      var t = now();
+      if (stale) {
+        if (t - recoverStartedAt > GONE_AFTER) { onRoomClosed('host_left'); return; }
+        if (t - recoverAt > RECOVER_WAIT) recoverConnection();
+        return;
+      }
+      if (syncDueAt && t > syncDueAt) { recoverConnection(); return; }
+      var beatOn = !!(ST && ST.phase === 'playing');
+      if (t - lastMsgAt >= (beatOn ? BEAT_AFTER : PROBE_AFTER)) {
+        if (beatOn) sendPing(); else sendSyncReq();
+      }
+    }, 700);
     setInterval(applyTick, 200);
+
+    window.__player = {
+      me: me,
+      recover: recoverConnection,
+      sync: sendSyncReq,
+      ST: function () { return ST; },
+      stale: function () { return stale; },
+      net: function () { return net; },
+      closedFlag: function () { return closedFlag; }
+    };
+
+    /* 새로고침·탭 복원 자동 재입장 — 같은 방에서 같은 이름이면 보드가 자리·점수를 그대로 돌려줘요 */
+    var saved = loadSession();
+    if (saved) {
+      autoJoin = true;
+      $('#inputRoom').value = cleanCode(saved.room);
+      $('#inputName').value = saved.name;
+      doJoin();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

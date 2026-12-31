@@ -797,8 +797,18 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   position: relative; width: 100%; aspect-ratio: 16 / 10;
   background: #fffdf7; border: 3px solid var(--ink); border-radius: 20px;
   box-shadow: var(--shadow); overflow: hidden;
+  /* iPhone Safari: 그리는 동안 스크롤·바운스·확대 금지 */
+  touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.canvas-wrap canvas {
+  display: block; width: 100%; height: 100%;
+  touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* 그림을 그리는 동안 화면 전체 고정 — iPhone Safari 창이 움직이거나 커졌다 작아지지 않게 */
+body.is-drawing { overflow: hidden; overscroll-behavior: none; touch-action: none; }
+body.is-drawing .canvas-wrap, body.is-drawing .canvas-wrap canvas { touch-action: none; overscroll-behavior: none; }
 .canvas-hint {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   font-size: 15px; font-weight: 800; color: var(--ink-faint);

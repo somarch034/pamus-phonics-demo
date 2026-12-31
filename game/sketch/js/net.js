@@ -261,6 +261,9 @@
     var bc = null, peer = null, conn = null;
     var seen = makeSeen();
     var seq = 0;
+    /* 재연결(Net.join 다시 생성) 때도 mid 가 겹치지 않도록 연결마다 고유한 꼬리표를 붙여요.
+       (예전엔 clientId:1 부터 다시 시작해서, 호스트의 중복 제거에 걸려 재연결 join 이 통째로 버려졌음) */
+    var sid = randomId(6);
     var reconnectTimer = null;
     var peerTried = false;
 
@@ -323,8 +326,10 @@
             if (type === 'peer-unavailable') {
               notify();   // 호스트가 아직 P2P 에 없음 → BroadcastChannel 폴백 유지
             } else if (type === 'unavailable-id') {
+              /* 재연결 직후 옛 peer id 가 아직 서버에 남아 있으면 잠시 뒤 같은 id로 다시 시도 */
               try { peer.destroy(); } catch (e) { /* ignore */ }
               peer = null;
+              setTimeout(function () { if (!closed) { peerTried = false; startPeer(); } }, 1200);
             } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
               notify();
             }
@@ -345,7 +350,7 @@
         var packet = clone(msg);
         packet.from = clientId;
         packet.to = HOST_ID;
-        packet.mid = clientId + ':' + (++seq);
+        packet.mid = clientId + ':' + sid + ':' + (++seq);
         if (bc) { try { bc.postMessage(packet); } catch (e) { /* ignore */ } }
         if (conn && conn.open) { try { conn.send(packet); } catch (e) { /* ignore */ } }
       },

@@ -12,7 +12,7 @@
         if (!C) return null;
         ctx = new C();
       }
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume();
       return ctx;
     } catch (e) { return null; }
   }
@@ -337,9 +337,40 @@
       tone(1568, 0.5, { type: 'triangle', vol: 0.055, delay: seq.length * 0.13 });
     }
   };
+  /* 📱 iPhone Safari: 다른 앱에 갔다 돌아오면 AudioContext 가 'interrupted'/'suspended' 로 잠들어
+     BGM 이 꺼져요. 화면 복귀·다시 보기·포커스·첫 손가락 터치 때 다시 깨우고,
+     게임 중(bgm.on && !bgm.paused — 선생님이 잠시 멈추거나 직접 끈 경우가 아님)이면 BGM 을 자동으로 이어 재생해요. */
+  function bgmWake() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    var c = getCtx();
+    if (!c) return;
+    try { if (c.state !== 'running') c.resume(); } catch (e) { }
+    if (bgm.on && !bgm.paused) {
+      if (!bgm.started) bgmStart();
+      else {
+        if (!bgm.timer) bgm.timer = setInterval(bgmTick, 90);
+        bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.05);
+        bgmApplyGain();
+        bgmTick();
+      }
+    }
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) bgmWake(); });
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, bgmWake, { passive: true, capture: true });
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', bgmWake);
+    window.addEventListener('focus', bgmWake);
+    window.addEventListener('online', bgmWake);
+  }
+
   sfx.bgmEnable = bgmEnable;
   sfx.bgmPause = bgmPause;
   sfx.bgmDuck = bgmDuck;
+  sfx.bgmWake = bgmWake;
   sfx.bgmIsOn = function () { return bgm.on; };
   sfx.bgmTrack = bgmSetTrack;
   sfx.bgmGetTrack = function () { return bgm.trackId; };

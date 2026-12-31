@@ -127,6 +127,7 @@
     strokes: [],
     host: null,
     transport: { peerReady: false, peers: 0, broadcast: false, localOnly: false },
+    leaveTimers: {},
     tickHandle: null,
     lastTickBroadcast: 0,
     pausedLeftMs: 0,
@@ -361,6 +362,15 @@
     createRoom();
   }
 
+  /* 학생 폰에 room_closed 를 알리고 바로 페이지를 옮겨요 (플레이그라운드 링크 등) */
+  function closeRoomBroadcastAndGo(href) {
+    if (G.host) {
+      try { G.host.broadcast({ t: 'room_closed', reason: 'closed' }); } catch (e) { /* ignore */ }
+    }
+    try { if (Bgm) Bgm.pause(); } catch (e) { /* ignore */ }
+    setTimeout(function () { location.href = href; }, 160);
+  }
+
   /* ---------------- 클라이언트 메시지 처리 ---------------- */
   function onClientMessage(fromId, msg) {
     if (!msg || typeof msg !== 'object') return;
@@ -373,6 +383,17 @@
       case 'ping': {
         var p = findPlayer(fromId);
         if (p) p.lastSeen = now();
+        if (G.host) G.host.send(fromId, { t: 'pong' });   // 살아있음 응답 — 폰의 하트비트가 조용한 끊김을 알아채요
+        break;
+      }
+      case 'sync_req': {
+        // 배경에 있다 돌아온 폰이 최신 상태·그림·비밀 단어를 다시 받아요
+        var sq = findPlayer(fromId);
+        if (sq) sq.lastSeen = now();
+        if (G.host) {
+          sendWelcome(fromId);
+          if (G.phase !== PHASE.LOBBY && G.round && G.round.scribeId === fromId) sendSecret(fromId);
+        }
         break;
       }
       case 'answer': handleAnswer(fromId, msg); break;
@@ -384,6 +405,7 @@
 
   function handleJoin(fromId, msg) {
     if (G.phase === PHASE.SETUP || !G.host) return;
+    clearLeaveTimer(fromId);
     var p = findPlayer(fromId);
     var rawName = sanitizeName(msg && msg.name);
     if (p) {
@@ -420,8 +442,12 @@
     if (!p || p.connected) return;
     p.connected = true;
     p.lastSeen = now();
+    clearLeaveTimer(cid);
     if (G.phase === PHASE.LOBBY) assignTeams();
     broadcastState();
+  }
+  function clearLeaveTimer(cid) {
+    if (G.leaveTimers[cid]) { clearTimeout(G.leaveTimers[cid]); delete G.leaveTimers[cid]; }
   }
 
   function markDisconnected(cid) {
@@ -430,8 +456,22 @@
     p.connected = false;
     if (G.phase === PHASE.LOBBY) assignTeams();
     if (G.phase === PHASE.PLAYING && G.round) {
-      if (G.round.scribeId === cid) { endRound('scribe_left'); return; }
-      if (connectedPlayers().length < 2) { endRound('insufficient'); return; }
+      if (G.round.scribeId === cid || connectedPlayers().length < 2) {
+        /* 폰 새로고침·재연결로 잠깐 끊긴 것일 수 있으니 바로 끝내지 않고 잠시 기다려요.
+           그 사이 같은 학생이 다시 join 하면 라운드를 그대로 이어가요. */
+        if (!G.leaveTimers[cid]) {
+          G.leaveTimers[cid] = setTimeout(function () {
+            delete G.leaveTimers[cid];
+            if (G.phase !== PHASE.PLAYING || !G.round) return;
+            var q = findPlayer(cid);
+            if (q && q.connected) return;
+            if (G.round.scribeId === cid) { endRound('scribe_left'); return; }
+            if (connectedPlayers().length < 2) endRound('insufficient');
+          }, 4000);
+        }
+        broadcastState();
+        return;
+      }
       checkAllCorrect();
       return;
     }
@@ -1174,7 +1214,22 @@
       if (!document.hidden && G.phase === PHASE.PLAYING && Bgm) Bgm.play();
     });
 
+    /* 🏠 플레이그라운드로 나가기 → 학생 폰 전부 room_closed 로 정리 */
+    var hallLink = document.querySelector('.topbar .hall-link');
+    if (hallLink) hallLink.addEventListener('click', function (ev) {
+      var href = hallLink.getAttribute('href');
+      if (G.host) {
+        ev.preventDefault();
+        closeRoomBroadcastAndGo(href);
+      }
+    });
+
     window.addEventListener('pagehide', function () {
+      if (G.host) {
+        try { G.host.broadcast({ t: 'room_closed', reason: 'host_left' }); } catch (e) { /* ignore */ }
+      }
+    });
+    window.addEventListener('beforeunload', function () {
       if (G.host) {
         try { G.host.broadcast({ t: 'room_closed', reason: 'host_left' }); } catch (e) { /* ignore */ }
       }
@@ -1214,4 +1269,5 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  window.__sketchBoard = G;   // QC·디버그용 (보드 상태 읽기 전용)
 })();
