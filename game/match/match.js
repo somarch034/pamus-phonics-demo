@@ -1,5 +1,5 @@
 /* ==========================================================================
-   채움 게임관 2호 · 단어·그림 짝 맞추기 — 솔로 / 패스앤플레이 (같은 기기 1~8명)
+   채움 게임관 2호 · 단어·그림 짝 맞추기 — 솔로 / 패스앤플레이 (같은 기기 1~10명)
    - 3D 코니 이디엄 150장 + Sound Doctor SD 1~6 (380단어) · VOCA 제외
    - 카드 뒤집어 단어 ↔ 그림 짝 맞추기 · 짝 성공 = +1점 + 한 번 더!
    - 개인전 / 팀전(2·3·4팀) · 난이도(미리보기·힌트·되돌림)
@@ -210,31 +210,47 @@
     for (var i = 0; i < CFG.connies.length; i++) if (!used[CFG.connies[i].id]) return CFG.connies[i].id;
     return null;
   }
+  // 코니 8마리를 모두 쓴 뒤(9·10번째 친구)에는 가장 적게 쓴 코니를 골라 겹쳐 써요
+  function leastUsedConny() {
+    var cnt = {};
+    CFG.connies.forEach(function (c) { cnt[c.id] = 0; });
+    state.roster.forEach(function (r) { if (cnt[r.conny] != null) cnt[r.conny]++; });
+    var best = CFG.connies[0].id;
+    for (var i = 0; i < CFG.connies.length; i++) if (cnt[CFG.connies[i].id] < cnt[best]) best = CFG.connies[i].id;
+    return best;
+  }
   function renderAvGrid() {
     var grid = $('#avGrid');
     if (!grid) return;
     var used = takenConnies();
-    if (state.draft.conny == null || used[state.draft.conny]) state.draft.conny = nextFreeConny() || 1;
+    var allUsed = CFG.connies.every(function (c) { return !!used[c.id]; });
+    var note = $('#avNote');
+    if (note) {
+      note.hidden = !allUsed;
+      note.textContent = allUsed ? '코니는 8마리라 9·10번째 친구는 코니를 같이 써요! 원하는 코니를 골라 주세요.' : '';
+    }
+    if (state.draft.conny == null || (used[state.draft.conny] && !allUsed)) state.draft.conny = nextFreeConny() || leastUsedConny();
     var key = state.draft.conny + '|' + Object.keys(used).map(function (k) { return k + used[k]; }).join(',');
     if (grid.dataset.key === key) return;
     grid.dataset.key = key;
     grid.innerHTML = '';
     CFG.connies.forEach(function (c) {
       var takenBy = used[c.id];
+      var locked = !!takenBy && !allUsed;   // 모두 사용 중이면 겹쳐 쓰기 허용 → 선택 가능
       var sel = state.draft.conny === c.id;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'av-opt' + (sel ? ' selected' : '') + (takenBy ? ' used' : '');
+      b.className = 'av-opt' + (sel ? ' selected' : '') + (locked ? ' used' : '');
       b.style.setProperty('--cbg', c.bg);
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', sel ? 'true' : 'false');
-      b.setAttribute('aria-label', c.name + (takenBy ? ' (' + takenBy + ' 사용 중)' : ''));
-      if (takenBy) b.disabled = true;
-      b.innerHTML = (takenBy ? '<span class="used-tag">' + esc(takenBy) + '</span>' : '') +
+      b.setAttribute('aria-label', c.name + (locked ? ' (' + takenBy + ' 사용 중)' : (takenBy ? ' (' + takenBy + '와 같이 씀)' : '')));
+      if (locked) b.disabled = true;
+      b.innerHTML = (locked ? '<span class="used-tag">' + esc(takenBy) + '</span>' : '') +
         '<span class="art"><img src="' + c.img + '" alt="" width="52" height="52"></span>' +
         '<span class="cname">' + esc(c.name) + '</span>';
       b.addEventListener('click', function () {
-        if (takenBy) return;
+        if (locked) return;
         state.draft.conny = c.id; SFX.pop(); renderAvGrid();
       });
       grid.appendChild(b);
@@ -276,10 +292,9 @@
     var input = $('#nameInput');
     var name = (input.value || '').trim();
     if (!name) { $('#joinError').textContent = '이름이나 별명을 입력해 주세요!'; input.focus(); return false; }
-    if (state.draft.conny == null) state.draft.conny = nextFreeConny();
-    if (state.draft.conny == null) { $('#joinError').textContent = '코니가 모두 사용 중이에요! (최대 8명)'; return false; }
-    if (takenConnies()[state.draft.conny]) state.draft.conny = nextFreeConny();
-    if (state.draft.conny == null) { $('#joinError').textContent = '코니가 모두 사용 중이에요! (최대 8명)'; return false; }
+    if (state.draft.conny == null) state.draft.conny = nextFreeConny() || leastUsedConny();
+    // 코니 8마리 모두 사용 중(9·10번째)이면 고른 코니를 그대로 겹쳐 써요
+    if (takenConnies()[state.draft.conny] && state.roster.length < CFG.connies.length) state.draft.conny = nextFreeConny() || leastUsedConny();
     state.roster.push({ name: name.slice(0, 10), conny: state.draft.conny });
     state.draft = { name: '', conny: null };
     input.value = '';
@@ -651,6 +666,15 @@
   /* ======================================================================
      FINISH / WIN
      ====================================================================== */
+  // 순위가 9줄 이상(최대 10명)이면 모달이 넘치지 않게 촘촘한 목록으로
+  function markManyRanks(ol) {
+    var n = ol ? ol.children.length : 0;
+    var many = n >= 9 && !ol.hidden;
+    if (ol && ol.classList) ol.classList.toggle('many', many);
+    var card = ol && ol.closest ? ol.closest('.modal-card') : null;
+    if (card && card.classList) card.classList.toggle('many-ranks', many);
+  }
+
   function finishGame() {
     state.phase = 'winner';
     state.inGame = false;
@@ -715,6 +739,7 @@
       }
     }
     $('#winModal').hidden = false;
+    markManyRanks(ol);
   }
 
   function onAgain() {

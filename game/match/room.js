@@ -61,6 +61,7 @@
     '      <input id="rmName" class="name-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="이름이나 별명을 입력하세요" enterkeyhint="done">' +
     '      <p class="pick-title">함께할 코니를 골라요!</p>' +
     '      <div class="av-grid" id="rmAvGrid" role="radiogroup" aria-label="코니 8마리 선택"></div>' +
+    '      <p class="pick-note" id="rmAvNote" hidden></p>' +
     '      <p class="join-error" id="rmJoinError" role="alert"></p>' +
     '    </div>' +
     '    <div class="join-actions">' +
@@ -171,7 +172,7 @@
 
   /* ---------- state -------------------------------------------------------- */
   var R = {
-    room: roomParam, playerId: null, name: '', pickConny: null, myConny: null,
+    room: roomParam, playerId: null, name: '', pickConny: null, pickTouched: false, myConny: null,
     joined: false, joining: false, state: null, paused: false, view: '',
     rt: null, joinTimer: null, gridKey: '', avKey: '', pvKey: '',
     lastMsgAt: 0, lastSyncAt: 0, syncDueAt: 0, stale: false, recoverAt: 0, recoverStartedAt: 0, auto: false,
@@ -233,7 +234,7 @@
       room: R.room,
       playerId: R.playerId,
       onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
-      onStatus: function () { if (conn === R.rt) updateConnUI(); },
+      onStatus: function () { if (conn === R.rt) { updateConnUI(); requestJoinState(); } },
       onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
       onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
     });
@@ -251,6 +252,16 @@
     try { R.rt.send({ type: 'sync_req' }); } catch (e) { }
     R.lastSyncAt = Date.now();
     if (!R.syncDueAt) R.syncDueAt = Date.now() + SYNC_WAIT;
+  }
+  // 입장 전(이름·코니 고르는 화면)에도 방 상태를 받아 — 이미 누가 쓰는 코니는 막고, 8마리 다 쓰면 겹쳐 쓰기 안내를 띄워요
+  var lastJoinSyncAt = 0;
+  function requestJoinState() {
+    if (R.joined || R.joining || !R.rt) return;
+    if (document.visibilityState === 'hidden') return;
+    var now = Date.now();
+    if (now - lastJoinSyncAt < 1200) return;
+    lastJoinSyncAt = now;
+    try { R.rt.send({ type: 'sync_req' }); } catch (e) { }
   }
   function recoverConnection() {
     if (!R.joined) return;
@@ -270,7 +281,7 @@
     leaveOpen = false;
     R.joined = false; R.joining = false; R.auto = false; R.stale = false;
     R.syncDueAt = 0; R.paused = false; R.state = null; R.view = '';
-    R.playerId = null; R.myConny = null; R.avKey = ''; R.gridKey = ''; R.pvKey = '';
+    R.playerId = null; R.myConny = null; R.pickTouched = false; R.avKey = ''; R.gridKey = ''; R.pvKey = '';
     clearIdentity();
     try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
     joinError(errorMsg || '');
@@ -326,7 +337,7 @@
         clearTimeout(R.joinTimer);
         R.joining = false; R.joined = false; R.auto = false;
         clearIdentity();
-        joinError('방이 가득 찼어요! (최대 8명) 선생님께 말해 주세요.');
+        joinError('방이 가득 찼어요! (최대 ' + (CFG.maxPlayers || 10) + '명) 선생님께 말해 주세요.');
         render();
         break;
       case 'kicked':
@@ -377,18 +388,35 @@
   function nameKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
   function takenConnies() {
     var used = {};
+    var cnt = {};
+    CFG.connies.forEach(function (c) { cnt[c.id] = 0; });
     var typed = nameKey(($('#rmName') || {}).value || '');
     if (R.state && R.state.players) {
       R.state.players.forEach(function (p) {
-        if (p.id !== R.playerId && !(typed && nameKey(p.name) === typed)) used[p.conny] = p.name;
+        if (p.id !== R.playerId && !(typed && nameKey(p.name) === typed)) {
+          used[p.conny] = p.name;
+          if (cnt[p.conny] != null) cnt[p.conny]++;
+        }
       });
     }
     if (R.pickConny == null) {
-      R.pickConny = null;
+      var pick = null;
       for (var i = 0; i < CFG.connies.length; i++) {
-        if (!used[CFG.connies[i].id]) { R.pickConny = CFG.connies[i].id; break; }
+        if (!used[CFG.connies[i].id]) { pick = CFG.connies[i].id; break; }
       }
-      if (R.pickConny == null) R.pickConny = CFG.connies[0].id;
+      // 코니 8마리 모두 사용 중(9·10번째 친구) → 가장 적게 쓴 코니를 기본으로 골라요
+      if (pick == null) {
+        pick = CFG.connies[0].id;
+        for (var j = 0; j < CFG.connies.length; j++) {
+          if (cnt[CFG.connies[j].id] < cnt[pick]) pick = CFG.connies[j].id;
+        }
+      }
+      R.pickConny = pick;
+    } else if (!R.pickTouched && used[R.pickConny]) {
+      // 자동으로 골라 둔 코니를 다른 친구가 먼저 가져갔어요 → 빈 코니로 옮겨요
+      for (var k = 0; k < CFG.connies.length; k++) {
+        if (!used[CFG.connies[k].id]) { R.pickConny = CFG.connies[k].id; break; }
+      }
     }
     return used;
   }
@@ -396,6 +424,12 @@
     $('#rmJoinRoom').textContent = '📱 방 코드 ' + R.room;
     $('#rmDeckPill').textContent = deckPillText();
     var used = takenConnies();
+    var allUsed = CFG.connies.every(function (c) { return !!used[c.id]; });
+    var note = $('#rmAvNote');
+    if (note) {
+      note.hidden = !allUsed;
+      note.textContent = allUsed ? '코니는 8마리라 9·10번째 친구는 코니를 같이 써요! 원하는 코니를 골라 주세요.' : '';
+    }
     var key = R.pickConny + '|' + Object.keys(used).map(function (k) { return k + used[k]; }).join(',');
     if (key !== R.avKey) {
       R.avKey = key;
@@ -403,21 +437,22 @@
       grid.innerHTML = '';
       CFG.connies.forEach(function (c) {
         var takenBy = used[c.id];
+        var locked = !!takenBy && !allUsed;   // 모두 사용 중이면 겹쳐 쓰기 허용 → 선택 가능
         var sel = R.pickConny === c.id;
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'av-opt' + (sel ? ' selected' : '') + (takenBy ? ' used' : '');
+        b.className = 'av-opt' + (sel ? ' selected' : '') + (locked ? ' used' : '');
         b.style.setProperty('--cbg', c.bg);
         b.setAttribute('role', 'radio');
         b.setAttribute('aria-checked', sel ? 'true' : 'false');
-        b.setAttribute('aria-label', c.name + (takenBy ? ' (' + takenBy + ' 사용 중)' : ''));
-        if (takenBy) b.disabled = true;
-        b.innerHTML = (takenBy ? '<span class="used-tag">' + esc(takenBy) + '</span>' : '') +
+        b.setAttribute('aria-label', c.name + (locked ? ' (' + takenBy + ' 사용 중)' : (takenBy ? ' (' + takenBy + '와 같이 씀)' : '')));
+        if (locked) b.disabled = true;
+        b.innerHTML = (locked ? '<span class="used-tag">' + esc(takenBy) + '</span>' : '') +
           '<span class="art"><img src="' + c.img + '" alt="" width="52" height="52"></span>' +
           '<span class="cname">' + esc(c.name) + '</span>';
         b.addEventListener('click', function () {
-          if (takenBy) return;
-          R.pickConny = c.id; SFX.pop(); renderJoin();
+          if (locked) return;
+          R.pickConny = c.id; R.pickTouched = true; SFX.pop(); renderJoin();
         });
         grid.appendChild(b);
       });
@@ -743,7 +778,7 @@
     try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
     R.joined = false; R.joining = false; R.auto = false; R.state = null; R.view = '';
     R.stale = false; R.syncDueAt = 0;
-    R.playerId = null; R.myConny = null;
+    R.playerId = null; R.myConny = null; R.pickTouched = false;
     R.avKey = ''; R.gridKey = ''; R.pvKey = '';
     clearIdentity();
     joinError('');
@@ -783,6 +818,7 @@
   }
   connect();
   if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+  setTimeout(requestJoinState, 80);
   if (savedId) {
     sendHello();
     clearTimeout(R.joinTimer);
@@ -813,6 +849,8 @@
       sendSyncReq();
     }
   }, 700);
+  // 입장 화면에서도 로스터·코니 사용 현황을 주기적으로 새로고침
+  setInterval(requestJoinState, 1800);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
   window.addEventListener('pageshow', onResume);
   window.addEventListener('focus', onResume);

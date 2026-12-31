@@ -1,5 +1,5 @@
 /* 채움 게임관 2호 · 단어·그림 짝 맞추기 공용 설정
- * - 3D 클레이 코니 8종 아바타 · 쌍 수 · 난이도(힌트) · 실시간 전송 설정 */
+ * - 3D 클레이 코니 8종 아바타 · 최대 10명(9·10번째는 코니 겹쳐 쓰기) · 쌍 수 · 난이도(힌트) · 실시간 전송 설정 */
 window.CHAEUM_MATCH = {
   connies: [
     { id: 1, name: '아침 코니',   color: '#E5484D', bg: '#FFE1DE', img: 'img/av/av1.webp' },
@@ -24,7 +24,7 @@ window.CHAEUM_MATCH = {
     { id: 'normal', short: '🦊 보통', label: '🦊 보통 · 기본 되돌림',                          peek: 5000, flipBack: 1150, hint: false },
     { id: 'hard',   short: '🦁 도전', label: '🦁 도전 · 힌트 없음 + 빠른 되돌림',              peek: 5000, flipBack: 850,  hint: false }
   ],
-  maxPlayers: 8,
+  maxPlayers: 10,
   /* ⚔️ 팀전 색깔 팀 (2~4팀 · 개인전은 teamCount 0) */
   teams: [
     { i: 0, id: 'red',    name: '빨강팀', emoji: '🔴', color: '#E5484D', bg: '#FFE1DE' },

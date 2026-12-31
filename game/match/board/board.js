@@ -26,7 +26,7 @@
   var LS_KEY = 'chaeum_match_board_v1';
   var BGM_LS = 'chaeum_match_bgm';
   var BGM_TRACK_LS = 'chaeum_match_bgm_track';
-  var MAX_PLAYERS = CFG.maxPlayers || 8;
+  var MAX_PLAYERS = CFG.maxPlayers || 10;
 
   /* ---------- state -------------------------------------------------------- */
   var B = {
@@ -64,6 +64,22 @@
   function nextFreeConny() {
     for (var i = 0; i < CFG.connies.length; i++) if (!connyTaken(CFG.connies[i].id)) return CFG.connies[i].id;
     return null;
+  }
+  // 코니 8마리를 모두 쓴 뒤(9~10번째 학생)에는 가장 적게 쓴 코니를 골라 겹쳐 써요
+  function connyCounts() {
+    var cnt = {};
+    CFG.connies.forEach(function (c) { cnt[c.id] = 0; });
+    B.players.forEach(function (p) { if (cnt[p.conny] != null) cnt[p.conny]++; });
+    return cnt;
+  }
+  function leastUsedConny() {
+    var cnt = connyCounts();
+    var best = CFG.connies[0].id;
+    for (var i = 0; i < CFG.connies.length; i++) {
+      var id = CFG.connies[i].id;
+      if (cnt[id] < cnt[best]) best = id;
+    }
+    return best;
   }
   function rebalanceTeams() {
     if (!B.teamCount) { B.players.forEach(function (p) { p.team = -1; }); return; }
@@ -321,7 +337,7 @@
     if (!pid) return;
     var name = String(msg.name || '').trim().slice(0, 10) || '친구';
     var conny = +msg.conny;
-    if (!(conny >= 1 && conny <= 8)) conny = 0;
+    if (!CFG.connies.some(function (c) { return c.id === conny; })) conny = 0;
     var p = findPlayer(pid);
     if (p) {
       clearGoneTimer(pid);
@@ -351,8 +367,18 @@
       B.rt.send({ type: 'full', _to: pid });
       return;
     }
-    if (!conny || connyTaken(conny)) conny = nextFreeConny();
-    if (!conny) { B.rt.send({ type: 'full', _to: pid }); return; }
+    if (!conny) {
+      // 코니를 안 골랐으면 빈 코니 → 다 썼으면 가장 적게 쓴 코니(겹쳐 쓰기)
+      conny = nextFreeConny() || leastUsedConny();
+    } else if (connyTaken(conny)) {
+      // 빈 코니가 남아 있으면 그쪽으로, 8마리 모두 사용 중(9~10번째 학생)이면 고른 코니를 그대로 겹쳐 써요
+      // (단, 이미 두 명 이상이 쓰는 코니를 또 고르면 가장 적게 쓴 코니로 골고루 나눠 줘요)
+      if (B.players.length < CFG.connies.length) conny = nextFreeConny() || conny;
+      else {
+        var least = leastUsedConny();
+        if (connyCounts()[conny] > connyCounts()[least]) conny = least;
+      }
+    }
     var team = -1;
     if (B.teamCount) {
       team = (B.phase === 'lobby') ? 0 : CORE.leastFilledTeam(B.players, B.teamCount);
@@ -753,6 +779,15 @@
     }
   }
 
+  // 순위가 9줄 이상(최대 10명)이면 모달이 넘치지 않게 촘촘한 목록으로
+  function markManyRanks(ol) {
+    var n = ol ? ol.children.length : 0;
+    var many = n >= 9;
+    if (ol && ol.classList) ol.classList.toggle('many', many);
+    var card = ol && ol.closest ? ol.closest('.modal-card') : null;
+    if (card && card.classList) card.classList.toggle('many-ranks', many);
+  }
+
   function finishGame() {
     if (B.phase === 'winner') return;
     B.phase = 'winner';
@@ -810,6 +845,7 @@
       });
     }
     $('#winnerModal').hidden = false;
+    markManyRanks(ol);
     updateTurnUI(); updateScoreUI();
     broadcastState();
     renderAll(true);
