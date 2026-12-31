@@ -1,9 +1,10 @@
 /* ════════════════════════════════════════════════════════════════
-   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v7 · 큰 탭 Grammar | English Holic + Grammar 레벨 알약 범위 검색)
+   채움 랩 (Chaeum Lab) — 학생용 검색 페이지 app.js  (v8 · 큰 탭 Grammar | English Holic 두 갈래 통합 검색)
    · 검색 카드 맨 위 큰 2탭 토글 — Grammar(Level 1 · 2 · 3) | English Holic(영어홀릭)
-   · Grammar 선택 시 Level 1 · Level 2 · Level 3 알약 3개(기본 Level 1), English Holic 선택 시 알약 숨김
-   · 검색은 고른 카테고리·레벨 안에서만 100% 범위 한정 검색(다른 레벨·트랙 결과 0)
-   · 큰 검색창 하나 · 검색어를 입력하면 고른 레벨의 맞는 유닛 카드만 표시
+   · 레벨 알약(Level 1 | Level 2 | Level 3) 행은 제거 — Grammar 는 Level 1·2·3 전체를 한 번에 검색
+   · 검색은 고른 카테고리 안에서만 100% 범위 한정 검색(Grammar ↔ English Holic 교차 누수 0)
+   · 결과 섹션 제목에 Level 뱃지(Level 1 / Level 2 / Level 3) — 어느 레벨 결과인지 한눈에
+   · 큰 검색창 하나 · 검색어를 입력하면 고른 카테고리의 맞는 유닛 카드만 표시
    · ../data.js 의 모든 레벨(Level 1 · 2 · 3 …) + English Holic(Basic Structure · Bridge Writing Starter) 목차 전체 keywords + 공백 무시 매칭
    · 카드 클릭 → 플레이어 모달(이전/다음은 검색 결과 안에서만 이동)
    · 10분 미사용 자동 잠금(600,000ms) — 아래 잠금 블록은 v4 그대로 유지
@@ -87,9 +88,7 @@
   var listEl = $('list'), qEl = $('q'), qClear = $('qClear');
   var resultNote = $('resultNote'), emptyEl = $('empty'), emptyReset = $('emptyReset');
   var guideEl = $('guide'), emptyT = $('emptyT'), emptyS = $('emptyS');
-  var levelPills = Array.prototype.slice.call(document.querySelectorAll('#levelPills .lvl-pill'));
   var catTabs = Array.prototype.slice.call(document.querySelectorAll('#catSwitch .cat-tab'));
-  var levelPillsWrap = $('levelPills');
   var modal = $('modal'), mScreen = $('mScreen'), mChap = $('mChap'), mBadge = $('mBadge');
   var mTitle = $('mTitle'), mHint = $('mHint'), mClose = $('mClose'), mPrev = $('mPrev'), mNext = $('mNext');
 
@@ -99,26 +98,27 @@
   var currentIndex = -1;
   var lastFocus = null;
 
-  /* ── 카테고리·레벨 필터 (v7) ─────────────────────────────────
-     · 큰 탭: Grammar(기본) | English Holic
-     · Grammar 안: Level 1(기본) · Level 2 · Level 3 알약 3개만, '전체' 없음
-     · English Holic 안: 알약 숨기고 Basic Structure + Bridge Writing Starter 전체
-     · 검색은 고른 카테고리·레벨 안에서만 100% 한정 (다른 레벨·트랙 누수 0) */
-  var FILTERS = {
-    '1': { label: 'Level 1', placeholder: 'Level 1 문법을 검색해 보세요', guide: 'Level 1에서 찾을 문법을 입력해 보세요.' },
-    '2': { label: 'Level 2', placeholder: 'Level 2 문법을 검색해 보세요', guide: 'Level 2에서 찾을 문법을 입력해 보세요.' },
-    '3': { label: 'Level 3', placeholder: 'Level 3은 준비 중이에요', guide: 'Level 3는 아직 준비 중이에요. 곧 올라와요 ☁️' },
-    'holic': { label: 'English Holic', placeholder: 'English Holic 문법·영작 검색', guide: 'English Holic에서 찾을 문법 · 영작을 입력해 보세요.' }
+  /* ── 카테고리 필터 (v8) ────────────────────────────────────
+     · 큰 탭: Grammar(기본) | English Holic — 두 갈래뿐
+     · Grammar 안: Level 1 · Level 2 · Level 3 을 한 번에 통합 검색 (레벨 알약 없음)
+     · English Holic 안: Basic Structure + Bridge Writing Starter 전체
+     · 검색은 고른 카테고리 안에서만 100% 한정 (Grammar ↔ English Holic 누수 0) */
+  var TRACKS = {
+    grammar: {
+      label: 'Grammar', scope: 'Grammar (Level 1·2·3)',
+      placeholder: 'Grammar 문법을 검색해 보세요',
+      guide: '찾을 문법을 입력하면 Level 1·2·3에서 한 번에 찾아 드려요.'
+    },
+    holic: {
+      label: 'English Holic', scope: 'English Holic',
+      placeholder: 'English Holic 문법·영작 검색',
+      guide: 'English Holic에서 찾을 문법 · 영작을 입력해 보세요.'
+    }
   };
-  var currentFilter = '1';   // '1' | '2' | '3' | 'holic'
   var curTrack = 'grammar';  // 'grammar' | 'holic'
-  var curLevel = '1';        // Grammar 안에서 기억하는 레벨 '1' | '2' | '3'
-  function inFilter(u, f) {
-    if (f === 'holic') return u.track === 'holic';
-    return u.track === 'grammar' && u.level === Number(f);
-  }
-  function scopedUnits(f) {
-    return UNITS.filter(function (u) { return inFilter(u, f || currentFilter); });
+  function scopedUnits(track) {
+    var t = track || curTrack;
+    return UNITS.filter(function (u) { return u.track === t; });
   }
 
   /* ── 10분 미사용 자동 잠금 (student 전용) ─────────────────────
@@ -258,9 +258,9 @@
       return tokens.every(function (t) { return tokenHit(u._hay, u._hayC, t, allowCompact); });
     };
   }
-  function searchKeys(q, f) {
+  function searchKeys(q, track) {
     var m = buildMatcher(q);
-    return scopedUnits(f).filter(function (u) { return !m || m(u); }).map(function (u) { return u.key; });
+    return scopedUnits(track).filter(function (u) { return !m || m(u); }).map(function (u) { return u.key; });
   }
 
   /* ── 유닛 카드 ─────────────────────────────────────────────── */
@@ -289,8 +289,19 @@
   }
 
   /* ── 검색 결과 그리기 ─────────────────────────────────────── */
+  function grammarLevels() {
+    // data.js 의 Grammar 레벨을 순서대로 (Level 1 · 2 · 3 …)
+    var seen = {}, out = [];
+    UNITS.forEach(function (u) {
+      if (u.track !== 'grammar' || seen[u.level]) return;
+      seen[u.level] = 1;
+      out.push({ level: u.level, name: u.levelName });
+    });
+    out.sort(function (a, b) { return a.level - b.level; });
+    return out;
+  }
   function render() {
-    var f = FILTERS[currentFilter] || FILTERS['1'];
+    var meta = TRACKS[curTrack] || TRACKS.grammar;
     var matcher = buildMatcher(query);
     if (!matcher) {
       results = [];
@@ -302,23 +313,28 @@
       return;
     }
     var q = query.trim();
-    results = scopedUnits(currentFilter).filter(function (u) { return matcher(u); });
-    var pending = 0;
-    results.forEach(function (u) { if (!u.yt) pending++; });
+    results = scopedUnits(curTrack).filter(function (u) { return matcher(u); });
+    var pending = 0, lvCount = {};
+    results.forEach(function (u) {
+      if (!u.yt) pending++;
+      if (u.track === 'grammar') lvCount[u.level] = (lvCount[u.level] || 0) + 1;
+    });
+    var lvBreak = '';
+    if (curTrack === 'grammar') {
+      lvBreak = grammarLevels().map(function (lv) {
+        return '<span class="rn-lv lvl-' + lv.level + '">' + esc(lv.name) + ' <b>' + (lvCount[lv.level] || 0) + '</b></span>';
+      }).join('');
+    }
     resultNote.hidden = false;
-    resultNote.innerHTML = '<span class="rn-scope">' + esc(f.label) + '</span> · ‘<b>' + esc(q) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개' +
-      (pending ? ' <span class="rn-pending">· 준비 중 <b>' + pending + '</b>개</span>' : '');
+    resultNote.innerHTML = '<span class="rn-scope">' + esc(meta.scope) + '</span> · ‘<b>' + esc(q) + '</b>’ 검색 결과 · 유닛 <b>' + results.length + '</b>개' +
+      (pending ? ' <span class="rn-pending">· 준비 중 <b>' + pending + '</b>개</span>' : '') +
+      (lvBreak ? '<span class="rn-lvs">' + lvBreak + '</span>' : '');
     if (!results.length) {
       listEl.hidden = true;
       listEl.innerHTML = '';
       emptyEl.hidden = false;
-      if (currentFilter === '3') {
-        emptyT.textContent = 'Level 3는 준비 중이에요';
-        emptyS.textContent = 'Level 3 영상은 아직 준비 중이에요. 다른 레벨을 골라 보세요.';
-      } else {
-        emptyT.textContent = '검색 결과가 없어요';
-        emptyS.textContent = f.label + '에 ‘' + q + '’와 맞는 유닛이 없어요. 다른 키워드로 다시 검색해 보세요.';
-      }
+      emptyT.textContent = '검색 결과가 없어요';
+      emptyS.textContent = meta.scope + '에 ‘' + q + '’와 맞는 유닛이 없어요. 다른 키워드로 다시 검색해 보세요.';
       return;
     }
     emptyEl.hidden = true;
@@ -332,10 +348,14 @@
     CHAPTERS.forEach(function (ch) {
       var units = byCh[ch.key];
       if (!units) return;
-      var label = ch.label || ((ch.level !== 1 ? ch.levelName + ' · ' : '') + ch.title);
-      html += '<section class="chapter' + (ch.theme ? ' theme-' + ch.theme : '') + '" data-ch="' + ch.no + '" data-level="' + ch.level + '">' +
+      var isGrammar = ch.track === 'grammar';
+      var mark = isGrammar
+        ? '<span class="ch-lvl lvl-' + ch.level + '">' + esc(ch.levelName) + '</span>'
+        : '<span class="ch-bar" aria-hidden="true"></span>';
+      var title = isGrammar ? ch.title : (ch.label || ch.title);
+      html += '<section class="chapter' + (ch.theme ? ' theme-' + ch.theme : '') + '" data-ch="' + ch.no + '" data-level="' + ch.level + '" data-track="' + ch.track + '">' +
         '<header class="ch-head">' +
-          '<div class="ch-title"><h3><span class="ch-bar" aria-hidden="true"></span>' + esc(label) + '</h3></div>' +
+          '<div class="ch-title"><h3>' + mark + '<span class="ch-name">' + esc(title) + '</span></h3></div>' +
         '</header>' +
         '<div class="grid">' + units.map(cardHTML).join('') + '</div>' +
       '</section>';
@@ -441,47 +461,24 @@
   qClear.addEventListener('click', clearSearch);
 
   function applyFilter() {
-    var f = currentFilter;
-    var meta = FILTERS[f];
+    var meta = TRACKS[curTrack];
     catTabs.forEach(function (b) {
       var on = b.getAttribute('data-track') === curTrack;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
     });
-    levelPillsWrap.hidden = curTrack !== 'grammar';
-    levelPills.forEach(function (b) {
-      var on = b.getAttribute('data-filter') === curLevel;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    document.body.setAttribute('data-level', f);
     document.body.setAttribute('data-track', curTrack);
     if (guideEl) guideEl.textContent = meta.guide;
     qEl.placeholder = meta.placeholder;
     render();
   }
-  function setFilter(f) {
-    if (!FILTERS[f]) return;
-    if (f === 'holic') {
-      curTrack = 'holic';
-    } else {
-      curTrack = 'grammar';
-      curLevel = f;
-    }
-    currentFilter = f;
-    applyFilter();
-  }
   function setTrack(track) {
     if (track !== 'grammar' && track !== 'holic') return;
     if (track === curTrack) return;
     curTrack = track;
-    currentFilter = track === 'holic' ? 'holic' : curLevel;   // Grammar 로 돌아오면 기억해 둔 레벨 그대로
     applyFilter();
   }
-  levelPills.forEach(function (b) {
-    b.addEventListener('click', function () { setFilter(b.getAttribute('data-filter')); });
-  });
   catTabs.forEach(function (b, i) {
     b.addEventListener('click', function () { setTrack(b.getAttribute('data-track')); });
     b.addEventListener('keydown', function (e) {
@@ -526,7 +523,7 @@
 
   /* ── 시작 ─────────────────────────────────────────────────── */
   function startPage() {
-    setFilter(currentFilter);
+    applyFilter();
     var h = String(location.hash || '').replace(/^#/, '');
     if (h && UNIT_BY_KEY[h]) openUnit(h);
   }
@@ -590,11 +587,10 @@
     isLocked: function () { return locked; },
     idleMs: IDLE_MS,
     lastActive: function () { return lastActive; },
-    filter: function () { return currentFilter; },
-    setFilter: setFilter,
+    filter: function () { return curTrack; },
+    setFilter: setTrack,
     track: function () { return curTrack; },
     setTrack: setTrack,
-    level: function () { return curLevel; },
     results: function () { return results.map(function (u) { return u.key; }); }
   };
 })();
