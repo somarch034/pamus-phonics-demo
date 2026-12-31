@@ -34,8 +34,13 @@
     leaveOpen: false,
     /* 개인 코드번호 입장 */
     code: '', lookup: null, lookupCode: '', lookupBusy: false,
-    lookupTimeout: null, lookupTimer: null, helloCode: '', guestOpen: false
+    lookupTimeout: null, lookupTimer: null, helloCode: '', guestOpen: false,
+    /* 조용한 연결 끊김 감지·자동 복구 (game/speed 와 같은 방식) */
+    lastMsgAt: 0, pingAt: 0, pingDueAt: 0, stale: false, recoverAt: 0, lookupTries: 0
   };
+  var PING_EVERY = 1800;     // 입장 화면·로비·플레이 중 칠판에 확인 핑 보내는 주기
+  var PONG_WAIT = 2800;      // 확인 응답 대기 한도 (넘으면 끊긴 것으로 보고 조용히 재연결)
+  var RECOVER_WAIT = 7000;   // 재연결 후 다시 시도까지 기다리는 시간
   var VIEWS = { join: 'vJoin', lobby: 'vLobby', play: 'vPlay', result: 'vResult', wait: 'vWait', win: 'vWin' };
 
   /* ---------------------------------------------------------------- 허니컴 (황금 셔머) */
@@ -181,14 +186,57 @@
         if (conn !== R.rt) return;
         updateConnUI();
         var stt = conn.getStatus().state;
-        if (stt === 'ready' && !R.joined && R.code.length === 4 && !R.lookupBusy && (!R.lookup || R.lookup.code !== R.code)) scheduleLookup();
+        if (stt === 'ready' && !R.joined && !R.joining && R.code.length === 4 && (!R.lookup || R.lookup.code !== R.code)) {
+          clearTimeout(R.lookupTimer); clearTimeout(R.lookupTimeout);
+          sendLookup(R.code);
+        }
       },
-      onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
+      onPeerOpen: function () {
+        if (conn !== R.rt) return;
+        if (R.joined || R.joining) { sendHello(); return; }
+        /* 코드번호를 먼저 입력해 두었는데 연결이 늦게 열린 경우 — 조회를 바로 다시 보내요 */
+        if (R.code.length === 4 && R.room.length === 4) { clearTimeout(R.lookupTimer); R.lookupBusy = false; sendLookup(R.code); }
+      },
       onPeerClose: function () { if (conn === R.rt) updateConnUI(); }
     });
     R.rt = conn;
     R.connectedRoom = room;
     if (R.playerId) conn.setPlayerId(R.playerId);
+  }
+  /* ---- 조용한 연결 끊김 복구 (스피드 단어 만들기 c2523ab 와 같은 패턴) ---- */
+  function beePing() {
+    if (!R.rt || R.room.length !== 4 || document.visibilityState === 'hidden') return;
+    if (!R.playerId) ensurePid();
+    try { R.rt.send({ type: 'ping' }); } catch (e) { }
+    R.pingAt = Date.now();
+    if (!R.pingDueAt) R.pingDueAt = Date.now() + PONG_WAIT;
+  }
+  function beeRecover() {
+    if (R.room.length !== 4) return;
+    R.stale = true; R.pingDueAt = 0; R.pingAt = 0; R.lastMsgAt = Date.now(); R.recoverAt = Date.now();
+    updateConnUI();
+    connect(R.room);   // 기존 연결 닫고 새로 연결 (같은 playerId 유지)
+    if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    setTimeout(function () {
+      if (!R.rt) return;
+      if (R.joined || R.joining) {
+        R.helloCode = R.helloCode || (R.lookup && R.lookup.code) || R.code || '';
+        sendHello();
+      } else if (R.code.length === 4) {
+        R.lookup = null; R.lookupBusy = false;
+        clearTimeout(R.lookupTimer);
+        sendLookup(R.code);
+      }
+    }, 90);
+  }
+  function onResume() {
+    if (document.visibilityState === 'hidden') return;
+    if (R.room.length !== 4) return;
+    if (R.stale) return;
+    if (Date.now() - R.lastMsgAt > 9000) { beeRecover(); return; }
+    if (R.joined) { beePing(); return; }
+    if (R.code.length === 4) { R.lookup = null; R.lookupBusy = false; clearTimeout(R.lookupTimer); sendLookup(R.code); }
+    else beePing();
   }
   function ensurePid() {
     if (!R.playerId) R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
@@ -200,7 +248,11 @@
     try { R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, code: R.helloCode || '' }); } catch (e) { }
   }
   function onRtMessage(msg) {
+    R.lastMsgAt = Date.now(); R.pingDueAt = 0;
+    if (R.stale) { R.stale = false; updateConnUI(); }
     switch (msg.type) {
+      case 'pong':
+        break;
       case 'state':
         applyState(msg.state || null);
         break;
@@ -216,7 +268,7 @@
       case 'lookup_ok':
         if (msg.playerId !== R.playerId) break;
         if (String(msg.code || '') !== R.lookupCode) break;
-        R.lookupBusy = false; clearTimeout(R.lookupTimeout);
+        R.lookupBusy = false; R.lookupTries = 0; clearTimeout(R.lookupTimeout);
         R.lookup = msg.entry || null;
         R.lookupErr = '';
         joinError('');
@@ -230,7 +282,7 @@
       case 'lookup_err':
         if (msg.playerId !== R.playerId) break;
         if (String(msg.code || '') !== R.lookupCode) break;
-        R.lookupBusy = false; clearTimeout(R.lookupTimeout);
+        R.lookupBusy = false; R.lookupTries = 0; clearTimeout(R.lookupTimeout);
         R.lookup = null;
         joinError(msg.message || '등록되지 않은 코드예요. 칠판의 내 코드번호를 다시 확인해 주세요!');
         try { SFX.pop(); } catch (e) { }
@@ -394,10 +446,18 @@
     R.lookupTimeout = setTimeout(function () {
       if (R.lookupBusy && R.lookupCode === code) {
         R.lookupBusy = false;
+        R.lookupTries = (R.lookupTries || 0) + 1;
+        if (R.lookupTries <= 2) {
+          /* 응답이 없으면 연결이 조용히 끊겼을 수 있어요 — 다시 붙어서 조회를 한 번 더! */
+          joinError('칠판과 다시 연결하고 있어요...');
+          renderJoin();
+          beeRecover();
+          return;
+        }
         joinError('확인 응답이 없어요. 칠판과 연결을 확인하고 다시 [확인]을 눌러 주세요.');
         renderJoin();
       }
-    }, 2600);
+    }, 2200);
   }
   function doLookupNow() {
     clearTimeout(R.lookupTimer);
@@ -879,7 +939,7 @@
       var v = this.value.replace(/\D/g, '').slice(0, 4);
       if (this.value !== v) this.value = v;
       if (v !== R.code) {
-        R.code = v; R.lookup = null; R.lookupBusy = false; R.lookupCode = '';
+        R.code = v; R.lookup = null; R.lookupBusy = false; R.lookupCode = ''; R.lookupTries = 0;
         clearTimeout(R.lookupTimer); clearTimeout(R.lookupTimeout);
         joinError('');
         renderJoin();
@@ -943,6 +1003,21 @@
     render();
     if (R.room.length === 4 && R.code.length === 4) setTimeout(scheduleLookup, 500);
     R.tickTimer = setInterval(tick, 100);
+
+    /* 상태 동기화 감시 — 응답이 없으면 조용히 다시 붙어요 (입장 화면 포함) */
+    R.lastMsgAt = Date.now();
+    setInterval(function () {
+      if (!R.rt || R.room.length !== 4) return;
+      if (document.visibilityState === 'hidden') return;
+      var now = Date.now();
+      if (R.stale) { if (now - R.recoverAt > RECOVER_WAIT) beeRecover(); return; }
+      if (R.pingDueAt && now > R.pingDueAt) { beeRecover(); return; }
+      if (now - R.pingAt >= PING_EVERY) beePing();
+    }, 700);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
+    window.addEventListener('pageshow', onResume);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('online', onResume);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

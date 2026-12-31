@@ -8,8 +8,8 @@
 <meta name="description" content="제1회 채움 스펠링비 챔피언십 실시간 칠판 보드 — 5×5 참가자 명단·4자리 코드 발급, 학생별 VOCA 단계·Set 범위, O/X 생존 칠판, 최후의 1인까지! 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bee.css?v=4">
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="../bee.css?v=5">
+<link rel="stylesheet" href="board.css?v=5">
 </head>
 <body class="board-page">
 
@@ -48,7 +48,7 @@
       <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">연결 중...</span>
     </div>
   </div>
-  <div class="b-row2">
+  <div class="b-row2" id="bRow2">
     <div class="b-hud">
       <div class="b-stat b-stat-round"><small>ROUND</small><b><span id="roundNum">0</span><span class="round-total" id="roundTotalWrap" hidden><i>/</i><span id="roundTotal">10</span></span></b></div>
       <div class="b-stat b-stat-alive" id="aliveStat"><small>생존</small><b><span id="aliveNum">0</span><i>/</i><span id="totalNum">0</span></b></div>
@@ -66,10 +66,16 @@
 
 <main class="b-main">
 
-  <!-- ================================================================ LOBBY -->
-  <section id="lobbyView" class="b-lobby">
-    <div class="b-panel b-qr-card frame-gold">
-      <h2 class="b-panel-title">학생 폰으로 QR을 찍어요!</h2>
+  <!-- ================================================================ STEP 1 · 선생님 준비 모드 -->
+  <section id="setupView" class="b-setup">
+    <div class="setup-head">
+      <div class="setup-step">
+        <span class="step-num">1</span>
+        <div class="step-txt">
+          <b>선생님 준비 모드</b>
+          <small>대회 설정 · 학생 명단 · 4자리 코드를 준비하고 <em>[👑 대회 열기!]</em>를 눌러요</small>
+        </div>
+      </div>
       <div class="b-comp-ribbon academy" id="lobbyRibbon">
         <div class="b-comp-badges">
           <span class="scope-badge academy" id="lobbyScopeBadge"><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
@@ -77,69 +83,107 @@
         </div>
         <b class="b-comp-title" id="lobbyCompTitle">제1회 채움 스펠링비 챔피언십</b>
       </div>
-      <div class="b-qr-frame"><canvas id="qrCanvas" aria-label="학생 참가 QR 코드"></canvas></div>
-      <div class="b-room">방 코드 <b id="roomCode">----</b></div>
-      <div class="url-row">
-        <div class="url-pill" id="joinUrlText">…</div>
-        <button type="button" class="btn ghost small" id="copyLinkBtn">복사</button>
-      </div>
-      <p class="b-hint">최대 <b>25명 = 5×5</b> · 학생은 칠판에서 <b>내 이름 아래 #4자리 코드</b>를 보고 폰에 입력해요!</p>
-      <img class="b-qr-bee" src="../img/royal_bee.svg?v=3" alt="">
     </div>
 
-    <div class="b-lobby-right">
-      <div class="b-panel b-set-panel frame-gold">
-        <h2 class="b-panel-title">게임 설정 <small>(전체 기본값 · 로비에서 바꿀 수 있어요)</small></h2>
-        <div class="scope-bar" id="scopeBar" role="group" aria-label="대회 설정">
-          <span class="scope-kicker">대회 구분</span>
-          <div class="scope-seg" role="radiogroup" aria-label="학원 대회 또는 반별 대회">
-            <button type="button" class="scope-btn on" id="scopeAcademyBtn" data-scope="academy" role="radio" aria-checked="true" title="학원 전체 챔피언십">학원 대회</button>
-            <button type="button" class="scope-btn" id="scopeClassBtn" data-scope="class" role="radio" aria-checked="false" title="한 반끼리 대회">반별 대회</button>
+    <div class="setup-grid">
+      <div class="setup-left">
+        <div class="b-panel b-set-panel frame-gold">
+          <h2 class="b-panel-title">대회 설정 <small>(전체 기본값)</small></h2>
+          <div class="scope-bar" id="scopeBar" role="group" aria-label="대회 설정">
+            <span class="scope-kicker">대회 구분</span>
+            <div class="scope-seg" role="radiogroup" aria-label="학원 대회 또는 반별 대회">
+              <button type="button" class="scope-btn on" id="scopeAcademyBtn" data-scope="academy" role="radio" aria-checked="true" title="학원 전체 챔피언십">학원 대회</button>
+              <button type="button" class="scope-btn" id="scopeClassBtn" data-scope="class" role="radio" aria-checked="false" title="한 반끼리 대회">반별 대회</button>
+            </div>
+            <label class="scope-field" for="scopeLabelInput">
+              <span id="scopeLabelCaption">행사 이름</span>
+              <input id="scopeLabelInput" class="scope-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="예: 제1회 · 2027 겨울방학" aria-label="대회 이름">
+            </label>
+            <span class="scope-sep" aria-hidden="true"></span>
+            <span class="scope-kicker">경기 규칙</span>
+            <div class="scope-seg mode-seg" role="radiogroup" aria-label="서바이벌 또는 다득점">
+              <button type="button" class="scope-btn on" id="modeSurvivalBtn" data-mode="survival" role="radio" aria-checked="true" title="틀리면 탈락 · 최후의 1인">서바이벌</button>
+              <button type="button" class="scope-btn" id="modeScoreBtn" data-mode="score" role="radio" aria-checked="false" title="틀려도 탈락 없이 · 정답 많은 순">다득점</button>
+            </div>
+            <select id="selRounds" class="select-b scope-rounds" aria-label="총 라운드 수" title="총 라운드 수 (다득점 모드)" hidden>
+              <option value="5">5라운드</option>
+              <option value="10">10라운드</option>
+              <option value="15">15라운드</option>
+              <option value="20">20라운드</option>
+            </select>
           </div>
-          <label class="scope-field" for="scopeLabelInput">
-            <span id="scopeLabelCaption">행사 이름</span>
-            <input id="scopeLabelInput" class="scope-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="예: 제1회 · 2027 겨울방학" aria-label="대회 이름">
-          </label>
-          <span class="scope-sep" aria-hidden="true"></span>
-          <span class="scope-kicker">경기 규칙</span>
-          <div class="scope-seg mode-seg" role="radiogroup" aria-label="서바이벌 또는 다득점">
-            <button type="button" class="scope-btn on" id="modeSurvivalBtn" data-mode="survival" role="radio" aria-checked="true" title="틀리면 탈락 · 최후의 1인">서바이벌</button>
-            <button type="button" class="scope-btn" id="modeScoreBtn" data-mode="score" role="radio" aria-checked="false" title="틀려도 탈락 없이 · 정답 많은 순">다득점</button>
+          <div class="b-set-grid">
+            <label><span>VOCA 단계</span><select id="selLevel" class="select-b" aria-label="VOCA 단계"></select></label>
+            <label><span>시작 Set</span><select id="selFrom" class="select-b" aria-label="시작 Set"></select></label>
+            <label><span>끝 Set</span><select id="selTo" class="select-b" aria-label="끝 Set"></select></label>
+            <label><span>라운드 시간</span><select id="selTime" class="select-b" aria-label="라운드 시간"></select></label>
+            <label><span>대전 방식</span><select id="selTeam" class="select-b" aria-label="대전 방식"></select></label>
           </div>
-          <select id="selRounds" class="select-b scope-rounds" aria-label="총 라운드 수" title="총 라운드 수 (다득점 모드)" hidden>
-            <option value="5">5라운드</option>
-            <option value="10">10라운드</option>
-            <option value="15">15라운드</option>
-            <option value="20">20라운드</option>
-          </select>
-        </div>
-        <div class="b-set-grid">
-          <label><span>VOCA 단계</span><select id="selLevel" class="select-b" aria-label="VOCA 단계"></select></label>
-          <label><span>시작 Set</span><select id="selFrom" class="select-b" aria-label="시작 Set"></select></label>
-          <label><span>끝 Set</span><select id="selTo" class="select-b" aria-label="끝 Set"></select></label>
-          <label><span>라운드 시간</span><select id="selTime" class="select-b" aria-label="라운드 시간"></select></label>
-          <label><span>대전 방식</span><select id="selTeam" class="select-b" aria-label="대전 방식"></select></label>
-        </div>
-        <div class="b-set-foot">
-          <p class="b-set-summary" id="setSummary"></p>
-          <div class="b-set-actions">
-            <span class="b-save-note" id="saveNote">이 브라우저에 자동 저장 · 새로고침해도 명단·코드·범위가 그대로!</span>
-            <button type="button" class="btn ghost small" id="resetAllBtn">초기화</button>
+          <div class="b-set-foot">
+            <p class="b-set-summary" id="setSummary"></p>
+            <div class="b-set-actions">
+              <button type="button" class="btn ghost small" id="resetAllBtn">초기화</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="b-panel b-roster-panel frame-royal">
-        <div class="b-roster-head">
-          <h2 class="b-panel-title">참가자 명단 · 코드 발급 <span class="b-count" id="rosterCount">0/25</span>
-            <span class="b-count-in" id="rosterInCount">입장 0명</span></h2>
-          <div class="b-bulk">
-            <input id="rosterBulkInput" class="b-bulk-input" type="text" placeholder="이름 여러 명 한 번에 추가 — 민수, 지우, 서연" autocomplete="off" aria-label="학생 이름 여러 명 추가">
-            <button type="button" class="btn ghost small" id="rosterAddBtn">+ 학생 추가</button>
+      <div class="setup-right">
+        <div class="b-panel b-roster-panel frame-royal">
+          <div class="b-roster-head">
+            <h2 class="b-panel-title">참가자 명단 · 코드 발급 <span class="b-count" id="rosterCount">0/25</span>
+              <span class="b-count-in" id="rosterInCount">입장 0명</span></h2>
+            <div class="b-bulk">
+              <input id="rosterBulkInput" class="b-bulk-input" type="text" placeholder="이름 여러 명 한 번에 추가 — 민수, 지우, 서연" autocomplete="off" aria-label="학생 이름 여러 명 추가">
+              <button type="button" class="btn ghost small" id="rosterAddBtn">+ 학생 추가</button>
+            </div>
           </div>
+          <div class="b-grid b-roster-grid" id="lobbyGrid" aria-label="참가자 명단 5×5 칠판"></div>
+          <p class="b-hint b-rule">학생은 칠판 타일의 <b>이름 아래 #4자리 코드</b>를 폰에 입력해요 · 타일을 누르면 이름·코드·단계·Set 수정! · 정답 <b class="t-ok">O 생존</b> / 오답·시간 초과 <b class="t-x">X 탈락</b> → 최후의 1인!</p>
         </div>
-        <div class="b-grid b-roster-grid" id="lobbyGrid" aria-label="참가자 명단 5×5 칠판"></div>
-        <p class="b-hint b-rule">학생은 칠판 타일의 <b>이름 아래 #4자리 코드</b>를 폰에 입력해요 · 타일을 누르면 이름·코드·단계·Set 수정! · 정답 <b class="t-ok">O 생존</b> / 오답·시간 초과 <b class="t-x">X 탈락</b> → 최후의 1인!</p>
+      </div>
+    </div>
+
+    <div class="setup-cta">
+      <p class="setup-cta-note">설정 · 명단 · 코드는 이 브라우저에 자동 저장돼요 — 새로고침해도 그대로!<br>
+        <b>[👑 대회 열기!]</b>를 누르면 준비 화면이 사라지고, 깨끗한 <b>5×5 대회 칠판</b>이 열려요.</p>
+      <button type="button" class="btn royal-cta" id="openHallBtn"><span class="cta-crown" aria-hidden="true">👑</span> 대회 열기!</button>
+    </div>
+  </section>
+
+  <!-- ================================================================ STEP 2 · 5×5 대회 칠판 (대회 열기) -->
+  <section id="hallView" class="b-hall" hidden>
+    <div class="hall-head">
+      <div class="hall-ribbon academy" id="hallRibbon">
+        <div class="hall-ribbon-top">
+          <span class="scope-badge academy" id="hallScopeBadge"><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
+          <span class="mode-badge survival" id="hallModeBadge"><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
+          <span class="hall-count" id="hallCount">입장 <b>0</b>명 · 명단 <b>0</b>명</span>
+        </div>
+        <b class="hall-title" id="hallTitle">제1회 채움 스펠링비 챔피언십</b>
+        <span class="hall-meta" id="hallMeta"></span>
+      </div>
+      <div class="hall-actions">
+        <button type="button" class="btn ghost hall-edit-btn" id="hallEditBtn">⚙️ 설정 수정</button>
+        <button type="button" class="btn primary big hall-start-btn" id="hallStartBtn">🎮 대회 시작!</button>
+      </div>
+    </div>
+
+    <div class="hall-main">
+      <aside class="b-panel hall-side frame-gold">
+        <h2 class="b-panel-title">학생 폰으로 QR을 찍어요!</h2>
+        <div class="b-qr-frame hall-qr"><canvas id="qrCanvas" aria-label="학생 참가 QR 코드"></canvas></div>
+        <div class="b-room">방 코드 <b id="roomCode">----</b></div>
+        <div class="url-row">
+          <div class="url-pill" id="joinUrlText">…</div>
+          <button type="button" class="btn ghost small" id="copyLinkBtn">복사</button>
+        </div>
+        <p class="b-hint">칠판에서 <b>내 이름 아래 #4자리 코드</b>를 폰에 입력해요!</p>
+        <button type="button" class="btn ghost small hall-newroom" id="newRoomBtn">새 방 코드</button>
+        <img class="b-qr-bee" src="../img/royal_bee.svg?v=3" alt="">
+      </aside>
+      <div class="hall-grid-wrap frame-royal">
+        <div class="hall-grid" id="hallGrid" aria-label="5×5 대회 참가자 칠판"></div>
       </div>
     </div>
   </section>
@@ -279,7 +323,7 @@
 <script src="../core.js?v=4"></script>
 <script src="../qr.js?v=2"></script>
 <script src="../sfx.js?v=3"></script>
-<script src="../realtime.js?v=2"></script>
-<script src="board.js?v=4"></script>
+<script src="../realtime.js?v=3"></script>
+<script src="board.js?v=5"></script>
 </body>
 </html>

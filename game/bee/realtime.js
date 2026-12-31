@@ -315,7 +315,9 @@
       if (role === 'host') {
         if (msg._from === 'host') return;
         if (msg._to && msg._to !== 'host') return;
-        if (via === 'peer' && conn && msg.type === 'hello' && msg.playerId) conn.__pid = msg.playerId;
+        // hello 뿐 아니라 어떤 메시지든 playerId 가 실려 오면 그 conn 이 누구인지 기억
+        // (코드 조회 lookup → hello 순서라서, hello 만 기억하면 lookup_ok 응답(_to)이 폰에 도착하지 않아요!)
+        if (via === 'peer' && conn && msg.playerId) conn.__pid = msg.playerId;
       } else {
         if (msg._from !== 'host') return;
         if (msg._to && msg._to !== playerId) return;

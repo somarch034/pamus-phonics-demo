@@ -322,7 +322,7 @@ body.bee-page { padding-top: var(--band-top); padding-bottom: calc(var(--band-bo
 .lb-bee { width: clamp(46px, 14vw, 64px); height: auto; display: block; flex: 0 0 auto; filter: drop-shadow(0 4px 8px rgba(8, 6, 22, .45)); animation: beeFloat 2.8s ease-in-out infinite alternate; }
 .lb-hero { --fs: clamp(28px, 9.2vw, 44px); font-size: var(--fs); transform: rotate(-2.5deg); }
 .j-ribbon {
-  margin: 3px 0 5px; display: inline-flex; align-items: center;
+  margin: 5px 0 6px; display: inline-flex; align-items: center;
   background: linear-gradient(180deg, #FFE78F 0%, #F4C95D 48%, #D99B26 100%);
   color: #3A2606; font-size: 14px; letter-spacing: .01em;
   padding: 5px 26px 6px;
@@ -759,7 +759,7 @@ body.bee-page { padding-top: var(--band-top); padding-bottom: calc(var(--band-bo
 .p-comp { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; margin: -3px 0 8px; text-align: center; }
 .p-comp b { font-weight: 400; font-size: 13.5px; color: #FFE9A8; letter-spacing: .01em; }
 .p-comp .scope-badge, .p-comp .mode-badge { font-size: 11px; padding: 1px 8px 1px 5px; }
-.j-scope-tag { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 1px 0 -9px; line-height: 1; position: relative; z-index: 2; }
+.j-scope-tag { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 4px 0 0; line-height: 1; position: relative; z-index: 2; }
 .j-scope-tag .scope-badge, .j-scope-tag .mode-badge { font-size: 12px; padding: 3px 11px 3px 8px; }
 .j-scope-tag .scope-badge .sb-ico, .j-scope-tag .mode-badge .sb-ico { width: 14px; height: 14px; }
 .j-ribbon.class {

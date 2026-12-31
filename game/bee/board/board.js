@@ -21,6 +21,7 @@
   var params = new URLSearchParams(location.search);
   var LS_KEY = 'chaeum_bee_board_v1';
   var LS_ROSTER = 'chaeum_bee_roster_v1';
+  var LS_STEP = 'chaeum_bee_step';      // STEP 1 준비 모드 | STEP 2 대회 칠판 (sessionStorage)
   var BGM_LS = 'chaeum_bee_bgm';
   var BGM_TRACK_LS = 'chaeum_bee_bgm_track';
   var MAX = CFG.maxPlayers || 25;
@@ -43,7 +44,8 @@
     bgmInit: false, applying: false,
     reEditRid: null, reDeleteArm: 0,
     roundStartedAt: 0, pausedAt: 0, finishArm: false, finishArmTimer: null,
-    _urlScope: false, _lsScope: false, _urlMode: false, _lsMode: false
+    _urlScope: false, _lsScope: false, _urlMode: false, _lsMode: false,
+    uiStep: 'setup'             // lobby 단계의 화면: setup(선생님 준비 모드) | hall(대회 열기 5×5 칠판)
   };
 
   /* ---------------------------------------------------------------- helpers */
@@ -378,7 +380,25 @@
         if (sp) { sp.connected = true; resendWord(sp); }
         broadcastState();
         break;
+      case 'ping': case 'sync_req':
+        handlePing(msg);
+        break;
     }
+  }
+  /* 폰이 보낸 확인 핑 — 조용히 끊겼는지 확인하는 용도라 요청한 폰(_to)에게만 바로 응답해요.
+     (BroadcastChannel 이 아닌 PeerJS 경로에서도 폰의 conn.__pid 가 실려 오므로 도착해요) */
+  function handlePing(msg) {
+    var pid = String(msg.playerId || '').slice(0, 32);
+    var wasOff = false;
+    if (pid) {
+      var p = findPlayer(pid);
+      if (p && p.connected === false) { p.connected = true; wasOff = true; }
+    }
+    if (!B.rt) return;
+    var m = { type: 'state', state: publicState() };
+    if (pid) m._to = pid;
+    try { B.rt.send(m); } catch (e) { }
+    if (wasOff) renderAll();
   }
   function handleLookup(msg) {
     var pid = String(msg.playerId || '').slice(0, 32);
@@ -1021,6 +1041,7 @@
     hideWinnerModal();
     clearTimeout(B.winnerTimer);
     B.phase = 'lobby';
+    B.uiStep = 'hall'; saveStep();
     B.round = 0; B.winners = []; B.coWin = false; B.finale = false; B.current = {}; B.cellMarks = {}; B.ranking = []; B.finishEarly = false;
     B.paused = false; B.remainMs = 0; B.finishArm = false; clearTimeout(B.finishArmTimer);
     B.players.forEach(function (p) {
@@ -1049,13 +1070,38 @@
   /* ======================================================================
      RENDER
      ====================================================================== */
+  /* ======================================================================
+     STEP 1 (선생님 준비 모드) ↔ STEP 2 (대회 열기 5×5 칠판)
+     ====================================================================== */
+  function saveStep() { try { sessionStorage.setItem(LS_STEP, B.uiStep); } catch (e) { } }
+  function isHall() { return B.phase === 'lobby' && B.uiStep === 'hall'; }
+  function openHall() {
+    if (B.phase !== 'lobby') return;
+    B.uiStep = 'hall'; saveStep(); B.qrKey = '';
+    renderAll();
+    try { SFX.blip(); } catch (e) { }
+    toast('대회 칠판을 열었어요! 학생은 QR을 찍거나 칠판의 #4자리 코드를 폰에 입력해요.', 2400);
+  }
+  function editSettings() {
+    if (B.phase !== 'lobby') return;
+    B.uiStep = 'setup'; saveStep();
+    renderAll();
+    try { SFX.pop(); } catch (e) { }
+    toast('설정 수정 — 학생 명단·코드는 그대로예요!', 1700);
+  }
+
   function renderAll() {
-    $('#lobbyView').hidden = B.phase !== 'lobby';
-    $('#gameView').hidden = B.phase === 'lobby';
-    if (B.phase === 'lobby') { renderQR(); renderLobbyGrid(); }
+    var lobby = B.phase === 'lobby';
+    var hall = isHall();
+    $('#setupView').hidden = !(lobby && !hall);
+    $('#hallView').hidden = !hall;
+    $('#gameView').hidden = lobby;
+    document.body.classList.toggle('in-lobby', lobby);
+    var r2 = $('#bRow2'); if (r2) r2.hidden = lobby;
+    if (lobby) { renderQR(); renderLobbyGrid(); renderHallGrid(); }
     renderHeader();
     renderSettingsUI();
-    if (B.phase !== 'lobby') {
+    if (!lobby) {
       renderTeamStrip();
       renderGrid();
       renderLiveBar();
@@ -1094,6 +1140,10 @@
     var rib = $('#lobbyRibbon'); if (rib) rib.className = 'b-comp-ribbon ' + si.scope;
     paintBadge($('#lobbyScopeBadge'), si); paintModeBadge($('#lobbyModeBadge'), mi);
     var lct = $('#lobbyCompTitle'); if (lct) { lct.textContent = si.title; lct.title = si.title; }
+    /* STEP 2 대회 칠판 헤더 — 대회 배지 · 규칙 배지 · 대회 이름 */
+    paintBadge($('#hallScopeBadge'), si); paintModeBadge($('#hallModeBadge'), mi);
+    var hr = $('#hallRibbon'); if (hr) hr.className = 'hall-ribbon ' + si.scope + (mi.isScore ? ' is-score' : '');
+    var ht = $('#hallTitle'); if (ht) { ht.textContent = si.title; ht.title = si.title; }
     document.title = si.title + (mi.isScore ? ' · 다득점 ' + mi.totalRounds + '라운드' : ' · 서바이벌') + ' · 칠판 보드';
 
     var editable = B.phase === 'lobby';
@@ -1133,6 +1183,12 @@
       ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌') +
       ' · 최대 ' + MAX + '명';
     $('#setSummary').textContent = sum;
+    var hm = $('#hallMeta');
+    if (hm) {
+      hm.textContent = (lv ? lv.name : B.levelId) + ' · Set ' + B.from + '~' + B.to + ' · ' + B.timeSec + '초 · ' +
+        (B.teamCount ? ('팀전 ' + B.teamCount + '팀') : '개인전') +
+        ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌');
+    }
   }
 
   function renderLobbyGrid() {
@@ -1198,6 +1254,42 @@
       ic.textContent = '입장 ' + inN + '명';
       ic.style.opacity = inN ? '1' : '.65';
     }
+  }
+
+  /* STEP 2 · 대회가 열린 5×5 칠판 — 이름 + #4자리 코드 + 입장 배지 (설정/입력 없음, 크고 깨끗하게!) */
+  function renderHallGrid() {
+    var grid = $('#hallGrid'); if (!grid) return;
+    var html = '';
+    for (var slot = 0; slot < COLS * ROWS; slot++) {
+      var e = rosterBySlot(slot);
+      var gue = e ? null : playerBySlot(slot);
+      if (e) {
+        var p = playerByRid(e.rid);
+        var joined = !!p;
+        html += '<div class="hcell ' + (joined ? 'hcell-in' : 'hcell-wait') + '" data-slot="' + slot + '" data-rid="' + esc(e.rid) + '">' +
+          '<span class="hcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<div class="hcell-name">' + esc(e.name) + '</div>' +
+          '<div class="hcell-code"># ' + esc(e.code) + '</div>' +
+          '<div class="hcell-state">' + (joined ? '<span class="in-badge">✓ 입장 완료</span>' : '대기 중') + '</div>' +
+        '</div>';
+      } else if (gue) {
+        html += '<div class="hcell hcell-in hcell-guest" data-slot="' + slot + '">' +
+          '<button type="button" class="hcell-kick" data-kick="' + esc(gue.id) + '" aria-label="' + esc(gue.name) + ' 빼기">✕</button>' +
+          '<span class="hcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<div class="hcell-name">' + esc(gue.name) + '</div>' +
+          '<div class="hcell-code hcell-guest-tag">이름 입장 · 게스트</div>' +
+          '<div class="hcell-state"><span class="in-badge">✓ 입장 완료</span></div>' +
+        '</div>';
+      } else {
+        html += '<div class="hcell hcell-empty" data-slot="' + slot + '"><span class="hcell-slot">' + pad2(slot + 1) + '</span></div>';
+      }
+    }
+    grid.innerHTML = html;
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-kick]'), function (btn) {
+      btn.addEventListener('click', function (ev) { ev.stopPropagation(); askKick(this.dataset.kick); });
+    });
+    var hc = $('#hallCount');
+    if (hc) hc.innerHTML = '입장 <b>' + B.players.length + '</b>명 · 명단 <b>' + B.roster.length + '</b>명';
   }
 
   function renderTeamStrip() {
@@ -1549,6 +1641,7 @@
     loadRoster();
     applyRoomDefaultsToRoster();
     saveRoster();
+    try { B.uiStep = sessionStorage.getItem(LS_STEP) === 'hall' ? 'hall' : 'setup'; } catch (e) { B.uiStep = 'setup'; }
     fillLevelSelect();
     fillSetSelects();
     fillTimeSelect();
@@ -1699,6 +1792,14 @@
       if (B.phase === 'lobby') startRound();
       else if (B.phase === 'reveal' && !B.finale) startRound();
       else if (B.phase === 'winner') onAgain();
+    });
+    /* STEP 1 ↔ STEP 2 */
+    $('#openHallBtn').addEventListener('click', openHall);
+    $('#hallEditBtn').addEventListener('click', editSettings);
+    $('#hallStartBtn').addEventListener('click', function () {
+      if (B.phase !== 'lobby') return;
+      if (!B.players.length) { toast('먼저 학생이 입장해야 시작할 수 있어요! 칠판의 QR·방 코드를 알려 주세요.', 2200); return; }
+      startRound();
     });
     $('#pauseBtn').addEventListener('click', togglePause);
     $('#againBtn').addEventListener('click', onAgain);
