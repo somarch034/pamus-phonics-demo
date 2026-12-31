@@ -270,6 +270,28 @@
       ctx: ctx ? ctx.state : null, gain: bgm.gainNode && ctx ? bgm.gainNode.gain.value : null, timer: !!bgm.timer
     };
   }
+  /* 🔉 iOS Safari: 배경·잠금 갔다 돌아오면 AudioContext 가 suspended/interrupted 로 남아 음악이 꺼져요.
+     → 복귀(visibilitychange·pageshow·focus)와 다음 터치(pointerdown·touchstart) 때 resume() + BGM 재개.
+     (음소거(bgm.on=false) · 일시정지(bgm.paused) · 탭 숨김 · 마이크 듣는 중 상태는 기존 규칙이 그대로 막아 줌) */
+  function audioResume() {
+    try {
+      var c = getCtx();
+      if (!c) return 'noctx';
+      if (c.state !== 'running') {
+        try { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      }
+      if (bgm.on) {
+        if (!bgm.started) bgmStart();
+        else {
+          if (!bgm.timer) bgm.timer = setInterval(bgmTick, 90);
+          try { bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.05); } catch (e) { }
+          bgmApplyGain();
+          bgmTick();
+        }
+      }
+      return c.state;
+    } catch (e) { return 'err'; }
+  }
 
   /* 짧은 잡음(노이즈) 버스트 — 펑! 터지는 소리의 공기감 */
   function noiseBurst(dur, vol, cutoff, delay) {
@@ -409,5 +431,6 @@
   sfx.bgmGetTrack = function () { return bgm.trackId; };
   sfx.bgmTracks = function () { return BGM_TRACKS.map(function (t) { return { id: t.id, name: t.name }; }); };
   sfx.bgmDebug = bgmDebug;
+  sfx.audioResume = audioResume;
   global.ChaeumSfx = sfx;
 })(window);

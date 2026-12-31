@@ -262,12 +262,20 @@
       case 'pass': handlePass(msg.playerId, msg); break;
       case 'listening': handleListening(msg.playerId, !!msg.on); break;
       case 'bye': handleBye(msg.playerId); break;
-      case 'ping': broadcastState(); break;
+      case 'ping': case 'sync_req': replyState(msg.playerId); break;
     }
   }
   function broadcastState() {
     if (!B.rt) return;
     try { B.rt.send({ type: 'state', state: publicState() }); } catch (e) { }
+  }
+  /* 폰이 상태를 다시 요청(sync_req)하면 — 요청한 폰에게만 최신 상태를 바로 돌려줘요.
+     (대기 중이거나, 배경에 있다 돌아온 폰이 끊긴 화면에 머물지 않도록) */
+  function replyState(pid) {
+    if (!B.rt) return;
+    var m = { type: 'state', state: publicState() };
+    if (pid) m._to = pid;
+    try { B.rt.send(m); } catch (e) { }
   }
   function sendFuse(level) {
     if (!B.rt) return;
@@ -276,6 +284,21 @@
   /* 🎵 BGM 규칙: 게임 진행 중(playing)에만 재생 — 로비·일시정지·우승 화면에서는 자동 음소거 */
   function syncBgm() {
     try { if (SFX && SFX.bgmPause) SFX.bgmPause(!(B.phase === 'playing' && !B.paused)); } catch (e) { }
+  }
+  /* 🔉 iOS Safari: 배경·잠금을 갔다 돌아오면 AudioContext 가 멈춰 음악이 꺼져요.
+     → 돌아오자마자(visibilitychange·pageshow·focus) + 다음 터치(pointerdown·touchstart)에 resume + BGM 재개.
+     게임 중(playing)이고 🔇 음소거·⏸ 정지·🎤 마이크 듣는 중이 아니면 그대로 다시 들려요. */
+  function resumeBgmOnReturn() {
+    if (!SFX) return;
+    try { syncBgm(); } catch (e) { }
+    try { if (SFX.audioResume) SFX.audioResume(); } catch (e) { }
+  }
+  function bindBgmResumeEvents() {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resumeBgmOnReturn(); });
+    window.addEventListener('pageshow', resumeBgmOnReturn);
+    window.addEventListener('focus', resumeBgmOnReturn);
+    document.addEventListener('pointerdown', resumeBgmOnReturn, true);
+    document.addEventListener('touchstart', resumeBgmOnReturn, true);
   }
   function listeningCount() {
     var n = 0;
@@ -336,9 +359,9 @@
     if (p) {
       clearGoneTimer(pid);
       p.name = name; p.connected = true;
-      if (conny && p.conny !== conny && !connyTaken(conny, pid)) p.conny = conny;
+      if (!msg.resync && conny && p.conny !== conny && !connyTaken(conny, pid)) p.conny = conny;
       if (B.teamCount && p.team < 0) p.team = CORE.leastFilledTeam(B.players, B.teamCount, pid);
-      sendWelcome(p, { rejoined: true });
+      sendWelcome(p, { rejoined: true, resync: !!msg.resync });
       broadcastState(); renderAll();
       return;
     }
@@ -350,10 +373,12 @@
       rebindPlayerId(oldId, pid);
       same.name = name; same.connected = true;
       try { B.rt.send({ type: 'replaced', _to: oldId }); } catch (e) { }
-      SFX.blip();
-      sendWelcome(same, { rejoined: true });
+      if (!msg.resync) {
+        SFX.blip();
+        toast('🔄 ' + same.name + '님이 다시 들어왔어요! 💥' + same.booms + ' · 💨' + same.passes + ' 그대로 이어서 해요!', 2300);
+      }
+      sendWelcome(same, { rejoined: true, resync: !!msg.resync });
       broadcastState(); renderAll();
-      toast('🔄 ' + same.name + '님이 다시 들어왔어요! 💥' + same.booms + ' · 💨' + same.passes + ' 그대로 이어서 해요!', 2300);
       return;
     }
     if (B.players.length >= MAX_PLAYERS) {
@@ -418,7 +443,16 @@
       return;
     }
     p.connected = false;
-    passIfHolderLeft(pid);
+    // 같은 학생이 새로고침·앱 복귀로 곧 돌아올 수 있어요 → 폭탄 넘기기는 4초 유예 (그 사이 돌아오면 그대로!)
+    if (!B.goneTimers[pid]) {
+      B.goneTimers[pid] = setTimeout(function () {
+        delete B.goneTimers[pid];
+        var q = findPlayer(pid);
+        if (!q || q.connected !== false) return;
+        passIfHolderLeft(pid);
+        broadcastState(); renderAll();
+      }, 4000);
+    }
     broadcastState(); renderAll();
     toast('🚪 ' + p.name + '님이 나갔어요 — 같은 이름으로 다시 들어오면 💥' + p.booms + ' · 💨' + p.passes + ' 그대로 이어가요!', 2500);
   }
@@ -1196,6 +1230,7 @@
     $('#kickOkBtn').addEventListener('click', function () { if (B.kickTarget) kickPlayer(B.kickTarget); });
 
     initBgm();
+    bindBgmResumeEvents();
     window.addEventListener('pointerdown', function once() {
       try { SFX.warm(); } catch (e) { }
       window.removeEventListener('pointerdown', once);
@@ -1210,6 +1245,14 @@
       e.preventDefault();
       closeRoomBroadcast('closed');
       var href = tLink.getAttribute('href');
+      setTimeout(function () { location.href = href; }, 160);
+    });
+    // 🏠 플레이그라운드로 나가기: 학생 폰 전부 room_closed 로 정리한 뒤 이동
+    var hallLink = $('#hallLink');
+    if (hallLink) hallLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      closeRoomBroadcast('closed');
+      var href = hallLink.getAttribute('href');
       setTimeout(function () { location.href = href; }, 160);
     });
     window.addEventListener('pagehide', function () { closeRoomBroadcast('closed'); });

@@ -44,6 +44,8 @@
   var N = { C3: 130.81, D3: 146.83, E3: 164.81, G2: 98.00, A2: 110.00, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
   var BGM_MASTER = 0.03;   // 🔉 2026-12-31 기본 BGM 하향 (0.07 → 0.03 · 수업 방해 없이 은은하게)
   var BGM_DUCK = 0.009;    // 발음 듣기·말하기 중 자동 감쇠 (0.022 → 0.009)
+  var BGM_MIC_MUTE = 0.0001;   // 🎤 음성인식 중 — 아이폰 Safari 마이크 보호용 완전 음소거
+  var micMuted = false;
 
   /* 음이름("E5") → 주파수(Hz). 시퀀스 문자열: 음이름 · '.'=쉼표 · '|'=무시 */
   var _PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -169,7 +171,8 @@
     var hidden = (typeof document !== 'undefined') && document.hidden;
     var duck = bgm.ducked || bgm.softDucked;   // 발음 듣기 중이거나 말하기 문제 모달이 열려 있으면 ~0.009 로 속삭이듯
     var target = (bgm.on && bgm.started && !bgm.paused && !hidden) ? (duck ? BGM_DUCK : BGM_MASTER) : 0;
-    try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, 0.12); }
+    if (micMuted) target = BGM_MIC_MUTE;       // 듣는 동안에는 0.0001 로 급강하 (아이폰 마이크 먹통 방지)
+    try { bgm.gainNode.gain.setTargetAtTime(target, ctx.currentTime, micMuted ? 0.012 : 0.12); }
     catch (e) { try { bgm.gainNode.gain.value = target; } catch (e2) { } }
   }
   function bgmNote(freq, t, dur, vol, type, att) {
@@ -190,6 +193,7 @@
     if (!c || !bgm.on || !bgm.started || !bgm.gainNode) return;
     try { bgm.ducked = !!(global.speechSynthesis && global.speechSynthesis.speaking); } catch (e) { bgm.ducked = false; }
     bgmApplyGain();
+    if (micMuted) { bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.12); return; }   // 듣는 동안은 새 음도 예약하지 않아요
     if (bgm.paused || ((typeof document !== 'undefined') && document.hidden)) {
       bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.12);
       return;
@@ -239,6 +243,13 @@
     bgm.paused = !!p;
     if (bgm.on && ctx) bgmApplyGain();
   }
+  /* 🎤 아이폰 Safari: 음성인식(Web Speech)이 켜져 있는 동안 Web Audio 를 내보내면 마이크가 먹통이 돼요.
+     → 듣는 동안에는 BGM 완전 음소거(0.0001 로 급강하), 끝나면 원래대로! */
+  function micMute(on) {
+    micMuted = !!on;
+    if (ctx && bgm.gainNode) bgmApplyGain();
+  }
+  function isMicMuted() { return micMuted; }
   /* 말하기(마이크) 문제 모달이 열려 있는 동안 BGM 을 ~0.009 로 자동 감쇠 (음성인식 방해 방지) */
   function bgmDuck(on) {
     bgm.softDucked = !!on;
@@ -254,10 +265,32 @@
   }
   function bgmDebug() {
     return {
-      on: bgm.on, started: bgm.started, paused: bgm.paused, ducked: bgm.ducked || bgm.softDucked, softDucked: bgm.softDucked, step: bgm.step,
+      on: bgm.on, started: bgm.started, paused: bgm.paused, ducked: bgm.ducked || bgm.softDucked, softDucked: bgm.softDucked, micMuted: micMuted, step: bgm.step,
       track: bgm.trackId,
       ctx: ctx ? ctx.state : null, gain: bgm.gainNode && ctx ? bgm.gainNode.gain.value : null, timer: !!bgm.timer
     };
+  }
+  /* 🔉 iOS Safari: 배경·잠금 갔다 돌아오면 AudioContext 가 suspended/interrupted 로 남아 음악이 꺼져요.
+     → 복귀(visibilitychange·pageshow·focus)와 다음 터치(pointerdown·touchstart) 때 resume() + BGM 재개.
+     (음소거(bgm.on=false) · 일시정지(bgm.paused) · 탭 숨김 상태는 bgmApplyGain 이 그대로 막아 줌) */
+  function audioResume() {
+    try {
+      var c = getCtx();
+      if (!c) return 'noctx';
+      if (c.state !== 'running') {
+        try { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      }
+      if (bgm.on) {
+        if (!bgm.started) bgmStart();
+        else {
+          if (!bgm.timer) bgm.timer = setInterval(bgmTick, 90);
+          try { bgm.nextTime = Math.max(bgm.nextTime, c.currentTime + 0.05); } catch (e) { }
+          bgmApplyGain();
+          bgmTick();
+        }
+      }
+      return c.state;
+    } catch (e) { return 'err'; }
   }
 
   var sfx = {
@@ -319,10 +352,13 @@
   sfx.bgmEnable = bgmEnable;
   sfx.bgmPause = bgmPause;
   sfx.bgmDuck = bgmDuck;
+  sfx.micMute = micMute;
+  sfx.isMicMuted = isMicMuted;
   sfx.bgmIsOn = function () { return bgm.on; };
   sfx.bgmTrack = bgmSetTrack;
   sfx.bgmGetTrack = function () { return bgm.trackId; };
   sfx.bgmTracks = function () { return BGM_TRACKS.map(function (t) { return { id: t.id, name: t.name }; }); };
   sfx.bgmDebug = bgmDebug;
+  sfx.audioResume = audioResume;
   global.ChaeumSfx = sfx;
 })(window);

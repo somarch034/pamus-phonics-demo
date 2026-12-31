@@ -312,3 +312,27 @@ body.rm-on-dice { overflow: hidden; touch-action: none; overscroll-behavior: non
 .sp-tiles.locked { pointer-events: none; opacity: .5; filter: grayscale(.4); }
 /* 긴 안내 토스트(방 종료 알림 등)는 줄바꿈되게 */
 .rm-toast { white-space: normal; max-width: min(92vw, 520px); text-align: center; line-height: 1.3; font-size: 16px; }
+
+/* ==========================================================================
+   🚪 방이 끝났어요 (선생님이 방 종료 · 새 방 · 선생님 화면 응답 없음)
+   ========================================================================== */
+.rm-closed-screen { justify-content: center; align-items: center; text-align: center; gap: 10px; }
+.rm-closed-card {
+  width: 100%; max-width: 420px; margin: auto 0;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 7px 0 var(--sand), inset 0 0 0 4px var(--cream);
+  padding: 26px 18px 22px;
+}
+.rm-closed-ico {
+  width: 96px; height: 96px; display: flex; align-items: center; justify-content: center;
+  font-size: 50px; line-height: 1;
+  background: var(--gold-2); border: 4px solid var(--ink); border-radius: 50%;
+  box-shadow: 0 5px 0 var(--sand);
+}
+.rm-closed-kicker {
+  margin: 6px 0 0; font-family: var(--f-en); font-size: 13px; letter-spacing: 1.5px; color: var(--ink-soft);
+}
+.rm-closed-title { margin: 0; font-family: var(--f-ko); font-weight: 400; font-size: 26px; line-height: 1.2; color: var(--ink); word-break: keep-all; }
+.rm-closed-sub { margin: 2px 0 8px; font-family: var(--f-ko); font-size: 15.5px; line-height: 1.4; color: var(--ink-soft); word-break: keep-all; }
+.rm-closed-card .pix-btn { width: min(78vw, 280px); }

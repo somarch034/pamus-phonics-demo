@@ -110,6 +110,18 @@
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
     '</section>' +
 
+    '<!-- CLOSED (선생님이 방을 종료 · 새 방 · 선생님 화면이 오랫동안 응답 없음) -->' +
+    '<section id="rmClosed" class="rm-screen rm-closed-screen" hidden>' +
+    '  <div class="rm-closed-card">' +
+    '    <div class="rm-closed-ico" aria-hidden="true">🚪</div>' +
+    '    <p class="rm-closed-kicker">ROOM CLOSED</p>' +
+    '    <h2 class="rm-closed-title" id="rmClosedTitle">선생님이 방을 종료했어요</h2>' +
+    '    <p class="rm-closed-sub" id="rmClosedSub">방이 닫혔어요. 다시 하려면 선생님께 새 QR을 받아 주세요.</p>' +
+    '    <button type="button" class="pix-btn primary big" id="rmClosedAgain">처음 화면으로</button>' +
+    '  </div>' +
+    '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
+    '</section>' +
+
     '<!-- LOBBY -->' +
     '<section id="rmLobby" class="rm-screen" hidden>' +
     rmTop('rmLobbyRoom', '방 코드 ----') +
@@ -257,7 +269,10 @@
     confettiKey: '',
     local: freshLocal(),
     paused: false,
-    rt: null
+    rt: null,
+    /* 연결 감시 · 자동 재연결 · 방 닫힘 */
+    lastMsgAt: 0, lastSyncAt: 0, syncDueAt: 0, stale: false, recoverAt: 0, auto: false,
+    deadSince: 0, closed: false, closedReason: '', peekTimer: null
   };
 
   function myPlayer() {
@@ -286,14 +301,43 @@
   }
 
   /* ======================================================================
-     REALTIME (client)
+     REALTIME (client) — iOS Safari 배경/복귀 자동 재연결 + 새로고침 자동 재입장
+     ----------------------------------------------------------------------
+     폰이 배경에 있다 돌아오면 WebRTC 연결이 소리 없이 끊겨 있는 경우가 있어요.
+     그때 화면이 '연결됨' + 멈춘 화면에 그대로 남지 않도록:
+       · 로비 대기 중에는 몇 초마다 상태를 다시 요청(sync_req)
+       · 진행 중에도 이만큼 조용하면 확인 요청
+       · 응답이 없으면 연결이 끊긴 것으로 보고 같은 playerId·이름으로 조용히 다시 붙음
+       · 그래도 계속 응답이 없으면 '선생님이 방을 종료했어요' 화면으로
      ====================================================================== */
+  var SYNC_EVERY = 1800;     // 로비 대기 중 상태 재요청 주기
+  var SYNC_WAIT = 1800;      // 재요청 응답 대기 한도 (넘으면 끊긴 것)
+  var PROBE_AFTER = 3000;    // 조용한 화면(대기·우승 등)에서 상태 확인 주기
+  var BEAT_AFTER = 1800;     // 내 차례(주사위·단어 도전)처럼 바로 이어야 할 때 확인 주기
+  var RECOVER_WAIT = 8000;   // 재연결 시도 후 다시 시도까지 기다리는 시간
+  var DEAD_AFTER = 15000;    // 다시 붙어도 계속 응답이 없으면 선생님 화면이 닫힌 것으로 판단
+  var ID_KEY = 'chaeum_dice_pid_' + roomParam;
+  function saveIdentity() {
+    try { sessionStorage.setItem(ID_KEY, JSON.stringify({ playerId: R.playerId, name: R.name, conny: R.myConny || R.pickConny || null })); } catch (e) { }
+  }
+  function clearIdentity() {
+    try { sessionStorage.removeItem(ID_KEY); } catch (e) { }
+  }
+  function loadIdentity() {
+    try {
+      var o = JSON.parse(sessionStorage.getItem(ID_KEY) || 'null');
+      if (o && o.playerId && o.name) return o;
+    } catch (e) { }
+    return null;
+  }
+
   function connect() {
     var conn = null;
     // 이미 갈아탄(닫는 중인) 예전 연결의 메시지는 무시해요 — 새 연결만 이 화면을 움직임
     conn = RT.create({
       role: 'client',
       room: R.room,
+      playerId: R.playerId,
       onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
       onStatus: function () { if (conn === R.rt) updateConnUI(); },
       onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
@@ -302,11 +346,43 @@
     R.rt = conn;
   }
   function sendHello() {
-    if (!R.playerId || !R.name) return;
+    if (!R.playerId || !R.name || !R.rt) return;
     if (R.pickConny == null) R.pickConny = 1;
-    R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, conny: R.myConny || R.pickConny });
+    var m = { type: 'hello', playerId: R.playerId, name: R.name, conny: R.myConny || R.pickConny };
+    if (R.joined || R.auto) m.resync = true;   // 조용한 재연결 — 보드는 환영 토스트 없이 상태만 다시 보내요
+    try { R.rt.send(m); } catch (e) { }
+  }
+  function sendSyncReq() {
+    if (!R.joined || !R.rt) return;
+    try { R.rt.send({ type: 'sync_req' }); } catch (e) { }
+    R.lastSyncAt = Date.now();
+    if (!R.syncDueAt) R.syncDueAt = Date.now() + SYNC_WAIT;
+  }
+  function recoverConnection() {
+    if (!R.joined) return;
+    if (!R.stale) R.deadSince = Date.now();
+    R.stale = true; R.syncDueAt = 0; R.lastMsgAt = Date.now(); R.recoverAt = Date.now();
+    updateConnUI();
+    try { if (R.rt) R.rt.close(); } catch (e) { }
+    R.rt = null;
+    connect();
+    if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    // 같은 playerId·이름으로 다시 hello → 보드가 기존 자리(칸·코니·차례) 그대로 이어 줘요
+    setTimeout(function () { if (R.rt && (R.joined || R.joining)) sendHello(); }, 60);
+  }
+  function onResume() {
+    if (!R.joined || !R.rt || R.closed) return;
+    if (document.visibilityState === 'hidden') return;
+    if (R.stale) { if (Date.now() - R.recoverAt > 1500) recoverConnection(); return; }
+    if (Date.now() - R.lastMsgAt > 12000) { recoverConnection(); return; }
+    R.lastSyncAt = 0;
+    sendSyncReq();
   }
   function onRtMessage(msg) {
+    R.lastMsgAt = Date.now();
+    R.syncDueAt = 0;
+    R.deadSince = 0;
+    if (R.stale) { R.stale = false; updateConnUI(); }
     switch (msg.type) {
       case 'state':
         R.state = msg.state || null;
@@ -314,7 +390,7 @@
         break;
       case 'welcome':
         if (msg.playerId !== R.playerId) break;
-        R.joined = true; R.joining = false;
+        R.joined = true; R.joining = false; R.auto = false;
         clearTimeout(R.joinTimer);
         if (!msg.rejoined && msg.conny && msg.conny !== R.pickConny && R.pickConny != null) {
           toast('코니가 겹쳐서 ' + connyById(msg.conny).name + '로 바뀌었어요!', 2200);
@@ -322,26 +398,36 @@
         R.myConny = msg.conny || R.pickConny;
         R.pickConny = R.myConny;
         if (msg.state) R.state = msg.state;
-        SFX.blip();
-        flash(msg.rejoined ? '🔄 다시 입장! 이어서 달려요!' : '🎉 방에 입장했어요!');
+        saveIdentity();
+        if (R.peekTimer) { clearInterval(R.peekTimer); R.peekTimer = null; }
+        if (!msg.resync) {
+          try { SFX.blip(); } catch (e) { }
+          flash(msg.rejoined ? '🔄 다시 입장! 이어서 달려요!' : '🎉 방에 입장했어요!');
+        }
         afterState();
         break;
       case 'replaced':
         // 다른 기기에서 같은 이름으로 다시 들어왔어요 → 이 화면은 입장 화면으로
-        R.joined = false; R.joining = false;
+        R.joined = false; R.joining = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
+        clearIdentity();
         R.local = freshLocal();
         stopMic(); resetDiceVisual();
         joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
         render();
         break;
       case 'full':
-        R.joining = false; R.joined = false;
+        R.joining = false; R.joined = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
         clearTimeout(R.joinTimer);
+        clearIdentity();
         joinError('방이 가득 찼어요! (최대 8명) 선생님께 말해 주세요.');
         render();
         break;
       case 'kicked':
-        R.joined = false; R.joining = false;
+        R.joined = false; R.joining = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
+        clearIdentity();
         R.local = freshLocal();
         stopMic(); resetDiceVisual();
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
@@ -357,25 +443,45 @@
         break;
     }
   }
-  /* 🚪 선생님이 방을 닫았어요 (뒤로가기 · 새 방 · 탭 닫기) → 폰도 같이 방에서 나가 입장 화면으로 */
+  /* 🚪 선생님이 방을 닫았어요 (뒤로가기 · 플레이그라운드 · 새 방 · 탭 닫기 · 선생님 화면이 오랫동안 응답 없음)
+     → 폰은 방 상태를 즉시 지우고, 마이크·소리를 멈추고, '방이 끝났어요' 화면만 보여 줘요. */
   function handleRoomClosed(reason) {
-    var isNew = reason === 'new_room';
-    var notice = isNew ? '🔄 새 방이 열렸어요! 선생님께 새 QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!'; 
+    var isNew = (reason === 'new_room' || reason === 'newroom');
+    var notice = isNew ? '🔄 새 방이 열렸어요! 선생님께 새 QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!';
     try { stopMic(); } catch (e) { }
     try { resetDiceVisual(); } catch (e) { }
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
+    clearIdentity();
     var old = R.rt;
     R.rt = null;
     if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 80);
     if (R.peekTimer) { clearInterval(R.peekTimer); R.peekTimer = null; }
-    R.joined = false; R.joining = false; R.state = null;
+    R.joined = false; R.joining = false; R.auto = false; R.state = null;
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.lastMsgAt = 0;
     R.playerId = null; R.name = ''; R.myConny = null; R.pickConny = null;
     R.paused = false; R.view = ''; R.gridKey = ''; R.confettiKey = '';
     R.local = freshLocal();
+    R.closed = true; R.closedReason = isNew ? 'new_room' : 'closed';
     var nm = $('#rmName'); if (nm) nm.value = '';
     joinError(notice);
     renderPause();
     render();
-    toast(notice, 3200);
+  }
+  /* '방이 끝났어요' 화면에서 [처음 화면으로] → 입장 화면 다시 열기 */
+  function reopenJoin() {
+    if (!R.closed) return;
+    R.closed = false; R.closedReason = '';
+    joinError('');
+    if (!R.rt) connect();
+    startPeek();
+    render();
+  }
+  function renderClosed() {
+    var isNew = R.closedReason === 'new_room';
+    var t = $('#rmClosedTitle'), s = $('#rmClosedSub');
+    if (t) t.textContent = isNew ? '새 방이 열렸어요!' : '선생님이 방을 종료했어요';
+    if (s) s.textContent = isNew ? '선생님께 새 QR을 받아 다시 입장해 주세요.' : '방이 닫혔어요. 다시 하려면 선생님께 새 QR을 받아 주세요.';
   }
   function renderPause() {
     var el = $('#rmPause');
@@ -485,7 +591,10 @@
     takenConnies();
     R.name = name.slice(0, 10);
     R.myConny = null;
+    R.auto = false; R.closed = false; R.closedReason = '';
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
     R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    saveIdentity();
     if (!R.rt) connect();
     R.rt.setPlayerId(R.playerId);
     R.joining = true;
@@ -505,6 +614,7 @@
      RENDER — view switching
      ====================================================================== */
   function deriveView() {
+    if (R.closed) return 'closed';
     if (!R.joined) return 'join';
     var st = R.state;
     if (!st) return 'lobby';
@@ -514,7 +624,7 @@
     if (st.phase === 'playing' && st.activeId === R.playerId) return 'dice';
     return 'wait';
   }
-  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', wait: 'rmWait', dice: 'rmDice', challenge: 'rmChallenge', winner: 'rmWinner' };
+  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', wait: 'rmWait', dice: 'rmDice', challenge: 'rmChallenge', winner: 'rmWinner', closed: 'rmClosed' };
 
   function render() {
     var view = deriveView();
@@ -539,6 +649,7 @@
       case 'dice': updateDiceView(); break;
       case 'challenge': updateChallengeView(); break;
       case 'winner': renderWinner(); break;
+      case 'closed': renderClosed(); break;
     }
     updateConnUI();
     renderPause();
@@ -550,6 +661,7 @@
     if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
     else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
     else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    if (R.stale) { cls = 'connecting'; txt = '🟡 다시 연결 중...'; }   // 응답 없는 연결은 '연결됨'으로 표시하지 않아요
     var conns = document.querySelectorAll('.rm-conn');
     for (var i = 0; i < conns.length; i++) {
       conns[i].className = 'rm-conn ' + cls;
@@ -1255,12 +1367,7 @@
     $('#rmMicLabel').textContent = '마이크 켜고 읽기';
   }
   function stopMic() {
-    try {
-      if (R.local.rec) {
-        R.local.rec.onresult = null; R.local.rec.onerror = null; R.local.rec.onend = null;
-        R.local.rec.abort();
-      }
-    } catch (e) { }
+    try { if (window.ChaeumMic) window.ChaeumMic.stop(); } catch (e) { }
     R.local.rec = null;
     resetMicButton();
   }
@@ -1271,147 +1378,77 @@
     $('#rmNote').textContent = pass ? '통과! 선생님 화면에서 확인해요...' : '탈락! 선생님 화면에서 확인해요...';
     resetMicButton();
   }
+  /* 🎤 마이크: ChaeumMic(하나만 만들어 재사용하는 SpeechRecognition) —
+     · Android Chrome 권한 팝업이 단어마다 반복되지 않아요 (인스턴스 1개 재사용)
+     · iOS Safari: interimResults=true — 말하는 도중 중간 결과도 즉시 판정!
+     · 듣는 동안 BGM 완전 음소거(SFX.micMute) → 끝나면 원래대로 */
   function toggleMic() {
     var st = R.state, ch = st && st.challenge;
     if (R.view !== 'challenge' || !ch || st.result || R.paused) return;
     if (R.local.micOn) { stopMic(); $('#rmNote').textContent = ''; return; }
     if (R.local.resultSent) return;
-    if (!SR) {
+    var MIC = window.ChaeumMic;
+    if (!MIC || !MIC.supports()) {
       $('#rmNote').textContent = '이 브라우저는 마이크 읽기를 지원하지 않아요. 선생님 화면에서 통과를 눌러 주세요!';
       return;
     }
-    $('#rmNote').textContent = '';
+    MIC.retryReset();           // network·no-speech 등 일시 오류 뒤 다시 누르면 스스로 회복
     $('#rmHeard').textContent = '';
-    var rec;
-    try { rec = new SR(); } catch (e) { $('#rmNote').textContent = '마이크를 켤 수 없어요. 선생님 화면에서 통과를 눌러 주세요!'; return; }
-    rec.lang = 'en-US';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 2;   // 2개만: 4·5순위 엉뚱한 후보로 억지 정답 방지
-    R.local.rec = rec;
+    $('#rmNote').textContent = MIC.hint();   // 첫 요청이면 "팝업에서 '사이트 방문 시 허용'을 눌러 주세요!"
     R.local.micOn = true;
     R.local.micWord = ch.word;
     var btn = $('#rmMicBtn');
     btn.classList.add('listening');
     $('#rmMicLabel').textContent = '듣고 있어요... 읽어 보세요!';
-    var resolved = false;
-    rec.onresult = function (e) {
-      var interim = '', finals = [];
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        var res = e.results[i];
-        if (res.isFinal) {
-          for (var a = 0; a < res.length; a++) finals.push(res[a].transcript);
-        } else if (res[0] && res[0].transcript) {
-          interim += res[0].transcript;
-        }
-      }
-      var shown = (finals[0] || interim || '').trim();
-      if (shown) {
-        $('#rmHeard').innerHTML = '내가 말한 소리: <b>“' + esc(shown) + '”</b>';
-        R.rt.send({ type: 'heard', text: shown.slice(0, 80) });
-      }
-      if (finals.length && !resolved && ch) {
-        resolved = true;
+    var word = ch.word;
+    var started = MIC.start(word, function (alts) {
+      for (var q = 0; q < alts.length && q < 3; q++) { if (matchWord(alts[q], word)) return alts[q]; }
+      return '';
+    }, {
+      onStart: function () { if (R.local.micOn) $('#rmNote').textContent = ''; },
+      onInterim: function (heard) {
+        if (!heard) return;
+        $('#rmHeard').innerHTML = '듣는 중: <b>“' + esc(heard) + '”</b>';
+        try { R.rt.send({ type: 'heard', text: heard.slice(0, 80) }); } catch (e) { }
+      },
+      onMatch: function (matched) {
+        resetMicButton();
         // 실제로 매칭된 발화를 그대로 보여주고·방송하고·그 발화로 판정 (화면엔 "be", 판정은 정답! 불일치 방지)
-        var matched = null;
-        for (var q = 0; q < finals.length && q < 2; q++) {
-          if (matchWord(finals[q], ch.word)) { matched = finals[q]; break; }
+        var shown = String(matched || '').trim();
+        if (shown) {
+          $('#rmHeard').innerHTML = '내가 말한 소리: <b>“' + esc(shown) + '”</b>';
+          try { R.rt.send({ type: 'heard', text: shown.slice(0, 80) }); } catch (e) { }
         }
-        var ok = !!matched;
-        var heard = matched || finals[0];
-        var shownFinal = String(heard || '').trim();
-        if (shownFinal) {
-          $('#rmHeard').innerHTML = '내가 말한 소리: <b>“' + esc(shownFinal) + '”</b>';
-          R.rt.send({ type: 'heard', text: shownFinal.slice(0, 80) });
+        sendResult(true, matched);
+      },
+      onFail: function (heard) {
+        resetMicButton();
+        var shown = String(heard || '').trim();
+        if (shown) {
+          $('#rmHeard').innerHTML = '내가 말한 소리: <b>“' + esc(shown) + '”</b>';
+          try { R.rt.send({ type: 'heard', text: shown.slice(0, 80) }); } catch (e) { }
         }
-        stopMic();
-        sendResult(ok, heard);
-      }
-    };
-    rec.onerror = function (ev) {
-      var err = ev && ev.error;
-      if (err === 'not-allowed' || err === 'service-not-allowed') $('#rmNote').textContent = '마이크 권한을 허용해 주세요. (주소창의 🎤 아이콘)';
-      else if (err === 'no-speech') $('#rmNote').textContent = '잘 안 들렸어요. 한 번 더 눌러 보세요!';
-      else if (err === 'network') $('#rmNote').textContent = '음성 인식을 쓸 수 없어요. 선생님 화면에서 통과를 눌러 주세요!';
-      else if (err !== 'aborted') $('#rmNote').textContent = '잘 안 들렸어요. 다시 눌러 보세요!';
-    };
-    rec.onend = function () { if (R.local.micOn) resetMicButton(); };
-    try { rec.start(); } catch (e) { resetMicButton(); $('#rmNote').textContent = '마이크를 다시 켜 주세요.'; }
+        sendResult(false, heard);
+      },
+      onError: function (code) {
+        resetMicButton();
+        var msg = MIC.errText(code);
+        if (msg) $('#rmNote').textContent = msg;
+      },
+      onEnd: function () { resetMicButton(); }
+    });
+    if (!started) resetMicButton();
   }
 
-  /* ---------- forgiving match (same rules as solo game.js) ----------------- */
-  var ALL_SAY = (function () {
-    var s = {};
-    WORDS.books.forEach(function (b) { b.units.forEach(function (u) { u.words.forEach(function (w) { s[w.say.toLowerCase()] = 1; s[w.w.toLowerCase()] = 1; }); }); });
-    return s;
-  })();
-  var ALIAS_RAW = {
-    night: ['knight', 'nite'], knight: ['night'], blue: ['blew', 'bloo'], sun: ['son'], son: ['sun'],
-    see: ['sea', 'c'], sea: ['see'], bee: ['be'], meat: ['meet'], meet: ['meat'], read: ['reed', 'red'],
-    red: ['read'], right: ['write', 'rite'], whale: ['wail'], white: ['wight'], wheel: ['weal'],
-    new: ['gnu', 'knew'], mail: ['male'], rain: ['reign', 'rein'], owl: ['all', 'owel', 'howl'],
-    oil: ['oyl'], flower: ['flour'], flour: ['flower'], week: ['weak'], wood: ['would'],
-    piece: ['peace'], plain: ['plane'], plane: ['plain'], pair: ['pear'], tail: ['tale'], tale: ['tail'],
-    sail: ['sale'], sale: ['sail'], hole: ['whole'], whole: ['hole'], eight: ['ate'],
-    two: ['to', 'too'], four: ['for', 'fore'], one: ['won']
-  };
-  var ALIAS = {};
-  Object.keys(ALIAS_RAW).forEach(function (k) {
-    ALIAS[k] = ALIAS_RAW[k].filter(function (a) { return a === k || !ALL_SAY[a]; });
-  });
-  function norm(s) {
-    return String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  }
-  function stripFillers(s) {
-    var t = s, guard = 0;
-    var fill = ['it is ', 'its ', 'this is ', 'that is ', 'i see a ', 'i see ', 'a ', 'an ', 'the ', 'uh ', 'um ', 'ah ', 'and ', 'is '];
-    while (guard++ < 6) {
-      var hit = false;
-      for (var i = 0; i < fill.length; i++) {
-        if (t.indexOf(fill[i]) === 0) { t = t.slice(fill[i].length); hit = true; break; }
-      }
-      if (!hit) break;
-    }
-    return t.trim();
-  }
-  function lev(a, b) {
-    var m = a.length, n = b.length;
-    if (!m) return n; if (!n) return m;
-    var prev = [];
-    for (var j = 0; j <= n; j++) prev[j] = j;
-    for (var i = 1; i <= m; i++) {
-      var cur = [i];
-      for (var j2 = 1; j2 <= n; j2++) {
-        cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + (a[i - 1] === b[j2 - 1] ? 0 : 1));
-      }
-      prev = cur;
-    }
-    return prev[n];
-  }
+  /* ---------- speech matching ---------------------------------------------- */
+  /* ---------- speech matching (ChaeumSpeech.strictMatch) -------------------
+     숫자↔영어(0~1000 · 서수) · 정해진 동음이의어만 같은 키로 정규화하고,
+     나머지는 '정확히 같은 단어'(복수형 포함)만 통과해요.
+     비슷하게 들리는 다른 단어(bear↔there · cat↔bat · dog↔log)는 절대 통과하지 않아요! */
   function matchWord(heard, word) {
-    var tset = {};
-    tset[norm(word.w)] = 1; tset[norm(word.say)] = 1;
-    var targets = Object.keys(tset).filter(Boolean);
-    var h0 = stripFillers(norm(heard));
-    if (!h0) return false;
-    var cands = [h0];
-    if (/s$/.test(h0)) cands.push(h0.slice(0, -1));
-    if (/es$/.test(h0)) cands.push(h0.slice(0, -2));
-    var toks = h0.split(' ');
-    for (var ti = 0; ti < targets.length; ti++) {
-      var t = targets[ti];
-      for (var ci = 0; ci < cands.length; ci++) {
-        var c = cands[ci];
-        if (c === t) return true;
-        if (c === t + 's' || c === t + 'es') return true;
-        if (toks.indexOf(t) >= 0) return true;
-        var als = ALIAS[t] || [];
-        for (var ai = 0; ai < als.length; ai++) if (c === als[ai]) return true;
-        var maxd = t.length >= 7 ? 2 : (t.length >= 4 ? 1 : 0);
-        if (maxd > 0 && lev(c, t) <= maxd) return true;
-      }
-    }
-    return false;
+    var SP = window.ChaeumSpeech;
+    if (!SP || !SP.strictMatch) return false;
+    try { return SP.strictMatch(heard, word); } catch (e) { return false; }
   }
 
   /* ======================================================================
@@ -1489,7 +1526,9 @@
     try { if (old && R.joined) old.send({ type: 'bye' }); } catch (e) { }
     try { stopMic(); } catch (e) { }
     try { resetDiceVisual(); } catch (e) { }
-    R.joined = false; R.joining = false; R.state = null;
+    clearIdentity();
+    R.joined = false; R.joining = false; R.auto = false; R.closed = false; R.closedReason = '';
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.state = null;
     R.playerId = null; R.name = ''; R.myConny = null; R.pickConny = null;
     R.paused = false; R.view = ''; R.gridKey = ''; R.confettiKey = '';
     R.local = freshLocal();
@@ -1498,6 +1537,7 @@
     renderPause();
     connect();   // 바로 새 연결을 준비해 둬요 (이전 연결은 bye 가 나간 뒤 잠시 뒤에 닫기)
     if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 180);
+    startPeek();
     render();
     setTimeout(function () {
       R.local.leaving = false;
@@ -1533,6 +1573,7 @@
     // 🚪 나가기 (모든 화면 상단 바 공통)
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
+      if (e.target.closest('#rmClosedAgain')) { reopenJoin(); return; }
     });
     $('#rmLeaveNo').addEventListener('click', closeLeaveConfirm);
     $('#rmLeaveYes').addEventListener('click', leaveRoom);
@@ -1542,32 +1583,85 @@
 
     document.addEventListener('pointerdown', function () { try { SFX.warm(); } catch (e) { } }, { once: true });
 
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && R.joined && R.rt) {
-        // 돌아왔을 때 보드와 다시 동기화 (hello 재전송은 idempotent)
-        R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, conny: R.myConny || R.pickConny });
-      }
+    // iOS Safari: 배경에 있다 돌아오기 · bfcache 복원 · 포커스 · 온라인 복귀 → 즉시 다시 동기화
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
+    window.addEventListener('pageshow', onResume);
+    window.addEventListener('focus', onResume);
+    // 참고: 이름을 정리할 때(탭 닫기·새로고침 등) bye 를 보내 보드는 바로 '나갔어요'로 표시하지만,
+    // 보드는 6초 유예를 두고 차례를 넘겨요 → 그 사이 같은 playerId 로 다시 붙으면 차례까지 그대로!
+    // (iOS Safari 앱 전환·bfcache 는 persisted=true 라서 bye 를 보내지 않아요.)
+    window.addEventListener('pagehide', function (e) {
+      if (e && e.persisted) return;
+      if (R.joined && R.rt) { try { R.rt.send({ type: 'bye' }); } catch (e2) { } }
     });
-    window.addEventListener('pagehide', function () {
-      if (R.joined && R.rt) { try { R.rt.send({ type: 'bye' }); } catch (e) { } }
-    });
+    window.addEventListener('online', onResume);
+  }
+
+  function startPeek() {
+    if (R.peekTimer) return;
+    R.peekTimer = setInterval(function () {
+      if (R.closed || R.joined) { clearInterval(R.peekTimer); R.peekTimer = null; return; }
+      if (R.state || !R.rt) return;
+      try { R.rt.send({ type: 'peek' }); } catch (e) { }
+    }, 1500);
   }
 
   function init() {
     bindEvents();
+    // 새로고침 · 탭 복원 자동 재입장 — 같은 방·같은 playerId 이면 보드가 기존 자리(칸·코니)를 그대로 돌려줘요
+    var saved = loadIdentity();
+    if (saved) {
+      R.playerId = saved.playerId; R.name = saved.name;
+      if (saved.conny) { R.pickConny = saved.conny; R.myConny = saved.conny; }
+      R.auto = true; R.joining = true;
+      var nmEl = $('#rmName'); if (nmEl) nmEl.value = saved.name;
+    }
     connect();
+    if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
     render();
-    // 입장 화면에서도 현재 방 상태(교재·사용 중인 코니)를 받기 위해 가볍게 요청
-    setTimeout(function () { if (R.rt && !R.state) R.rt.send({ type: 'peek' }); }, 350);
-    R.peekTimer = setInterval(function () {
-      if (R.state || !R.rt) { if (!R.rt) { clearInterval(R.peekTimer); R.peekTimer = null; } return; }
-      try { R.rt.send({ type: 'peek' }); } catch (e) { }
-    }, 1500);
+    if (saved) {
+      sendHello();
+      clearTimeout(R.joinTimer);
+      R.joinTimer = setTimeout(function () {
+        if (R.joining && !R.joined) {
+          R.joining = false; R.auto = false; R.playerId = null; R.name = '';
+          clearIdentity();
+          joinError('선생님 화면과 다시 연결하지 못했어요. 이름을 확인하고 [방 입장!]을 눌러 주세요!');
+          startPeek();
+          render();
+        }
+      }, 6000);
+    } else {
+      // 입장 화면에서도 현재 방 상태(교재·사용 중인 코니)를 받기 위해 가볍게 요청
+      setTimeout(function () { if (R.rt && !R.state) { try { R.rt.send({ type: 'peek' }); } catch (e) { } } }, 350);
+      startPeek();
+    }
+
+    // 상태 동기화 감시 — 대기 중 재요청, 응답 없으면 조용히 재연결, 계속 응답 없으면 방이 닫힌 것으로
+    setInterval(function () {
+      if (!R.joined || !R.rt || R.closed) return;
+      if (document.visibilityState === 'hidden') return;
+      var now = Date.now();
+      if (R.stale) {
+        if (R.deadSince && now - R.deadSince > DEAD_AFTER) { handleRoomClosed('closed'); return; }
+        if (now - R.recoverAt > RECOVER_WAIT) recoverConnection();
+        return;
+      }
+      if (R.syncDueAt && now > R.syncDueAt) { recoverConnection(); return; }
+      if (R.view === 'lobby') {
+        if (now - R.lastSyncAt >= SYNC_EVERY) sendSyncReq();
+      } else {
+        var mine = (R.view === 'dice' || R.view === 'challenge');
+        if (now - R.lastMsgAt >= (mine ? BEAT_AFTER : PROBE_AFTER)) sendSyncReq();
+      }
+    }, 700);
+
     // debug / QA hooks
     window.__room = {
       R: R, toss: toss, sendResult: sendResult, matchWord: matchWord, render: render,
       leaveRoom: leaveRoom, onSpellTile: onSpellTile, onMeaningPick: onMeaningPick,
-      getTransport: function () { return R.rt; }
+      getTransport: function () { return R.rt; },
+      sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin
     };
   }
 

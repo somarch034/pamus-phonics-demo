@@ -596,3 +596,24 @@ body.theme-bomb {
   body.theme-bomb .bomb-sky .bpuff { animation: none; transform: translate3d(var(--rest, 0vw), 0, 0); }
   body.theme-bomb .bomb-sky .bpuff svg, body.theme-bomb .bomb-sky .bspark { animation: none; }
 }
+
+/* ==========================================================================
+   🚪 방이 끝났어요 (선생님이 방 종료 · 새 방 · 선생님 화면 응답 없음)
+   ========================================================================== */
+.rm-closed-screen { justify-content: center; align-items: center; text-align: center; gap: 10px; min-height: 100dvh; }
+.rm-closed-card {
+  width: 100%; max-width: 420px; margin: auto 0;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.94); border: 3px solid rgba(255,255,255,.96); border-radius: 34px;
+  box-shadow: 0 28px 48px -28px rgba(150,130,190,.5), 0 10px 22px -14px rgba(150,130,190,.24);
+  padding: 24px 16px 22px;
+}
+.rm-closed-ico {
+  width: 92px; height: 92px; display: flex; align-items: center; justify-content: center;
+  font-size: 46px; line-height: 1; border-radius: 50%;
+  background: var(--peach-soft); border: 3px solid var(--cocoa); box-shadow: 0 4px 0 rgba(138,110,91,.2);
+}
+.rm-closed-kicker { margin: 6px 0 0; font-family: var(--f-en); font-size: 12px; letter-spacing: .18em; color: var(--peach-deep); }
+.rm-closed-title { margin: 0; font-family: var(--f-ko); font-weight: 400; font-size: clamp(24px, 7vw, 30px); line-height: 1.2; color: var(--ink); word-break: keep-all; }
+.rm-closed-sub { margin: 2px 0 8px; font-family: var(--f-ko); font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+.rm-closed-card .btn { width: min(80vw, 290px); }

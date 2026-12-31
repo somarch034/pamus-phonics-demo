@@ -1141,149 +1141,77 @@
   }
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, micOn = false;
+  var micOn = false;
 
   function resetMicButton() {
     micOn = false;
     var b = $('#micBtn');
+    if (!b) return;
     b.classList.remove('listening');
     $('#micLabel').textContent = '마이크 켜고 읽기';
   }
   function stopMic() {
-    try { if (rec) { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.abort(); } } catch (e) { }
-    rec = null;
+    try { if (window.ChaeumMic) window.ChaeumMic.stop(); } catch (e) { }
     resetMicButton();
   }
+  /* 🎤 마이크: ChaeumMic(하나만 만들어 재사용하는 SpeechRecognition) —
+     · Android Chrome 권한 팝업이 단어마다 반복되지 않아요 (인스턴스 1개 재사용)
+     · iOS Safari: interimResults=true — 말하는 도중 중간 결과도 즉시 판정!
+     · 듣는 동안 BGM 완전 음소거(SFX.micMute) → 끝나면 원래대로 */
   function toggleMic() {
     if (!cur || cur.stage !== 'ask') return;
     if (micOn) { stopMic(); $('#micNote').textContent = ''; return; }
-    if (!SR) {
+    var MIC = window.ChaeumMic;
+    if (!MIC || !MIC.supports()) {
       $('#micNote').textContent = '이 브라우저는 마이크 읽기를 지원하지 않아요. 선생님 판정 버튼을 눌러 주세요!';
       return;
     }
-    $('#micNote').textContent = '';
+    MIC.retryReset();
     $('#heardLine').textContent = '';
-    try { rec = new SR(); } catch (e) { $('#micNote').textContent = '마이크를 켤 수 없어요. 선생님 판정을 눌러 주세요.'; return; }
-    rec.lang = 'en-US';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 2;   // 2개만: 4·5순위 엉뚱한 후보로 억지 정답 방지
+    $('#micNote').textContent = MIC.hint();   // 첫 요청이면 "팝업에서 '사이트 방문 시 허용'을 눌러 주세요!"
     micOn = true;
     var btn = $('#micBtn');
     btn.classList.add('listening');
     $('#micLabel').textContent = '듣고 있어요... 읽어 보세요!';
-    var resolved = false;
-    rec.onresult = function (e) {
-      var interim = '', finals = [];
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        var res = e.results[i];
-        if (res.isFinal) {
-          for (var a = 0; a < res.length; a++) finals.push(res[a].transcript);
-        } else if (res[0] && res[0].transcript) {
-          interim += res[0].transcript;
-        }
-      }
-      var shown = finals[0] || interim;
-      if (shown) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shown.trim()) + '”</b>';
-      if (finals.length && !resolved && cur && cur.stage === 'ask') {
-        resolved = true;
-        // 실제로 매칭된 발화를 그대로 보여주고 그 발화로 판정 (화면에 "be" 라고 뜨는데 정답! 이 되는 일 방지)
-        var matched = null;
-        for (var q = 0; q < finals.length && q < 2; q++) {
-          if (matchWord(finals[q], cur.word)) { matched = finals[q]; break; }
-        }
-        var ok = !!matched;
-        var heard = matched || finals[0];
-        var shownFinal = String(heard || '').trim();
-        if (shownFinal) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shownFinal) + '”</b>';
-        stopMic();
-        judge(ok, heard);
-      }
-    };
-    rec.onerror = function (ev) {
-      var err = ev && ev.error;
-      if (err === 'not-allowed' || err === 'service-not-allowed') $('#micNote').textContent = '마이크 권한을 허용해 주세요. (주소창의 🎤 아이콘)';
-      else if (err === 'no-speech') $('#micNote').textContent = '잘 안 들렸어요. 한 번 더 눌러 보세요!';
-      else if (err === 'network') $('#micNote').textContent = '음성 인식을 쓸 수 없어요. 선생님 판정을 눌러 주세요.';
-      else if (err !== 'aborted') $('#micNote').textContent = '잘 안 들렸어요. 다시 눌러 보세요.';
-    };
-    rec.onend = function () { if (micOn) resetMicButton(); };
-    try { rec.start(); } catch (e) { resetMicButton(); $('#micNote').textContent = '마이크를 다시 켜 주세요.'; }
+    var word = cur.word;
+    var started = MIC.start(word, function (alts) {
+      for (var q = 0; q < alts.length && q < 3; q++) { if (matchWord(alts[q], word)) return alts[q]; }
+      return '';
+    }, {
+      onStart: function () { if (micOn) $('#micNote').textContent = ''; },
+      onInterim: function (heard) {
+        if (heard) $('#heardLine').innerHTML = '듣는 중: <b>“' + esc(heard) + '”</b>';
+      },
+      onMatch: function (matched) {
+        resetMicButton();
+        var shown = String(matched || '').trim();
+        if (shown) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shown) + '”</b>';
+        if (cur && cur.stage === 'ask') judge(true, matched);
+      },
+      onFail: function (heard) {
+        resetMicButton();
+        var shown = String(heard || '').trim();
+        if (shown) $('#heardLine').innerHTML = '내가 말한 소리: <b>“' + esc(shown) + '”</b>';
+        if (cur && cur.stage === 'ask') judge(false, heard);
+      },
+      onError: function (code) {
+        resetMicButton();
+        var msg = MIC.errText(code);
+        if (msg) $('#micNote').textContent = msg;
+      },
+      onEnd: function () { resetMicButton(); }
+    });
+    if (!started) resetMicButton();
   }
 
-  var ALL_SAY = (function () {
-    var s = {};
-    WORDS.books.forEach(function (b) { b.units.forEach(function (u) { u.words.forEach(function (w) { s[w.say.toLowerCase()] = 1; s[w.w.toLowerCase()] = 1; }); }); });
-    return s;
-  })();
-  var ALIAS_RAW = {
-    night: ['knight', 'nite'], knight: ['night'], blue: ['blew', 'bloo'], sun: ['son'], son: ['sun'],
-    see: ['sea', 'c'], sea: ['see'], bee: ['be'], meat: ['meet'], meet: ['meat'], read: ['reed', 'red'],
-    red: ['read'], right: ['write', 'rite'], whale: ['wail'], white: ['wight'], wheel: ['weal'],
-    new: ['gnu', 'knew'], mail: ['male'], rain: ['reign', 'rein'], owl: ['all', 'owel', 'howl'],
-    oil: ['oyl'], flower: ['flour'], flour: ['flower'], week: ['weak'], wood: ['would'],
-    piece: ['peace'], plain: ['plane'], plane: ['plain'], pair: ['pear'], tail: ['tale'], tale: ['tail'],
-    sail: ['sale'], sale: ['sail'], hole: ['whole'], whole: ['hole'], eight: ['ate'],
-    two: ['to', 'too'], four: ['for', 'fore'], one: ['won']
-  };
-  var ALIAS = {};
-  Object.keys(ALIAS_RAW).forEach(function (k) {
-    ALIAS[k] = ALIAS_RAW[k].filter(function (a) { return a === k || !ALL_SAY[a]; });
-  });
-
-  function norm(s) {
-    return String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  }
-  function stripFillers(s) {
-    var t = s, guard = 0;
-    var fill = ['it is ', 'its ', 'this is ', 'that is ', 'i see a ', 'i see ', 'a ', 'an ', 'the ', 'uh ', 'um ', 'ah ', 'and ', 'is '];
-    while (guard++ < 6) {
-      var hit = false;
-      for (var i = 0; i < fill.length; i++) {
-        if (t.indexOf(fill[i]) === 0) { t = t.slice(fill[i].length); hit = true; break; }
-      }
-      if (!hit) break;
-    }
-    return t.trim();
-  }
-  function lev(a, b) {
-    var m = a.length, n = b.length;
-    if (!m) return n; if (!n) return m;
-    var prev = [];
-    for (var j = 0; j <= n; j++) prev[j] = j;
-    for (var i = 1; i <= m; i++) {
-      var cur = [i];
-      for (var j2 = 1; j2 <= n; j2++) {
-        cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + (a[i - 1] === b[j2 - 1] ? 0 : 1));
-      }
-      prev = cur;
-    }
-    return prev[n];
-  }
+  /* ---------- speech matching (ChaeumSpeech.strictMatch) -------------------
+     숫자↔영어(0~1000 · 서수) · 정해진 동음이의어만 같은 키로 정규화하고,
+     나머지는 '정확히 같은 단어'(복수형 포함)만 통과해요.
+     비슷하게 들리는 다른 단어(bear↔there · cat↔bat · dog↔log)는 절대 통과하지 않아요! */
   function matchWord(heard, word) {
-    var tset = {};
-    tset[norm(word.w)] = 1; tset[norm(word.say)] = 1;
-    var targets = Object.keys(tset).filter(Boolean);
-    var h0 = stripFillers(norm(heard));
-    if (!h0) return false;
-    var cands = [h0];
-    if (/s$/.test(h0)) cands.push(h0.slice(0, -1));
-    if (/es$/.test(h0)) cands.push(h0.slice(0, -2));
-    var toks = h0.split(' ');
-    for (var ti = 0; ti < targets.length; ti++) {
-      var t = targets[ti];
-      for (var ci = 0; ci < cands.length; ci++) {
-        var c = cands[ci];
-        if (c === t) return true;
-        if (c === t + 's' || c === t + 'es') return true;
-        if (toks.indexOf(t) >= 0) return true;
-        var als = ALIAS[t] || [];
-        for (var ai = 0; ai < als.length; ai++) if (c === als[ai]) return true;
-        var maxd = t.length >= 7 ? 2 : (t.length >= 4 ? 1 : 0);
-        if (maxd > 0 && lev(c, t) <= maxd) return true;
-      }
-    }
-    return false;
+    var SP = window.ChaeumSpeech;
+    if (!SP || !SP.strictMatch) return false;
+    try { return SP.strictMatch(heard, word); } catch (e) { return false; }
   }
 
   /* ======================================================================
@@ -1554,10 +1482,23 @@
     });
   }
 
+  /* 🔉 iOS Safari: 배경·잠금을 갔다 돌아오면 AudioContext 가 멈춰 음악이 꺼져요.
+     → 돌아오자마자(visibilitychange·pageshow·focus) + 다음 터치(pointerdown·touchstart)에 resume + BGM 재개.
+     게임 중이고 🔇 음소거가 아니면 그대로 다시 들려요. */
+  function resumeBgmOnReturn() {
+    if (!sfx) return;
+    try { applyBgm(); } catch (e) { }
+    try { if (sfx.audioResume) sfx.audioResume(); } catch (e) { }
+  }
   function init() {
     // 실시간 방 모드(?room=XXXX)는 room.js 가 전담 — 솔로/같은 기기 모드는 그대로 동작
     if (params.get('room')) return;
     initBgm();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resumeBgmOnReturn(); });
+    window.addEventListener('pageshow', resumeBgmOnReturn);
+    window.addEventListener('focus', resumeBgmOnReturn);
+    document.addEventListener('pointerdown', resumeBgmOnReturn, true);
+    document.addEventListener('touchstart', resumeBgmOnReturn, true);
     // URL params
     var pBook = params.get('book');
     if (pBook && WORDS.books.some(function (b) { return b.id === pBook; })) state.bookId = pBook;

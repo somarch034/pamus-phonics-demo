@@ -95,100 +95,170 @@
      · 일시적인 오류(network 등)로 마이크가 영구히 잠기지 않게 다시 누르면 초기화!
      ====================================================================== */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var MIC = { rec: null, active: false, denied: false, broken: false, lastError: '' };
+  /* 🎤 Android Chrome: 단어·차례마다 new SpeechRecognition() 을 만들면 "마이크 허용하시겠습니까?"
+     팝업이 매번 떠요 → 인스턴스 1개를 만들어 계속 재사용 (getUserMedia 는 전혀 쓰지 않음) */
+  var MIC = { rec: null, session: null, pending: null, running: false, active: false, denied: false, broken: false, lastError: '', hinted: false };
+  var PERM_HINT = "팝업에서 '사이트 방문 시 허용'을 눌러 주세요!";
+  var permGranted = false;
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then(function (p) { permGranted = (p && p.state === 'granted'); }).catch(function () { });
+    }
+  } catch (e) { }
 
   function micMute(on) { try { if (SFX && SFX.micMute) SFX.micMute(!!on); } catch (e) { } }
+  /* 첫 권한 요청 때만 한 줄 안내 — 이미 허용된 기기에서는 뜨지 않음 */
+  function micHint() {
+    if (MIC.hinted || permGranted) return '';
+    MIC.hinted = true;
+    return PERM_HINT;
+  }
 
-  function micAbort() {
-    var r = MIC.rec;
-    MIC.rec = null; MIC.active = false;
+  function micEnsureRec() {
+    if (MIC.rec) return MIC.rec;
+    if (!SR) return null;
+    var rec;
+    try { rec = new SR(); } catch (e) { return null; }
+    rec.lang = 'en-US';
+    rec.interimResults = true;   /* iOS Safari: 짧은 단어도 말하는 즉시 중간 결과로 잡아요 */
+    rec.continuous = false;
+    rec.maxAlternatives = 3;     /* 3개까지 — 정답 단어가 '정확히' 들렸을 때만 통과 (오인식 방지) */
+    rec.onstart = function () {
+      var s = MIC.session; if (!s) return;
+      try { s.h.onStart && s.h.onStart(); } catch (e) { }
+    };
+    rec.onresult = function (ev) { onRecResult(ev); };
+    rec.onerror = function (ev) { onRecError(ev); };
+    rec.onend = function () { onRecEnd(); };
+    MIC.rec = rec;
+    return rec;
+  }
+  function recAlts(ev) {
+    var results = (ev && ev.results) || [];
+    var alts = [];
+    for (var i = results.length - 1; i >= 0; i--) {   /* 최신 결과(중간 포함)의 후보부터 */
+      var res = results[i];
+      if (!res) continue;
+      for (var a = 0; a < res.length; a++) {
+        var tr = res[a] && res[a].transcript ? String(res[a].transcript).trim() : '';
+        if (tr && alts.indexOf(tr) < 0) alts.push(tr);
+      }
+    }
+    return alts;
+  }
+  function micSettle(s, ok, heard, alts, matched) {
+    if (!s || s.settled) return;
+    s.settled = true;
+    MIC.active = false;
     micMute(false);
-    if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); } catch (e) { } }
+    try { s.h.onResult && s.h.onResult(ok, heard, alts || [], matched || ''); } catch (e) { }
+    try { if (MIC.rec) MIC.rec.stop(); } catch (e) { }
+  }
+  function onRecResult(ev) {
+    var s = MIC.session;
+    if (!s || s.settled) return;
+    var alts = recAlts(ev);
+    if (!alts.length) return;
+    s.got = true;
+    s.lastAlts = alts;
+    s.lastHeard = alts[0];
+    var m = CORE.matchAlternatives(s.word, alts);
+    if (m.ok) {                                      /* 말하는 도중이라도 정답이면 즉시 통과! */
+      micSettle(s, true, String(m.heard || s.lastHeard).trim(), alts, m.matched || '');
+      return;
+    }
+    var results = (ev && ev.results) || [];
+    var lastRes = results[results.length - 1];
+    if (lastRes && lastRes.isFinal) {                 /* 최종 결과까지 왔는데 정답이 아니에요 */
+      micSettle(s, false, s.lastHeard, alts, '');
+    } else {
+      try { s.h.onInterim && s.h.onInterim(s.lastHeard, alts); } catch (e) { }    /* "듣는 중: bat" 실시간 자막 */
+    }
+  }
+  function onRecError(ev) {
+    var code = (ev && ev.error) || 'error';
+    if (code === 'aborted') return;                  /* 내가 멈춤 / 새 시도로 교체 */
+    MIC.lastError = code;
+    if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') MIC.denied = true;
+    else if (code === 'network' || code === 'language-not-supported') MIC.broken = true;
+    micMute(false);
+    MIC.active = false;
+    var s = MIC.session;
+    if (s && !s.settled) {
+      s.settled = true;
+      try { s.h.onError && s.h.onError(code); } catch (e) { }
+    }
+  }
+  function onRecEnd() {
+    MIC.running = false;
+    micMute(false);
+    var s = MIC.session;
+    if (s) {
+      MIC.active = false;
+      if (!s.settled && s.lastAlts && s.lastAlts.length) {
+        /* onend 가 왔는데 아직 판정 전 — 마지막으로 들린 말로 한 번 더 판정! */
+        var m = CORE.matchAlternatives(s.word, s.lastAlts);
+        if (m.ok) micSettle(s, true, String(m.heard || s.lastHeard).trim(), s.lastAlts, m.matched || '');
+        else if (s.lastHeard) micSettle(s, false, s.lastHeard, s.lastAlts, '');
+      }
+      if (!s.ended) { s.ended = true; try { s.h.onEnd && s.h.onEnd(!!s.got); } catch (e) { } }
+      if (MIC.session === s) MIC.session = null;
+    }
+    if (MIC.pending) setTimeout(launchPending, 0);
+  }
+  function launchPending() {
+    var p = MIC.pending; if (!p) return;
+    MIC.pending = null;
+    var rec = MIC.rec;
+    if (!rec) { try { p.h.onError && p.h.onError('unsupported'); } catch (e) { } return; }
+    var s = { word: p.word, h: p.h, settled: false, ended: false, got: false, lastAlts: [], lastHeard: '' };
+    MIC.session = s; MIC.active = true; micMute(true);
+    var tries = 0;
+    (function attempt() {
+      if (MIC.session !== s || s.settled || MIC.running) return;
+      try { rec.start(); MIC.running = true; }
+      catch (e) {
+        /* Android Chrome: 앞 세션이 아직 stopping 이라 start() 가 거부될 수 있어요 — 조금 기다렸다 다시 */
+        MIC.active = false; micMute(false);
+        if (++tries > 5) {
+          if (MIC.session === s) MIC.session = null;
+          if (!s.settled) { s.settled = true; try { p.h.onError && p.h.onError('start-failed'); } catch (e2) { } }
+          return;
+        }
+        setTimeout(function () { MIC.active = true; micMute(true); attempt(); }, 140);
+      }
+    })();
+  }
+  function micAbort() {
+    MIC.pending = null;
+    var s = MIC.session;
+    MIC.session = null; MIC.active = false;
+    micMute(false);
+    if (s && !s.settled) s.settled = true;
+    if (s && !s.ended) s.ended = true;
+    try { if (MIC.rec && MIC.running) MIC.rec.abort(); } catch (e) { }
   }
   /* h = { onStart, onInterim(heard, alts), onResult(ok, heard, alts, matched), onError(code), onEnd(got) } */
   function listenOnce(word, h) {
     h = h || {};
     if (!SR) { h.onError && h.onError('unsupported'); return false; }
-    micAbort();
     /* 🔇 발음 듣기 TTS 가 남아 있으면 마이크가 먹통 — 시작 직전에 반드시 취소 (await 금지: 클릭 안에서 동기 호출!) */
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
-    var rec;
-    try { rec = new SR(); } catch (e) { h.onError && h.onError('unsupported'); return false; }
-    rec.lang = 'en-US';
-    rec.interimResults = true;   /* iOS Safari: 짧은 단어도 말하는 즉시 중간 결과로 잡아요 */
-    rec.continuous = false;
-    rec.maxAlternatives = 3;     /* 3개까지 — 정답 단어가 '정확히' 들렸을 때만 통과 (오인식 방지) */
-    var got = false, ended = false, settled = false, lastHeard = '', lastAlts = [];
-    MIC.rec = rec;
-    MIC.active = true;           /* 듣기 시작하는 순간부터 도화선 소리·BGM 정지 */
-    micMute(true);
-    function finish(ok, heard, alts, matched) {
-      if (settled) return;
-      settled = true;
-      micMute(false);
-      h.onResult && h.onResult(ok, heard, alts || [], matched || '');
+    var rec = micEnsureRec();
+    if (!rec) { h.onError && h.onError('unsupported'); return false; }
+    /* 이전 시도 정리 (인스턴스는 그대로 재사용) */
+    if (MIC.session) {
+      var old = MIC.session;
+      MIC.session = null; MIC.active = false;
+      if (!old.settled) { old.settled = true; old.ended = true; }
     }
-    rec.onstart = function () {
-      if (MIC.rec !== rec) return;
-      h.onStart && h.onStart();
-    };
-    rec.onresult = function (ev) {
-      if (settled || MIC.rec !== rec) return;
-      got = true;
-      var results = (ev && ev.results) || [];
-      var alts = [];
-      for (var i = results.length - 1; i >= 0; i--) {   /* 최신 결과(중간 포함)의 후보부터 */
-        var res = results[i];
-        if (!res) continue;
-        for (var a = 0; a < res.length; a++) {
-          var tr = res[a] && res[a].transcript ? String(res[a].transcript).trim() : '';
-          if (tr && alts.indexOf(tr) < 0) alts.push(tr);
-        }
-      }
-      if (!alts.length) return;
-      lastAlts = alts;
-      lastHeard = alts[0];
-      var m = CORE.matchAlternatives(word, alts);
-      if (m.ok) {                                      /* 말하는 도중이라도 정답이면 즉시 통과! */
-        finish(true, String(m.heard || lastHeard).trim(), alts, m.matched || '');
-        if (MIC.rec === rec) { try { rec.stop(); } catch (e) { } }
-        return;
-      }
-      var lastRes = results[results.length - 1];
-      if (lastRes && lastRes.isFinal) {                 /* 최종 결과까지 왔는데 정답이 아니에요 */
-        finish(false, lastHeard, alts, '');
-      } else {
-        h.onInterim && h.onInterim(lastHeard, alts);    /* "듣는 중: bat" 실시간 자막 */
-      }
-    };
-    rec.onerror = function (ev) {
-      if (MIC.rec !== rec) return;
-      var code = (ev && ev.error) || 'error';
-      if (code === 'aborted') return;                  /* 내가 멈춤 / 새 시도로 교체 */
-      MIC.lastError = code;
-      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') MIC.denied = true;
-      else if (code === 'network' || code === 'language-not-supported') MIC.broken = true;
-      micMute(false);
-      if (!settled) h.onError && h.onError(code);
-    };
-    rec.onend = function () {
-      if (ended) return; ended = true;
-      if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
-      micMute(false);
-      if (!settled && lastAlts.length) {
-        /* onend 가 왔는데 아직 판정 전 — 마지막으로 들린 말로 한 번 더 판정! */
-        var m = CORE.matchAlternatives(word, lastAlts);
-        if (m.ok) finish(true, String(m.heard || lastHeard).trim(), lastAlts, m.matched || '');
-        else if (lastHeard) finish(false, lastHeard, lastAlts, '');
-      }
-      h.onEnd && h.onEnd(got);
-    };
-    try { rec.start(); } catch (e) {
-      if (MIC.rec === rec) { MIC.rec = null; MIC.active = false; }
-      micMute(false);
-      h.onError && h.onError('start-failed');
-      return false;
+    MIC.pending = { word: word, h: h };
+    if (MIC.running) {
+      /* 앞 시도가 아직 stopping — onend 가 오면 그때 이어서 시작 */
+      try { rec.abort(); } catch (e) { }
+      return true;
     }
+    launchPending();
     return true;
   }
   function micBlocking(code) {
@@ -200,7 +270,7 @@
     switch (code) {
       case 'no-speech': return '잘 안 들렸어요! 한 번 더 말해 보세요. (no-speech)';
       case 'not-allowed':
-      case 'service-not-allowed': return '마이크 권한이 없어요. 아래 [터치 퀴즈로 패스]를 눌러요! (not-allowed)';
+      case 'service-not-allowed': return "마이크 권한이 없어요. 팝업에서 '사이트 방문 시 허용'을 눌러 주세요!";
       case 'audio-capture': return '마이크를 찾지 못했어요. 아래 [터치 퀴즈로 패스]를 눌러요! (audio-capture)';
       case 'network': return '음성 인식 연결이 잠깐 끊겼어요. 다시 [🎤 마이크]를 눌러 말해요! (network)';
       case 'language-not-supported': return '이 기기에서는 영어 음성 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요! (language-not-supported)';
@@ -213,7 +283,7 @@
   /* 마이크를 못 쓰는 상황이면 다정하게 안내 문구를 돌려줘요 */
   function micIssueNote() {
     if (!SR) return '이 브라우저는 마이크 인식을 지원하지 않아요. 아래 [터치 퀴즈로 패스]를 눌러요!';
-    if (MIC.denied) return '마이크 권한이 없어요. 아래 [터치 퀴즈로 패스]를 눌러요!';
+    if (MIC.denied) return "마이크 권한이 없어요. 팝업에서 '사이트 방문 시 허용'을 눌러 주세요!";
     if (MIC.broken) return '마이크 인식이 잠깐 불안정했어요. 다시 [🎤 마이크]를 누르거나 아래 [터치 퀴즈로 패스]를 눌러요!';
     return '';
   }
@@ -402,6 +472,17 @@
         try { SFX.warm(); } catch (e) { }
       });
       window.addEventListener('pointerdown', function once() { try { SFX.warm(); } catch (e) { } window.removeEventListener('pointerdown', once); });
+      // 🔉 iOS Safari: 배경·잠금을 갔다 돌아오면 AudioContext 가 멈춰 음악이 꺼져요
+      // → 돌아오자마자 + 다음 터치에 resume + BGM 재개 (게임 중이고 음소거가 아니면 다시 들려요)
+      var resumeSoloBgm = function () {
+        try { soloBgmSync(); } catch (e) { }
+        try { if (SFX.audioResume) SFX.audioResume(); } catch (e) { }
+      };
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resumeSoloBgm(); });
+      window.addEventListener('pageshow', resumeSoloBgm);
+      window.addEventListener('focus', resumeSoloBgm);
+      document.addEventListener('pointerdown', resumeSoloBgm, true);
+      document.addEventListener('touchstart', resumeSoloBgm, true);
     }
     soloShow('join');
   }
@@ -452,10 +533,12 @@
     var btn = $('#soloMic');
     if (MIC.active) { micAbort(); btn.classList.remove('listening'); btn.textContent = '🎤 마이크 눌러 말하기'; setHeard($('#soloHeard'), '마이크를 멈췄어요. 다시 눌러 말해요!', ''); return; }
     micRetryReset();
+    var hintS = micHint(); if (hintS) $('#soloMicNote').textContent = hintS;
     var word = S.word.w;
     var started = listenOnce(word, {
       onStart: function () {
         btn.classList.add('listening'); btn.textContent = '🎤 듣고 있어요…';
+        var sn = $('#soloMicNote'); if (sn && sn.textContent === PERM_HINT) sn.textContent = '';
         setHeard($('#soloHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
       },
       onInterim: function (heard) {
@@ -553,9 +636,12 @@
     room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
     rt: null, joinTimer: null, view: '', lastHoldKey: '', wasHolder: false,
     lastBoomKey: '', lastRoundKey: '', passLockUntil: 0, passLockTimer: null,
-    leaveOpen: false, conn: null
+    leaveOpen: false, conn: null,
+    /* 연결 감시 · 자동 재연결 · 방 닫힘 */
+    lastMsgAt: 0, lastSyncAt: 0, syncDueAt: 0, stale: false, recoverAt: 0, auto: false,
+    deadSince: 0, closed: false, closedReason: ''
   };
-  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', play: 'rmPlay', winner: 'rmWinner' };
+  var VIEW_IDS = { join: 'rmJoin', lobby: 'rmLobby', play: 'rmPlay', winner: 'rmWinner', closed: 'rmClosed' };
 
   function myPlayer() {
     var st = R.state;
@@ -569,10 +655,33 @@
   }
   function teamOf(p) { return (p && p.team >= 0 && R.state && R.state.teamCount) ? CORE.teamDef(p.team) : null; }
 
-  /* ---------- realtime ---------------------------------------------------- */
+  /* ---------- realtime (iOS Safari 배경/복귀 자동 재연결 + 새로고침 자동 재입장) ----
+     폰이 배경에 있다 돌아오면 WebRTC 연결이 소리 없이 끊겨 있는 경우가 있어요.
+     → 대기 중에는 몇 초마다 상태를 다시 요청(sync_req), 조용한 화면도 확인 요청,
+       응답이 없으면 같은 playerId·이름으로 조용히 다시 붙고,
+       그래도 계속 응답이 없으면 '선생님이 방을 종료했어요' 화면으로. */
+  var SYNC_EVERY = 1800;     // 로비 대기 중 상태 재요청 주기
+  var SYNC_WAIT = 1800;      // 재요청 응답 대기 한도 (넘으면 끊긴 것)
+  var PROBE_AFTER = 3000;    // 조용한 화면에서 상태 확인 주기
+  var BEAT_AFTER = 1800;     // 폭탄을 들고 있을 때 확인 주기
+  var RECOVER_WAIT = 8000;   // 재연결 시도 후 다시 시도까지 기다리는 시간
+  var DEAD_AFTER = 15000;    // 다시 붙어도 계속 응답이 없으면 선생님 화면이 닫힌 것으로 판단
+  var ID_KEY = 'chaeum_bomb_pid_' + roomParam;
+  function saveIdentity() {
+    try { sessionStorage.setItem(ID_KEY, JSON.stringify({ playerId: R.playerId, name: R.name })); } catch (e) { }
+  }
+  function clearIdentity() { try { sessionStorage.removeItem(ID_KEY); } catch (e) { } }
+  function loadIdentity() {
+    try {
+      var o = JSON.parse(sessionStorage.getItem(ID_KEY) || 'null');
+      if (o && o.playerId && o.name) return o;
+    } catch (e) { }
+    return null;
+  }
+
   function connect() {
     var conn = RT.create({
-      role: 'client', room: R.room,
+      role: 'client', room: R.room, playerId: R.playerId,
       onMessage: function (msg) { if (conn !== R.rt) return; onRtMessage(msg); },
       onStatus: function () { if (conn === R.rt) updateConnUI(); },
       onPeerOpen: function () { if (conn === R.rt && (R.joined || R.joining)) sendHello(); },
@@ -581,44 +690,78 @@
     R.rt = conn;
   }
   function sendHello() {
-    if (!R.playerId || !R.name) return;
-    R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name });
+    if (!R.playerId || !R.name || !R.rt) return;
+    var m = { type: 'hello', playerId: R.playerId, name: R.name };
+    if (R.joined || R.auto) m.resync = true;   // 조용한 재연결 — 보드는 환영 토스트 없이 상태만 다시 보내요
+    try { R.rt.send(m); } catch (e) { }
+  }
+  function sendSyncReq() {
+    if (!R.joined || !R.rt) return;
+    try { R.rt.send({ type: 'sync_req' }); } catch (e) { }
+    R.lastSyncAt = Date.now();
+    if (!R.syncDueAt) R.syncDueAt = Date.now() + SYNC_WAIT;
+  }
+  function recoverConnection() {
+    if (!R.joined) return;
+    if (!R.stale) R.deadSince = Date.now();
+    R.stale = true; R.syncDueAt = 0; R.lastMsgAt = Date.now(); R.recoverAt = Date.now();
+    updateConnUI();
+    try { if (R.rt) R.rt.close(); } catch (e) { }
+    R.rt = null;
+    connect();
+    if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    // 같은 playerId·이름으로 다시 hello → 보드가 기존 자리(펑! 횟수·패스·팀) 그대로 이어 줘요
+    setTimeout(function () { if (R.rt && (R.joined || R.joining)) sendHello(); }, 60);
+  }
+  function onResume() {
+    if (!R.joined || !R.rt || R.closed) return;
+    if (document.visibilityState === 'hidden') return;
+    if (R.stale) { if (Date.now() - R.recoverAt > 1500) recoverConnection(); return; }
+    if (Date.now() - R.lastMsgAt > 12000) { recoverConnection(); return; }
+    R.lastSyncAt = 0;
+    sendSyncReq();
   }
   function onRtMessage(msg) {
+    R.lastMsgAt = Date.now();
+    R.syncDueAt = 0;
+    R.deadSince = 0;
+    if (R.stale) { R.stale = false; updateConnUI(); }
     switch (msg.type) {
       case 'state':
         R.state = msg.state || null; afterState(); break;
       case 'welcome':
         if (msg.playerId !== R.playerId) break;
-        R.joined = true; R.joining = false;
+        R.joined = true; R.joining = false; R.auto = false;
         clearTimeout(R.joinTimer);
         if (msg.state) R.state = msg.state;
-        try { SFX.blip(); } catch (e) { }
-        toast(msg.rejoined ? '🔄 다시 입장! 이어서 해요!' : '🎉 방에 입장했어요!', 1700);
+        saveIdentity();
+        if (!msg.resync) {
+          try { SFX.blip(); } catch (e) { }
+          toast(msg.rejoined ? '🔄 다시 입장! 이어서 해요!' : '🎉 방에 입장했어요!', 1700);
+        }
         afterState(); break;
       case 'replaced':
-        R.joined = false; R.joining = false; R.state = null;
+        R.joined = false; R.joining = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.state = null;
+        clearIdentity();
         joinError('다른 기기에서 같은 이름으로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
         render(); break;
       case 'full':
-        R.joining = false; R.joined = false;
+        R.joining = false; R.joined = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
         clearTimeout(R.joinTimer);
+        clearIdentity();
         joinError('방이 가득 찼어요! 선생님께 말해 주세요.');
         render(); break;
       case 'kicked':
-        R.joined = false; R.joining = false; R.state = null;
+        R.joined = false; R.joining = false; R.auto = false;
+        R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.state = null;
+        clearIdentity();
         micAbort();
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
         render(); break;
       case 'room_closed':
-        R.leaveOpen = false;
-        micAbort();
-        R.joined = false; R.joining = false; R.state = null; R.view = '';
-        R.playerId = null; R.lastHoldKey = ''; R.wasHolder = false; R.lastBoomKey = ''; R.lastRoundKey = '';
-        try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
-        joinError(msg.reason === 'newroom' ? '🆕 새 방이 열렸어요! QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!');
-        render();
-        toast(msg.reason === 'newroom' ? '선생님이 새 방을 열었어요! QR을 다시 찍어 주세요.' : '선생님이 방을 종료했어요!', 2800);
+        handleRoomClosed(msg.reason);
         break;
       case 'fuse':
         /* 도화선 박자 — 남은 초는 모른 채 점점 빨라지는 쿵쿵 소리만!
@@ -639,6 +782,42 @@
   function setBombLevel(lv) {
     var wrap = $('#rmBombWrap');
     if (wrap) wrap.dataset.lv = String(Math.max(0, Math.min(3, lv | 0)));
+  }
+
+  /* 🚪 선생님이 방을 닫았어요 (뒤로가기 · 플레이그라운드 · 새 방 · 탭 닫기 · 선생님 화면이 오랫동안 응답 없음)
+     → 폰은 방 상태를 즉시 지우고, 마이크·소리를 멈추고, '방이 끝났어요' 화면만 보여 줘요. */
+  function handleRoomClosed(reason) {
+    var isNew = (reason === 'new_room' || reason === 'newroom');
+    var notice = isNew ? '🔄 새 방이 열렸어요! 선생님께 새 QR을 다시 찍어 주세요.' : '🚪 선생님이 방을 종료했어요!';
+    R.leaveOpen = false;
+    try { micAbort(); } catch (e) { }
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
+    clearIdentity();
+    var old = R.rt;
+    R.rt = null;
+    if (old) setTimeout(function () { try { old.close(); } catch (e) { } }, 80);
+    R.joined = false; R.joining = false; R.auto = false; R.state = null; R.view = '';
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.lastMsgAt = 0;
+    R.playerId = null; R.lastHoldKey = ''; R.wasHolder = false; R.lastBoomKey = ''; R.lastRoundKey = '';
+    R.closed = true; R.closedReason = isNew ? 'new_room' : 'closed';
+    var nm = $('#rmName'); if (nm) nm.value = '';
+    joinError(notice);
+    render();
+  }
+  /* '방이 끝났어요' 화면에서 [처음 화면으로] → 입장 화면 다시 열기 */
+  function reopenJoin() {
+    if (!R.closed) return;
+    R.closed = false; R.closedReason = '';
+    joinError('');
+    if (!R.rt) connect();
+    render();
+  }
+  function renderClosed() {
+    var isNew = R.closedReason === 'new_room';
+    var t = $('#rmClosedTitle'), s = $('#rmClosedSub');
+    if (t) t.textContent = isNew ? '새 방이 열렸어요!' : '선생님이 방을 종료했어요';
+    if (s) s.textContent = isNew ? '선생님께 새 QR을 받아 다시 입장해 주세요.' : '방이 닫혔어요. 다시 하려면 선생님께 새 QR을 받아 주세요.';
   }
 
   function afterState() {
@@ -725,7 +904,10 @@
     joinError('');
     try { SFX.warm(); } catch (e) { }
     R.name = name.slice(0, 10);
+    R.auto = false; R.closed = false; R.closedReason = '';
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0;
     R.playerId = 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    saveIdentity();
     if (!R.rt) connect();
     R.rt.setPlayerId(R.playerId);
     R.joining = true;
@@ -743,6 +925,7 @@
 
   /* ---------- render ------------------------------------------------------- */
   function deriveView() {
+    if (R.closed) return 'closed';
     if (!R.joined) return 'join';
     var st = R.state;
     if (!st) return 'lobby';
@@ -761,6 +944,7 @@
       case 'lobby': renderLobby(); break;
       case 'play': renderRoomPlay(); break;
       case 'winner': renderWinner(); break;
+      case 'closed': renderClosed(); break;
     }
     updateConnUI();
     renderConfirm();
@@ -771,6 +955,7 @@
     if (st.state === 'ready') { cls = 'ready'; txt = '🟢 연결됨'; }
     else if (st.state === 'local') { cls = 'local'; txt = '🟠 같은 기기 연결'; }
     else if (st.state === 'offline') { cls = 'offline'; txt = '🔴 연결 안 됨'; }
+    if (R.stale) { cls = 'connecting'; txt = '🟡 다시 연결 중...'; }   // 응답 없는 연결은 '연결됨'으로 표시하지 않아요
     var conns = document.querySelectorAll('.rm-conn');
     for (var i = 0; i < conns.length; i++) {
       conns[i].className = 'rm-conn ' + cls;
@@ -942,10 +1127,12 @@
       return;
     }
     micRetryReset();
+    var hintR = micHint(); if (hintR) $('#rmMicNote').textContent = hintR;
     var word = st.word;
     var started = listenOnce(word, {
       onStart: function () {
         setMicBtn(true);
+        var rn = $('#rmMicNote'); if (rn && rn.textContent === PERM_HINT) rn.textContent = '';
         setHeard($('#rmHeard'), '듣고 있어요! 단어를 또박또박 말해 보세요.', '');
         try { R.rt.send({ type: 'listening', on: true }); } catch (e) { }
       },
@@ -992,7 +1179,9 @@
     closeLeaveConfirm();
     micAbort();
     try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
-    R.joined = false; R.joining = false; R.state = null; R.view = '';
+    clearIdentity();
+    R.joined = false; R.joining = false; R.auto = false; R.closed = false; R.closedReason = '';
+    R.stale = false; R.syncDueAt = 0; R.deadSince = 0; R.state = null; R.view = '';
     R.playerId = null; R.lastHoldKey = ''; R.wasHolder = false; R.lastBoomKey = '';
     joinError('');
     render();
@@ -1004,6 +1193,7 @@
     if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
     if (e.target.closest('#rmLeaveNo')) { closeLeaveConfirm(); return; }
     if (e.target.closest('#rmLeaveYes')) { doLeave(); return; }
+    if (e.target.closest('#rmClosedAgain')) { reopenJoin(); return; }
   });
   var nameInput = $('#rmName');
   if (nameInput) nameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onEnterClick(); } });
@@ -1014,16 +1204,64 @@
     var st = R.state;
     if (canAct() && st) { speak(st.word); pulse(this); }
   });
-  window.addEventListener('pagehide', function () {
-    if (R.joined && R.rt) { try { R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { } }
+  // 참고: 탭 닫기·새로고침 때 박는 bye — 보드는 4초 유예를 두고 폭탄을 넘겨요 → 그 사이 같은 playerId 로
+  // 다시 붙으면 폭탄까지 그대로! (iOS Safari 앱 전환·bfcache 는 persisted=true 라서 bye 를 보내지 않아요.)
+  window.addEventListener('pagehide', function (e) {
+    if (e && e.persisted) return;
+    if (R.joined && R.rt) { try { R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e2) { } }
   });
   window.addEventListener('pointerdown', function once() {
     try { SFX.warm(); } catch (e) { }
     window.removeEventListener('pointerdown', once);
   });
 
+  /* iOS Safari: 배경에 있다 돌아오기 · bfcache 복원 · 포커스 · 온라인 복귀 → 즉시 다시 동기화 */
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
+  window.addEventListener('pageshow', onResume);
+  window.addEventListener('focus', onResume);
+  window.addEventListener('online', onResume);
+
   /* ---------- boot --------------------------------------------------------- */
-  window.__phone = { R: R, MIC: MIC };
+  window.__phone = { R: R, MIC: MIC, sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin };
+  // 새로고침 · 탭 복원 자동 재입장 — 같은 방·같은 playerId 이면 보드가 기존 자리(펑! 횟수·패스)를 그대로 돌려줘요
+  var saved = loadIdentity();
+  if (saved) {
+    R.playerId = saved.playerId; R.name = saved.name;
+    R.auto = true; R.joining = true;
+    var nmEl = $('#rmName'); if (nmEl) nmEl.value = saved.name;
+  }
   connect();
+  if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
   render();
+  if (saved) {
+    sendHello();
+    clearTimeout(R.joinTimer);
+    R.joinTimer = setTimeout(function () {
+      if (R.joining && !R.joined) {
+        R.joining = false; R.auto = false; R.playerId = null; R.name = '';
+        clearIdentity();
+        joinError('선생님 화면과 다시 연결하지 못했어요. 이름을 확인하고 [입장!]을 눌러 주세요!');
+        render();
+      }
+    }, 6000);
+  }
+
+  // 상태 동기화 감시 — 대기 중 재요청, 응답 없으면 조용히 재연결, 계속 응답 없으면 방이 닫힌 것으로
+  setInterval(function () {
+    if (!R.joined || !R.rt || R.closed) return;
+    if (document.visibilityState === 'hidden') return;
+    var now = Date.now();
+    if (R.stale) {
+      if (R.deadSince && now - R.deadSince > DEAD_AFTER) { handleRoomClosed('closed'); return; }
+      if (now - R.recoverAt > RECOVER_WAIT) recoverConnection();
+      return;
+    }
+    if (R.syncDueAt && now > R.syncDueAt) { recoverConnection(); return; }
+    if (R.view === 'lobby') {
+      if (now - R.lastSyncAt >= SYNC_EVERY) sendSyncReq();
+    } else {
+      var holding = !!(R.state && R.state.holderId === R.playerId && R.state.roundState === 'active');
+      if (now - R.lastMsgAt >= (holding ? BEAT_AFTER : PROBE_AFTER)) sendSyncReq();
+    }
+  }, 700);
 })();

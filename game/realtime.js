@@ -315,7 +315,9 @@
       if (role === 'host') {
         if (msg._from === 'host') return;
         if (msg._to && msg._to !== 'host') return;
-        if (via === 'peer' && conn && msg.type === 'hello' && msg.playerId) conn.__pid = msg.playerId;
+        // hello 뿐 아니라 어떤 메시지든 playerId 가 실려 오면 그 conn 이 누구인지 기억
+        // (조용히 끊겼다 다시 붙은 폰이 hello 없이 sync_req 만 보내도 _to 응답이 도착하도록)
+        if (via === 'peer' && conn && msg.playerId) conn.__pid = msg.playerId;
       } else {
         if (msg._from !== 'host') return;
         if (msg._to && msg._to !== playerId) return;
