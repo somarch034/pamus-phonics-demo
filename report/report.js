@@ -1,17 +1,31 @@
 /* =====================================================================
-   학부모 주간 리포트 카드 생성기
-   - 100% 브라우저 로컬: 서버 전송 0 · 저장 0 · 쿠키 0 · 외부 요청 0
-   - 미리보기(canvas)와 저장 PNG(2160×2700)가 "같은 렌더러"로 그려져
-     100% 동일한 결과가 나옵니다.
+   학부모 월간 리포트 카드 생성기 + 학생 기록장
+   - 100% 브라우저 로컬: 서버 전송 0 · 외부 요청 0 · 기록은 localStorage 에만
+   - 미리보기(canvas)와 저장 PNG(2160×2700) · ZIP 일괄 저장이 "같은 렌더러"로
+     그려져 100% 동일한 결과가 나옵니다.
    ===================================================================== */
 (function () {
   'use strict';
 
   /* =====================================================================
-     0. 기본 도우미
+     0. 기본 도우미 · 공용 상태
      ===================================================================== */
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const MAX_UNITS = 6;
+  const DB_KEY = 'chaeum_monthly_report_v1';
+  const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+  function monthKeyOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+  function monthLabel(mk) { const p = String(mk || '').split('-'); return `${p[0]}년 ${parseInt(p[1], 10)}월`; }
+  function shiftMonth(mk, delta) { const p = String(mk || '').split('-').map(Number); const d = new Date(p[0], p[1] - 1 + delta, 1); return monthKeyOf(d); }
+
+  let db = { v: 1, students: [], records: {} };
+  const ui = { tab: 'roster', month: monthKeyOf(new Date()), filterClass: 'ALL', query: '', curStudentId: null, expanded: new Set() };
+  const state = { suffix: '학생', units: [] };
 
   /* =====================================================================
      1. 폰트 · 이미지 준비
@@ -225,22 +239,19 @@
   /* =====================================================================
      4. 데이터 정리
      ===================================================================== */
-  const SAMPLE = {
-    name: '김*서', suffix: '학생', week: '2027년 1월 1주차',
-    attP: '3', attT: '3', absent: '0', late: '0',
-    hwD: '5', hwT: '5',
-    units: ['SD 3 · Unit 2', '채움 Grammar Lv.2 Ch.03'],
-    play: '4', acc: '92', delta: '+8',
-    badge: '🔥 꾸준상 도전 중!', badgeSub: '5일 연속 복습하면 획득!',
-    praise: '이번 주 **동사 표현**을 소리 내어 아주 자신 있게 읽었어요! 집에서도 하루 5분 복습 덕분에 정답률이 쑥쑥 올랐어요. 다음 주도 화이팅! ✨',
+  const PRAISE_TPL = {
+    phonics: '이번 달 **파닉스 소리**를 또박또박 아주 자신 있게 읽었어요! 집에서도 하루 5분 따라 읽기 덕분에 발음이 쑥쑥 좋아졌어요. 다음 달도 화이팅! ✨',
+    grammar: '이번 달 **문법 규칙**을 스스로 정리하며 문제를 척척 풀어 냈어요! 틀린 문제도 끝까지 다시 풀어 보는 모습이 정말 멋졌어요. ✨',
+    habit: '이번 달 **숙제를 한 번도 빠짐없이** 끝냈어요! 꾸준히 해 온 덕분에 정답률이 쑥쑥 올랐어요. 이 흐름 그대로 다음 달도 가요! ✨',
+    newyear: '새해 첫 달, **1월부터** 멋지게 출발했어요! 올 한 해 실력이 쑥쑥 자랄 모습이 벌써 기대돼요. 새해 복 많이 받아요! ✨',
   };
 
-  const PRAISE_TPL = {
-    phonics: '이번 주 **파닉스 소리**를 또박또박 아주 자신 있게 읽었어요! 집에서도 하루 5분 따라 읽기 덕분에 발음이 쑥쑥 좋아졌어요. 다음 주도 화이팅! ✨',
-    grammar: '이번 주 **문법 규칙**을 스스로 정리하며 문제를 척척 풀어 냈어요! 틀린 문제도 끝까지 다시 풀어 보는 모습이 정말 멋졌어요. ✨',
-    habit: '이번 주 **숙제를 한 번도 빠짐없이** 끝냈어요! 꾸준히 해 온 덕분에 정답률이 쑥쑥 올랐어요. 이 흐름 그대로 다음 주도 가요! ✨',
-    newyear: '2027년 새해, **첫 주부터** 멋지게 출발했어요! 올 한 해 실력이 쑥쑥 자랄 모습이 벌써 기대돼요. 새해 복 많이 받아요! ✨',
-  };
+  const BADGES = [
+    { badge: '🔥 꾸준상 도전 중!', sub: '이번 달 5일 연속 복습하면 획득!' },
+    { badge: '🎯 최다 정답상!', sub: '이번 달 가장 많은 정답을 맞혔어요!' },
+    { badge: '🚀 급성장상!', sub: '지난달보다 정답률이 쑥쑥 올랐어요!' },
+    { badge: '👑 완벽 출석왕!', sub: '이번 달 한 번도 빠지지 않았어요!' },
+  ];
 
   function intOrNull(v) {
     const s = String(v == null ? '' : v).replace(/[^\d-]/g, '');
@@ -270,27 +281,31 @@
     return arr[arr.length - 1];
   }
 
-  function readForm() {
-    const name = $('fName').value.trim();
-    const suffix = state.suffix;
-    const week = $('fWeek').value.trim();
+  /** 레코드/폼에서 읽은 원천 값(src)을 카드 렌더러가 쓰는 G 로 정리 */
+  function buildG(src) {
+    src = src || {};
+    const name = String(src.name == null ? '' : src.name).trim();
+    const suffix = src.suffix === '' ? '' : (src.suffix || '학생');
 
-    const attP = intOrZero($('fAttP').value), attT = intOrZero($('fAttT').value);
+    const attP = intOrZero(src.attP), attT = intOrZero(src.attT);
     const attPct = attT > 0 ? clamp(Math.round(attP / attT * 100), 0, 100) : 0;
-    const absent = intOrNull($('fAbsent').value), late = intOrNull($('fLate').value);
+    const absent = intOrNull(src.absent), late = intOrNull(src.late);
     const noteParts = [];
     if (absent !== null) noteParts.push('결석 ' + Math.max(0, absent));
     if (late !== null) noteParts.push('지각 ' + Math.max(0, late));
 
-    const hwD = intOrZero($('fHwD').value), hwT = intOrZero($('fHwT').value);
+    const hwD = intOrZero(src.hwD), hwT = intOrZero(src.hwT);
     const hwPct = hwT > 0 ? clamp(Math.round(hwD / hwT * 100), 0, 100) : 0;
 
-    const playCount = clamp(intOrZero($('fPlay').value), 0, 99);
-    const acc = clamp(intOrZero($('fAcc').value), 0, 100);
-    const delta = intOrNull($('fDelta').value);
+    const playCount = clamp(intOrZero(src.play), 0, 99);
+    const acc = clamp(intOrZero(src.acc), 0, 100);
+    const delta = intOrNull(src.delta);
+    const units = Array.isArray(src.units) ? src.units.slice(0, MAX_UNITS) : [];
 
     return {
-      name: name, suffix: suffix, week: week, avatarChar: avatarChar(name),
+      name: name, suffix: suffix, cls: src.cls || '',
+      monthKey: src.monthKey, monthLabel: src.monthLabel,
+      avatarChar: avatarChar(name),
       attP: attP, attT: attT, attPct: attPct,
       attText: attT > 0 ? `${attP}/${attT}` : '—',
       attPctText: attT > 0 ? `(${attPct}%)` : '',
@@ -298,13 +313,13 @@
       hwD: hwD, hwT: hwT, hwPct: hwPct,
       hwText: hwT > 0 ? `${hwPct}%` : '—',
       hwSub: hwT > 0 ? `${hwD}/${hwT} 완료` : '숙제 없음',
-      units: state.units.slice(),
+      units: units,
       playCount: playCount,
-      playSub: playCount > 0 ? `게임 ${playCount}판 · 매일 1판씩!` : '이번 주는 아직 기록 전!',
+      playSub: playCount > 0 ? `게임 ${playCount}판 참여!` : '이번 달은 아직 기록 전!',
       acc: acc, delta: delta,
-      badge: parseBadge($('fBadge').value),
-      badgeSub: $('fBadgeSub').value.trim(),
-      praise: $('fPraise').value,
+      badge: parseBadge(src.badge),
+      badgeSub: String(src.badgeSub || '').trim(),
+      praise: String(src.praise || ''),
     };
   }
 
@@ -605,7 +620,7 @@
       setLS(ctx, 0); ctx.fillStyle = '#F2AE93';
       ctx.fillText('·', x + 2, base);
       x += ctx.measureText('·').width + 4 + 8;
-      ctx.fillStyle = '#E2623F'; setLS(ctx, ls); ctx.fillText('WEEKLY REPORT', x, base);
+      ctx.fillStyle = '#E2623F'; setLS(ctx, ls); ctx.fillText('MONTHLY REPORT', x, base);
       setLS(ctx, 0);
     }
 
@@ -615,7 +630,7 @@
       const f = jf(s);
       const base = baseInBox(f, 100, lh);
       const wA = tw(ctx, '우리 아이 ', f, ls);
-      const wB = tw(ctx, '이번 주 성장', f, ls);
+      const wB = tw(ctx, '이번 달 성장', f, ls);
       const hlX = 79 + wA;
       const barY = 159.3 - 3 - 14;
       const bg = ctx.createLinearGradient(hlX - 2, 0, hlX + wB + 2, 0);
@@ -623,7 +638,7 @@
       bg.addColorStop(1, 'rgba(255,170,190,.65)');
       rr(ctx, hlX - 2, barY, wB + 4, 14, 8); ctx.fillStyle = bg; ctx.fill();
       txt(ctx, '우리 아이 ', 79, base, f, INK, 'left', ls);
-      txt(ctx, '이번 주 성장', hlX, base, f, '#E9512B', 'left', ls);
+      txt(ctx, '이번 달 성장', hlX, base, f, '#E9512B', 'left', ls);
       txt(ctx, ' 리포트', hlX + wB, base, f, INK, 'left', ls);
     }
 
@@ -631,7 +646,7 @@
     {
       const t1 = G.suffix ? `${G.name} ${G.suffix}` : G.name;
       const t2 = '·';
-      const t3 = G.week;
+      const t3 = G.monthLabel;
       const maxW = 744;
       const chipW = (s) => {
         const f = pf(800, s), ls = -0.01 * s;
@@ -787,13 +802,13 @@
     ctx.restore();
   }
 
-  /* ---------- 2. 이번 주 학습 유닛 ---------- */
+  /* ---------- 2. 이번 달 학습 유닛 ---------- */
   function drawUnits(ctx, G, L) {
     const P = L.P, B = L.units, U = L.unitsData;
     drawBlock(ctx, CX0, B.y, CW, B.h, '#F8FBFF');
     const bhY = B.y + 2 + P.padT;
     const n = G.units.length;
-    drawBh(ctx, bhY, '📚', '#E4F0FF', '이번 주 학습 유닛', n ? `${n}개 유닛 완료` : '');
+    drawBh(ctx, bhY, '📚', '#E4F0FF', '이번 달 학습 유닛', n ? `${n}개 유닛 완료` : '');
     const ry = bhY + 46 + P.unitsGap;
     if (!n) {
       const f = pf(700, 19);
@@ -859,7 +874,7 @@
     const colA = unit, colB = unit * 1.32, colC = unit;
     const ax = 109, bx = ax + colA + 14, cx = bx + colB + 14;
 
-    /* ── 타일 A: 주간 참여 */
+    /* ── 타일 A: 월간 참여 */
     drawTile(ctx, ax, gy, colA, th, '#FFF3E6', '#FFE2C6');
     {
       const ix = ax + 2 + 18, iw = colA - 4 - 36;
@@ -868,7 +883,7 @@
       const hasSub = !!G.playSub;
       const ch = lhL + 4 + lhB + (hasSub ? 4 + lhSub : 0);
       let y = gy + (th - ch) / 2;
-      txt(ctx, '주간 참여', ix, baseAtCenter(fL, y + lhL / 2), fL, '#8E7C72'); y += lhL + 4;
+      txt(ctx, '월간 참여', ix, baseAtCenter(fL, y + lhL / 2), fL, '#8E7C72'); y += lhL + 4;
       const base = baseInBox(fB, y, lhB);
       let x = ix;
       x += drawNum(ctx, String(G.playCount), x, base, fB, INK, -0.02 * 40) + 5;
@@ -897,9 +912,9 @@
       // 도우미 문구
       let dText = '', dArrow = '', neutral = false;
       if (G.delta !== null) {
-        if (G.delta > 0) { dText = `지난주 대비 +${G.delta}%`; dArrow = '↑'; }
-        else if (G.delta < 0) { dText = `지난주 대비 ${G.delta}%`; dArrow = '↓'; neutral = true; }
-        else { dText = '지난주 대비 0%'; neutral = true; }
+        if (G.delta > 0) { dText = `지난달 대비 +${G.delta}%`; dArrow = '↑'; }
+        else if (G.delta < 0) { dText = `지난달 대비 ${G.delta}%`; dArrow = '↓'; neutral = true; }
+        else { dText = '지난달 대비 0%'; neutral = true; }
       }
       let ds = 14.5;
       const deltaW = (s) => {
@@ -936,7 +951,7 @@
       }
     }
 
-    /* ── 타일 C: 이번 주 배지 */
+    /* ── 타일 C: 이번 달 배지 */
     drawTile(ctx, cx, gy, colC, th, '#F4EEFF', '#E4D8FF');
     {
       const ix = cx + 2 + 18, iw = colC - 4 - 36;   // 211.2
@@ -947,7 +962,7 @@
       const hasSub = !!G.badgeSub;
       const ch = lhL + (hasBadge ? 5 + pillH : 0) + (hasSub ? 4 + lhSub : 0);
       let y = gy + (th - ch) / 2;
-      txt(ctx, '이번 주 배지', ix, baseAtCenter(fL, y + lhL / 2), fL, '#8E7C72');
+      txt(ctx, '이번 달 배지', ix, baseAtCenter(fL, y + lhL / 2), fL, '#8E7C72');
       y += lhL + 5;
 
       if (hasBadge) {
@@ -988,7 +1003,7 @@
     const P = L.P, B = L.praise, PR = L.praiseData;
     drawBlock(ctx, CX0, B.y, CW, B.h, '#FFFCF6');
     const bhY = B.y + 2 + P.padT;
-    drawBh(ctx, bhY, '💬', '#EFE7FF', '코니 & 선생님의 한 줄 칭찬', '이번 주 하이라이트');
+    drawBh(ctx, bhY, '💬', '#EFE7FF', '코니 & 선생님의 한 줄 칭찬', '이번 달 하이라이트');
     const qy = bhY + 46 + P.praiseGap;
     const qh = PR.quoteH;
 
@@ -1025,7 +1040,7 @@
     let ly = ay;
     const isEmpty = PR.lines.every((ln) => !ln.units.length);
     if (isEmpty) {
-      txt(ctx, '이번 주 칭찬 한 줄을 적어 보세요', tx0, baseInBox(fM, ly, lh), fM, '#CDBDB4', 'left', ls);
+      txt(ctx, '이번 달 칭찬 한 줄을 적어 보세요', tx0, baseInBox(fM, ly, lh), fM, '#CDBDB4', 'left', ls);
       ly += lh;
     } else {
       for (const line of PR.lines) {
@@ -1054,7 +1069,7 @@
   function drawFooter(ctx) {
     const f1 = pf(700, 15), f2 = pf(600, 12.5);
     const ls1 = 0.005 * 15, ls2 = 0.02 * 12.5;
-    const t1 = '개인 맞춤 주간 성장 리포트 · 외부 비공개';
+    const t1 = '개인 맞춤 월간 성장 리포트 · 외부 비공개';
     const t2 = '© 2027 리더스채움학원 · CHAEUM STUDIOS';
     const w1 = tw(ctx, t1, f1, ls1), icon = 14, gap = 7;
     const total = icon + gap + w1;
@@ -1093,6 +1108,7 @@
 
   function renderNow() {
     if (!assetsReady || !cardCanvas) return;
+    if (!ui.curStudentId) return;
     const G = readForm();
     const L = computeLayout(G);
     pctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1129,8 +1145,7 @@
 
   function buildFileName(G) {
     const n = sanitizeForFile(G.name) || '학생';
-    const w = sanitizeForFile(G.week);
-    return '주간리포트_' + n + (w ? '_' + w : '') + '.png';
+    return '월간리포트_' + n + '_' + G.monthKey + '.png';
   }
 
   async function renderExportCanvas() {
@@ -1168,18 +1183,20 @@
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 20000);
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 30000);
   }
 
   let busy = false;
   async function doSave() {
     if (busy) return;
+    if (!ui.curStudentId) { toast('먼저 학생을 추가해 주세요'); return; }
     busy = true;
     const b1 = $('btnSave'), b2 = $('btnSaveM');
     const o1 = b1 ? b1.innerHTML : '', o2 = b2 ? b2.textContent : '';
     if (b1) { b1.classList.add('busy'); b1.disabled = true; const l = $('btnSaveLbl'); if (l) l.textContent = '만드는 중…'; }
     if (b2) { b2.classList.add('busy'); b2.disabled = true; b2.textContent = '만드는 중…'; }
     try {
+      flushEditorSave();
       const { oc, name } = await renderExportCanvas();
       const blob = await canvasToBlob(oc);
       triggerDownload(blob, name);
@@ -1195,13 +1212,15 @@
 
   async function doShare() {
     if (busy) return;
+    if (!ui.curStudentId) return;
     busy = true;
     try {
+      flushEditorSave();
       const { oc, name } = await renderExportCanvas();
       const blob = await canvasToBlob(oc);
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: name, text: '우리 아이 주간 성장 리포트' });
+        await navigator.share({ files: [file], title: name, text: '우리 아이 월간 성장 리포트' });
         toast('📤 공유 창을 열었어요');
       } else {
         triggerDownload(blob, name);
@@ -1215,18 +1234,609 @@
   }
 
   /* =====================================================================
-     8. UI
+     8. 저장소 (localStorage) — 서버 전송 0 · 이 브라우저에만
      ===================================================================== */
-  const state = { suffix: '학생', units: SAMPLE.units.slice() };
+  let saveTimer = null;
 
-  let toastTimer = null;
-  function toast(msg) {
-    const el = $('toast');
+  function persistNow() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { /* 저장 불가 환경이어도 화면은 계속 */ }
+  }
+  function scheduleSaveDB() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saveTimer = null; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {} }, 120);
+  }
+  function flushSaveDB() { if (saveTimer) persistNow(); }
+  window.addEventListener('beforeunload', flushSaveDB);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSaveDB(); });
+
+  function genId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function emptyRec() {
+    return { attP: '', attT: '', absent: '', late: '', hwD: '', hwT: '', units: [], play: '', acc: '', delta: '', badge: '', badgeSub: '', praise: '', updatedAt: 0 };
+  }
+  function recKey(sid, mk) { return sid + '|' + mk; }
+  function recOf(sid, mk) { return (sid && db.records[recKey(sid, mk)]) || null; }
+  function ensureRec(sid, mk) {
+    const k = recKey(sid, mk);
+    if (!db.records[k]) db.records[k] = emptyRec();
+    return db.records[k];
+  }
+
+  function normStudent(s) {
+    s = s || {};
+    return {
+      id: String(s.id || genId()),
+      name: String(s.name == null ? '' : s.name).replace(/\s+/g, ' ').trim().slice(0, 16),
+      suffix: s.suffix === '' ? '' : '학생',
+      cls: String(s.cls == null ? '' : s.cls).replace(/\s+/g, ' ').trim().slice(0, 16),
+      sample: !!s.sample,
+    };
+  }
+
+  function normRec(r) {
+    r = r || {};
+    const num = (v) => String(v == null ? '' : v).replace(/[^\d]/g, '').slice(0, 3);
+    return {
+      attP: num(r.attP), attT: num(r.attT), absent: num(r.absent).slice(0, 2), late: num(r.late).slice(0, 2),
+      hwD: num(r.hwD), hwT: num(r.hwT), play: num(r.play).slice(0, 2), acc: num(r.acc),
+      units: Array.isArray(r.units) ? r.units.map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 28)).filter(Boolean).slice(0, MAX_UNITS) : [],
+      delta: String(r.delta == null ? '' : r.delta).replace(/[^\d+\-]/g, '').slice(0, 4),
+      badge: String(r.badge == null ? '' : r.badge).slice(0, 24),
+      badgeSub: String(r.badgeSub == null ? '' : r.badgeSub).slice(0, 30),
+      praise: String(r.praise == null ? '' : r.praise).slice(0, 200),
+      updatedAt: Number(r.updatedAt) || 0,
+    };
+  }
+
+  function isFilled(rec) {
+    if (!rec) return false;
+    return !!(
+      String(rec.praise || '').trim() || (rec.units && rec.units.length) ||
+      (+rec.attT > 0) || (+rec.hwT > 0) || (+rec.attP > 0) || (+rec.hwD > 0) ||
+      String(rec.play || '').trim() !== '' || String(rec.acc || '').trim() !== '' || String(rec.badge || '').trim() !== ''
+    );
+  }
+  function isBlankRec(rec) {
+    if (!rec) return true;
+    return !rec.attP && !rec.attT && !rec.absent && !rec.late && !rec.hwD && !rec.hwT && !rec.play && !rec.acc && !rec.delta &&
+      !String(rec.badge || '').trim() && !String(rec.badgeSub || '').trim() && !String(rec.praise || '').trim() && !(rec.units && rec.units.length);
+  }
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.students)) return false;
+      const seen = new Set();
+      const students = [];
+      d.students.forEach((rawS) => {
+        const s = normStudent(rawS);
+        if (seen.has(s.id)) s.id = genId();
+        seen.add(s.id);
+        if (s.name) students.push(s);
+      });
+      const records = {};
+      const src = (d.records && typeof d.records === 'object') ? d.records : {};
+      Object.keys(src).forEach((k) => {
+        const i = k.indexOf('|');
+        if (i < 1) return;
+        const sid = k.slice(0, i), mk = k.slice(i + 1);
+        if (!seen.has(sid) || !MONTH_RE.test(mk)) return;
+        const r = normRec(src[k]);
+        if (!isBlankRec(r)) records[k] = r;
+      });
+      db = { v: 1, students: students, records: records };
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function autoDeltaFor(sid, mk, accStr) {
+    const prev = recOf(sid, shiftMonth(mk, -1));
+    if (!prev) return null;
+    const pa = intOrNull(prev.acc), ca = intOrNull(accStr);
+    if (pa === null || ca === null) return null;
+    return clamp(ca - pa, -100, 100);
+  }
+
+  function deltaTipText(sid, mk, rec) {
+    const prev = recOf(sid, shiftMonth(mk, -1));
+    const pa = prev ? intOrNull(prev.acc) : null;
+    const ca = intOrNull(rec ? rec.acc : '');
+    const manual = String((rec && rec.delta) || '').trim() !== '';
+    if (pa === null) return '지난달 기록이 없어 자동 계산이 안 돼요 — 직접 적거나 비워 두세요';
+    if (ca === null) return `지난달 정답률 ${pa}% — 이번 달 정답률을 넣으면 자동 계산돼요`;
+    const d = clamp(ca - pa, -100, 100);
+    const t = d > 0 ? `+${d}%` : `${d}%`;
+    return `지난달 ${pa}% → 이번 달 ${ca}% = 자동 ${t}` + (manual ? ' (직접 입력이 우선)' : '');
+  }
+
+  /* ---- 샘플 학생: 첫 방문에만 보이고 🧹 샘플 지우기로 한 번에 삭제 ---- */
+  const SAMPLE_STU = [
+    { id: 's_sample1', name: '김*서', suffix: '학생', cls: '파닉스 A반', sample: true },
+    { id: 's_sample2', name: '박*우', suffix: '학생', cls: '파닉스 A반', sample: true },
+    { id: 's_sample3', name: '이*연', suffix: '학생', cls: '문법 B반', sample: true },
+    { id: 's_sample4', name: '최*민', suffix: '학생', cls: '문법 B반', sample: true },
+  ];
+
+  function seedSamples() {
+    const mk = ui.month, pm = shiftMonth(mk, -1);
+    db.students = SAMPLE_STU.map((s) => normStudent(s));
+    db.records = {};
+    const put = (sid, m, rec) => { db.records[recKey(sid, m)] = normRec(Object.assign({ updatedAt: Date.now() }, rec)); };
+
+    put('s_sample1', pm, { attP: '10', attT: '10', absent: '0', late: '0', hwD: '14', hwT: '16', units: ['SD 3 · Unit 1', '채움 Grammar Lv.2 Ch.02'], play: '5', acc: '84', badge: '', badgeSub: '', praise: '이번 달도 **파닉스 소리**를 꾸준히 연습했어요!' });
+    put('s_sample1', mk, { attP: '12', attT: '12', absent: '0', late: '0', hwD: '18', hwT: '20', units: ['SD 3 · Unit 2', '채움 Grammar Lv.2 Ch.03', '파닉스 Unit 5'], play: '8', acc: '92', delta: '', badge: '🔥 꾸준상 도전 중!', badgeSub: '이번 달 5일 연속 복습하면 획득!', praise: '이번 달 **동사 표현**을 소리 내어 아주 자신 있게 읽었어요! 집에서도 하루 5분 복습 덕분에 정답률이 쑥쑥 올랐어요. 다음 달도 화이팅! ✨' });
+
+    put('s_sample2', pm, { attP: '10', attT: '10', hwD: '12', hwT: '16', play: '4', acc: '80', praise: '지난달도 열심히 따라와 줬어요!' });
+    put('s_sample2', mk, { attP: '11', attT: '12', absent: '1', late: '0', hwD: '16', hwT: '18', units: ['채움 Grammar Lv.2 Ch.01', 'Lv.2 Ch.02'], play: '6', acc: '88', badge: '🎯 최다 정답상!', badgeSub: '이번 달 가장 많은 정답을 맞혔어요!', praise: '이번 달 **문법 규칙**을 스스로 정리하며 문제를 척척 풀어 냈어요! 틀린 문제도 끝까지 다시 풀어 보는 모습이 정말 멋졌어요. ✨' });
+
+    put('s_sample3', pm, { attP: '8', attT: '8', hwD: '10', hwT: '10', play: '6', acc: '90', praise: '차분하게 끝까지 해내는 모습이 좋아요!' });
+    put('s_sample3', mk, { attP: '12', attT: '12', absent: '0', late: '0', hwD: '20', hwT: '20', units: ['문법 Ch.05 가정법', '문법 Ch.06 관계사', '리딩 Unit 4'], play: '10', acc: '95', badge: '👑 완벽 출석왕!', badgeSub: '이번 달 한 번도 빠지지 않았어요!', praise: '이번 달 **숙제를 한 번도 빠짐없이** 끝냈어요! 꾸준히 해 온 덕분에 정답률이 쑥쑥 올랐어요. 이 흐름 그대로 다음 달도 가요! ✨' });
+
+    /* s_sample4 최*민: 이번 달 기록 없음 → ⏳ 입력전 */
+  }
+
+  /* =====================================================================
+     9. 학생 기록장 (Tab 1)
+     ===================================================================== */
+  function ensureSelection() {
+    if (!db.students.length) { ui.curStudentId = null; return; }
+    if (!ui.curStudentId || !db.students.some((s) => s.id === ui.curStudentId)) ui.curStudentId = db.students[0].id;
+  }
+
+  function filteredStudents() {
+    const q = ui.query.trim().toLowerCase();
+    return db.students.filter((s) => {
+      if (ui.filterClass !== 'ALL' && s.cls !== ui.filterClass) return false;
+      if (q) {
+        const hay = ((s.name || '') + ' ' + (s.cls || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function navList() {
+    const f = filteredStudents();
+    return f.length ? f : db.students;
+  }
+
+  function detailHtml(stu, rec) {
+    const units = (rec.units || []).slice(0, MAX_UNITS);
+    const chips = units.map((t, i) =>
+      `<span class="chip ${i % 2 === 0 ? 'g' : 'b'}"><span>${esc(t)}</span><button type="button" class="chip-x" data-act="unit-del" data-idx="${i}" aria-label="${esc(t)} 삭제">✕</button></span>`
+    ).join('');
+    const badges = BADGES.map((b) =>
+      `<button type="button" class="qchip" data-act="badge-pick" data-badge="${esc(b.badge)}" data-sub="${esc(b.sub)}">${esc(b.badge)}</button>`
+    ).join('');
+    return `<div class="rd-grid">
+      <div class="field full">
+        <label>학습 유닛 <small>최대 ${MAX_UNITS}개 · 쉼표로 한 번에 추가</small></label>
+        <div class="chips" data-role="unit-chips">${chips || '<span class="chips-empty">아직 유닛이 없어요 — 아래에 적고 Enter</span>'}</div>
+        <div class="add-row">
+          <input class="inp det-unit-inp" type="text" maxlength="40" autocomplete="off" placeholder="유닛 이름 + Enter (예: 채움 Grammar Lv.2 Ch.04)">
+          <button type="button" class="btn add" data-act="unit-add">추가</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>지난달 대비 <small>비우면 자동 계산</small></label>
+        <div class="num"><input class="inp det-in" data-k="delta" type="text" maxlength="4" value="${esc(rec.delta)}" placeholder="자동"><span>%</span></div>
+        <p class="tip det-delta-tip">${esc(deltaTipText(stu.id, ui.month, rec))}</p>
+      </div>
+      <div class="field">
+        <label>이번 달 배지</label>
+        <input class="inp det-in" data-k="badge" type="text" maxlength="24" value="${esc(rec.badge)}" placeholder="예: 🔥 꾸준상 도전 중!">
+        <div class="qchips">${badges}</div>
+      </div>
+      <div class="field">
+        <label>배지 아래 작은 문구 <small>비우면 표시 안 함</small></label>
+        <input class="inp det-in" data-k="badgeSub" type="text" maxlength="30" value="${esc(rec.badgeSub)}">
+      </div>
+      <div class="rd-2">
+        <div class="field"><label>결석 <small>비우면 표시 안 함</small></label><div class="num"><input class="inp det-in" data-k="absent" type="text" inputmode="numeric" maxlength="2" value="${esc(rec.absent)}"><span>회</span></div></div>
+        <div class="field"><label>지각 <small>비우면 표시 안 함</small></label><div class="num"><input class="inp det-in" data-k="late" type="text" inputmode="numeric" maxlength="2" value="${esc(rec.late)}"><span>회</span></div></div>
+      </div>
+      <div class="field full">
+        <label>코니 &amp; 선생님의 한 줄 칭찬 <span class="cnt det-praise-cnt">${(rec.praise || '').length} / 200</span></label>
+        <textarea class="inp ta det-in" data-k="praise" rows="3" maxlength="200" placeholder="이번 달 아이가 잘한 점을 한두 문장으로 적어 주세요">${esc(rec.praise)}</textarea>
+      </div>
+      <div class="det-acts">
+        <button type="button" class="btn mini go" data-act="go">🎨 카드 보기</button>
+        <button type="button" class="btn mini danger" data-act="clear-month">🧽 이 학생 이 달 기록 비우기</button>
+        <button type="button" class="btn mini danger" data-act="del">🗑 학생 삭제</button>
+      </div>
+    </div>`;
+  }
+
+  function buildRowHtml(stu) {
+    const rec = recOf(stu.id, ui.month) || emptyRec();
+    const filled = isFilled(rec);
+    const units = rec.units || [];
+    const badge = String(rec.badge || '').trim();
+    const expanded = ui.expanded.has(stu.id);
+    const nmSuffix = stu.suffix ? `<em>${esc(stu.suffix)}</em>` : '';
+    const clsTag = `${esc(stu.cls || '')}${stu.sample ? '<i class="smp">샘플</i>' : ''}`;
+    const inp = (k, val, label, max) =>
+      `<input class="mi" data-k="${k}" type="text" inputmode="numeric" maxlength="${max || 3}" value="${esc(val)}" aria-label="${esc(label)}">`;
+    return `<div class="rrow${stu.sample ? ' is-sample' : ''}${expanded ? ' open' : ''}" data-id="${esc(stu.id)}">
+      <div class="rc rc-name">
+        <span class="ava" aria-hidden="true">${esc(avatarChar(stu.name))}</span>
+        <div class="nmeta">
+          <b class="nm" title="${esc(stu.name)}">${esc(stu.name)}${nmSuffix}</b>
+          <span class="cls-tag" title="${esc(stu.cls || '')}">${clsTag}</span>
+        </div>
+      </div>
+      <div class="rc rc-att"><span class="m-lbl">출석</span><div class="frac2">${inp('attP', rec.attP, '출석한 수업')}<i>/</i>${inp('attT', rec.attT, '전체 수업')}</div></div>
+      <div class="rc rc-hw"><span class="m-lbl">숙제</span><div class="frac2">${inp('hwD', rec.hwD, '완료한 숙제')}<i>/</i>${inp('hwT', rec.hwT, '전체 숙제')}</div></div>
+      <div class="rc rc-units"><span class="m-lbl">유닛</span><span class="u-sum${units.length ? '' : ' mute'}" title="${esc(units.join(', '))}">${units.length ? units.length + '개' : '—'}</span></div>
+      <div class="rc rc-play"><span class="m-lbl">참여</span><div class="num2">${inp('play', rec.play, '월간 참여 횟수', 2)}<i>회</i></div></div>
+      <div class="rc rc-acc"><span class="m-lbl">정답률</span><div class="num2">${inp('acc', rec.acc, '평균 정답률')}<i>%</i></div></div>
+      <div class="rc rc-badge"><span class="m-lbl">배지</span><span class="b-sum${badge ? '' : ' mute'}" title="${esc(badge)}">${badge ? esc(badge) : '—'}</span></div>
+      <div class="rc rc-state"><span class="st ${filled ? 'ok' : 'no'}" data-role="state">${filled ? '✅ 작성완료' : '⏳ 입력전'}</span></div>
+      <div class="rc rc-act">
+        <button type="button" class="btn mini go" data-act="go">🎨 카드 보기</button>
+        <button type="button" class="btn mini more" data-act="more" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? '접기 ▴' : '자세히 ▾'}</button>
+        <button type="button" class="btn mini del" data-act="del" aria-label="${esc(stu.name)} 삭제" title="학생 삭제">🗑</button>
+      </div>
+      <div class="rdetail"${expanded ? '' : ' hidden'}>${detailHtml(stu, rec)}</div>
+    </div>`;
+  }
+
+  function updateRosterCounts() {
+    const all = db.students;
+    const filledN = all.filter((s) => isFilled(recOf(s.id, ui.month))).length;
+    const sc = $('stuCount');
+    if (sc) sc.textContent = `${all.length}명 · 작성완료 ${filledN}명`;
+    const zipBtn = $('btnZip');
+    if (zipBtn) {
+      zipBtn.disabled = filledN === 0 || zipBusy;
+      zipBtn.textContent = filledN ? `📦 완료된 카드 일괄 저장 (ZIP) · ${filledN}명` : '📦 완료된 카드 일괄 저장 (ZIP)';
+    }
+    const w = $('btnWipeSamples');
+    if (w) w.hidden = !all.some((s) => s.sample);
+  }
+
+  function renderRoster() {
+    const all = db.students;
+    const classes = [];
+    all.forEach((s) => { if (s.cls && classes.indexOf(s.cls) < 0) classes.push(s.cls); });
+    if (ui.filterClass !== 'ALL' && classes.indexOf(ui.filterClass) < 0) ui.filterClass = 'ALL';
+
+    const chips = [`<button type="button" class="cchip${ui.filterClass === 'ALL' ? ' on' : ''}" data-cls="ALL">전체 ${all.length}</button>`]
+      .concat(classes.map((c) => {
+        const n = all.filter((s) => s.cls === c).length;
+        return `<button type="button" class="cchip${ui.filterClass === c ? ' on' : ''}" data-cls="${esc(c)}">${esc(c)} ${n}</button>`;
+      }));
+    $('clsChips').innerHTML = chips.join('');
+    $('clsList').innerHTML = classes.map((c) => `<option value="${esc(c)}"></option>`).join('');
+
+    const list = filteredStudents();
+    const box = $('rosterList');
+    const empty = $('rosterEmpty');
+    if (!list.length) {
+      box.innerHTML = '';
+      empty.hidden = false;
+      const b = empty.querySelector('b');
+      if (b) b.textContent = all.length ? '조건에 맞는 학생이 없어요' : '아직 학생이 없어요';
+    } else {
+      empty.hidden = true;
+      box.innerHTML = list.map(buildRowHtml).join('');
+    }
+    updateRosterCounts();
+  }
+
+  function updateRowSummary(row, sid) {
+    const rec = recOf(sid, ui.month) || emptyRec();
+    const filled = isFilled(rec);
+    const st = row.querySelector('[data-role="state"]');
+    if (st) { st.className = 'st ' + (filled ? 'ok' : 'no'); st.textContent = filled ? '✅ 작성완료' : '⏳ 입력전'; }
+    const uSum = row.querySelector('.u-sum');
+    if (uSum) {
+      const n = (rec.units || []).length;
+      uSum.textContent = n ? n + '개' : '—';
+      uSum.className = 'u-sum' + (n ? '' : ' mute');
+      uSum.title = (rec.units || []).join(', ');
+    }
+    const bSum = row.querySelector('.b-sum');
+    if (bSum) {
+      const b = String(rec.badge || '').trim();
+      bSum.textContent = b || '—';
+      bSum.className = 'b-sum' + (b ? '' : ' mute');
+      bSum.title = b;
+    }
+    const tip = row.querySelector('.det-delta-tip');
+    if (tip) tip.textContent = deltaTipText(sid, ui.month, rec);
+    updateRosterCounts();
+  }
+
+  function pruneBlank(sid, mk) {
+    const k = recKey(sid, mk);
+    const r = db.records[k];
+    if (r && isBlankRec(r)) delete db.records[k];
+  }
+
+  function refreshRowUnits(row, rec) {
+    const box = row.querySelector('[data-role="unit-chips"]');
+    if (!box) return;
+    const units = rec.units || [];
+    if (!units.length) {
+      box.innerHTML = '<span class="chips-empty">아직 유닛이 없어요 — 아래에 적고 Enter</span>';
+      return;
+    }
+    box.innerHTML = units.map((t, i) =>
+      `<span class="chip ${i % 2 === 0 ? 'g' : 'b'}"><span>${esc(t)}</span><button type="button" class="chip-x" data-act="unit-del" data-idx="${i}" aria-label="${esc(t)} 삭제">✕</button></span>`
+    ).join('');
+  }
+
+  function onRosterInput(e) {
+    const el = e.target.closest('[data-k]');
     if (!el) return;
-    el.textContent = msg;
-    el.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), 3400);
+    const row = el.closest('.rrow');
+    if (!row) return;
+    const sid = row.dataset.id;
+    const k = el.dataset.k;
+    const rec = ensureRec(sid, ui.month);
+    let v = el.value;
+    if (k === 'praise') v = v.slice(0, 200);
+    else if (k === 'badge') v = v.slice(0, 24);
+    else if (k === 'badgeSub') v = v.slice(0, 30);
+    else if (k === 'delta') v = v.replace(/[^\d+\-]/g, '').slice(0, 4);
+    else if (k === 'absent' || k === 'late') v = v.replace(/[^\d]/g, '').slice(0, 2);
+    else v = v.replace(/[^\d]/g, '').slice(0, 3);
+    if (el.value !== v) el.value = v;
+    rec[k] = v;
+    rec.updatedAt = Date.now();
+    if (k === 'praise') {
+      const c = row.querySelector('.det-praise-cnt');
+      if (c) c.textContent = v.length + ' / 200';
+    }
+    pruneBlank(sid, ui.month);
+    scheduleSaveDB();
+    updateRowSummary(row, sid);
+  }
+
+  function onRosterKey(e) {
+    if (e.key !== 'Enter') return;
+    const t = e.target;
+    if (t.classList.contains('det-unit-inp')) {
+      e.preventDefault();
+      const row = t.closest('.rrow');
+      if (row) addUnitFromRow(row, row.dataset.id);
+    } else if (t.classList.contains('mi') || t.classList.contains('det-in')) {
+      if (t.tagName === 'TEXTAREA') return;
+      e.preventDefault();
+      t.blur();
+    }
+  }
+
+  function onRosterClick(e) {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const row = btn.closest('.rrow');
+    if (!row) return;
+    const sid = row.dataset.id;
+    const act = btn.dataset.act;
+    if (act === 'go') { gotoCard(sid); return; }
+    if (act === 'more') { toggleDetail(row, sid); return; }
+    if (act === 'del') { deleteStudent(sid); return; }
+    if (act === 'clear-month') { clearStudentMonth(sid); return; }
+    if (act === 'unit-del') { removeUnitFromRow(row, sid, +btn.dataset.idx); return; }
+    if (act === 'unit-add') { addUnitFromRow(row, sid); return; }
+    if (act === 'badge-pick') { pickBadgeForRow(row, sid, btn.dataset.badge, btn.dataset.sub); return; }
+  }
+
+  function toggleDetail(row, sid) {
+    const det = row.querySelector('.rdetail');
+    const btn = row.querySelector('[data-act="more"]');
+    if (!det) return;
+    const open = det.hidden;
+    det.hidden = !open;
+    row.classList.toggle('open', open);
+    if (open) ui.expanded.add(sid); else ui.expanded.delete(sid);
+    if (btn) {
+      btn.textContent = open ? '접기 ▴' : '자세히 ▾';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  }
+
+  function addUnitFromRow(row, sid) {
+    const inp = row.querySelector('.det-unit-inp');
+    if (!inp) return;
+    const pieces = inp.value.split(/[,\n]/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!pieces.length) { inp.focus(); return; }
+    const rec = ensureRec(sid, ui.month);
+    let added = 0;
+    for (const p of pieces) {
+      if (rec.units.length >= MAX_UNITS) break;
+      const t = p.slice(0, 28);
+      if (rec.units.indexOf(t) < 0) { rec.units.push(t); added++; }
+    }
+    inp.value = '';
+    rec.updatedAt = Date.now();
+    scheduleSaveDB();
+    refreshRowUnits(row, rec);
+    updateRowSummary(row, sid);
+    if (rec.units.length >= MAX_UNITS && added) toast(`유닛은 ${MAX_UNITS}개까지 넣을 수 있어요`);
+  }
+
+  function removeUnitFromRow(row, sid, idx) {
+    const rec = recOf(sid, ui.month);
+    if (!rec || !rec.units || idx < 0 || idx >= rec.units.length) return;
+    rec.units.splice(idx, 1);
+    rec.updatedAt = Date.now();
+    pruneBlank(sid, ui.month);
+    scheduleSaveDB();
+    refreshRowUnits(row, rec);
+    updateRowSummary(row, sid);
+  }
+
+  function pickBadgeForRow(row, sid, badge, sub) {
+    const rec = ensureRec(sid, ui.month);
+    rec.badge = badge || '';
+    rec.badgeSub = sub || '';
+    rec.updatedAt = Date.now();
+    scheduleSaveDB();
+    const bi = row.querySelector('[data-k="badge"]');
+    const si = row.querySelector('[data-k="badgeSub"]');
+    if (bi) bi.value = rec.badge;
+    if (si) si.value = rec.badgeSub;
+    updateRowSummary(row, sid);
+  }
+
+  function addStudentObj(name, cls) {
+    const stu = normStudent({ id: genId(), name: name, suffix: '학생', cls: cls });
+    db.students.push(stu);
+    return stu;
+  }
+
+  function addSingleStudent() {
+    const nameEl = $('addName'), clsEl = $('addCls');
+    const name = nameEl.value.replace(/\s+/g, ' ').trim().slice(0, 16);
+    const cls = clsEl.value.replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!name) { toast('학생 이름(또는 별명)을 먼저 적어 주세요'); nameEl.focus(); return; }
+    if (db.students.some((s) => s.name === name && (s.cls || '') === cls)) { toast(`이미 명단에 있는 학생이에요 · ${name}`); nameEl.focus(); return; }
+    addStudentObj(name, cls);
+    persistNow();
+    nameEl.value = '';
+    ui.query = ''; if ($('searchQ')) $('searchQ').value = '';
+    ui.filterClass = 'ALL';
+    renderRoster();
+    if (!ui.curStudentId) { ensureSelection(); updateCardPanel(); }
+    toast(`👧 ${name}${cls ? ' · ' + cls : ''} 추가했어요`);
+    nameEl.focus();
+  }
+
+  function addBulkStudents() {
+    const ta = $('bulkText');
+    const raw = ta.value;
+    if (!raw.trim()) { toast('붙여넣을 이름을 먼저 적어 주세요'); ta.focus(); return; }
+    let added = 0, dup = 0;
+    raw.split(/\r?\n/).forEach((line) => {
+      const t = line.replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      const parts = t.split(/\s*[,，\t|;]\s*/).filter((x) => x !== '');
+      let name = (parts[0] || '').slice(0, 16);
+      let cls = parts.slice(1).join(' ').trim().slice(0, 16);
+      if (!name) return;
+      if (db.students.some((s) => s.name === name && (s.cls || '') === cls)) { dup++; return; }
+      addStudentObj(name, cls);
+      added++;
+    });
+    if (!added) { toast(dup ? `이미 명단에 있는 학생만 있어요 (${dup}명 건너뜀)` : '추가할 이름이 없어요'); return; }
+    persistNow();
+    ta.value = '';
+    ui.query = ''; if ($('searchQ')) $('searchQ').value = '';
+    ui.filterClass = 'ALL';
+    renderRoster();
+    if (!ui.curStudentId) { ensureSelection(); updateCardPanel(); }
+    toast(`👧 ${added}명 추가 완료${dup ? ` · 중복 ${dup}명 건너뜀` : ''}`);
+  }
+
+  function deleteStudent(sid) {
+    const stu = db.students.find((s) => s.id === sid);
+    if (!stu) return;
+    if (!confirm(`'${stu.name}' 학생을 명단에서 지울까요?\n이 학생의 모든 달 기록도 함께 지워져요.`)) return;
+    db.students = db.students.filter((s) => s.id !== sid);
+    Object.keys(db.records).forEach((k) => { if (k.indexOf(sid + '|') === 0) delete db.records[k]; });
+    ui.expanded.delete(sid);
+    if (ui.curStudentId === sid) ui.curStudentId = db.students[0] ? db.students[0].id : null;
+    persistNow();
+    renderRoster();
+    updateCardPanel();
+    if (ui.curStudentId) loadEditor(ui.curStudentId, ui.month);
+    toast(`🗑 ${stu.name} 학생을 지웠어요`);
+  }
+
+  function clearStudentMonth(sid) {
+    const stu = db.students.find((s) => s.id === sid);
+    if (!stu) return;
+    const k = recKey(sid, ui.month);
+    if (!db.records[k]) { toast('이 달에 비울 기록이 없어요'); return; }
+    if (!confirm(`${stu.name} 학생의 ${monthLabel(ui.month)} 기록을 비울까요?`)) return;
+    delete db.records[k];
+    persistNow();
+    renderRoster();
+    if (ui.curStudentId === sid) loadEditor(sid, ui.month);
+    toast(`🧽 ${stu.name} · ${monthLabel(ui.month)} 기록을 비웠어요`);
+  }
+
+  function clearMonthAll() {
+    const mk = ui.month;
+    const keys = Object.keys(db.records).filter((k) => k.slice(k.indexOf('|') + 1) === mk);
+    if (!keys.length) { toast('이 달에 비울 기록이 없어요'); return; }
+    if (!confirm(`${monthLabel(mk)} 기록 ${keys.length}건을 모두 비울까요?\n학생 명단은 그대로 남아요.`)) return;
+    keys.forEach((k) => delete db.records[k]);
+    persistNow();
+    renderRoster();
+    if (ui.curStudentId) loadEditor(ui.curStudentId, mk);
+    toast(`🧽 ${monthLabel(mk)} 기록 ${keys.length}건을 비웠어요`);
+  }
+
+  function wipeSamples() {
+    const sids = db.students.filter((s) => s.sample).map((s) => s.id);
+    if (!sids.length) return;
+    db.students = db.students.filter((s) => !s.sample);
+    Object.keys(db.records).forEach((k) => {
+      const sid = k.slice(0, k.indexOf('|'));
+      if (sids.indexOf(sid) >= 0) delete db.records[k];
+    });
+    if (ui.curStudentId && sids.indexOf(ui.curStudentId) >= 0) ui.curStudentId = db.students[0] ? db.students[0].id : null;
+    ui.expanded.clear();
+    persistNow();
+    renderRoster();
+    updateCardPanel();
+    if (ui.curStudentId) loadEditor(ui.curStudentId, ui.month);
+    toast(`🧹 샘플 ${sids.length}명을 지웠어요`);
+  }
+
+  /* =====================================================================
+     10. 카드 편집기 (Tab 2) — 입력하면 그 학생·그 달 기록에 자동 저장
+     ===================================================================== */
+  let editorSaveTimer = null;
+
+  function readForm() {
+    const manualDelta = $('fDelta').value.trim();
+    const auto = autoDeltaFor(ui.curStudentId, ui.month, $('fAcc').value);
+    const deltaStr = manualDelta !== '' ? manualDelta : (auto === null ? '' : String(auto));
+    return buildG({
+      name: $('fName').value, suffix: state.suffix, cls: $('fCls').value,
+      monthKey: ui.month, monthLabel: monthLabel(ui.month),
+      attP: $('fAttP').value, attT: $('fAttT').value, absent: $('fAbsent').value, late: $('fLate').value,
+      hwD: $('fHwD').value, hwT: $('fHwT').value,
+      units: state.units.slice(0, MAX_UNITS),
+      play: $('fPlay').value, acc: $('fAcc').value,
+      delta: deltaStr,
+      badge: $('fBadge').value, badgeSub: $('fBadgeSub').value, praise: $('fPraise').value,
+    });
+  }
+
+  function srcFromRecord(stu, mk, rec) {
+    const r = rec || emptyRec();
+    const manual = String(r.delta == null ? '' : r.delta).trim();
+    const auto = autoDeltaFor(stu.id, mk, r.acc);
+    const delta = manual !== '' ? manual : (auto === null ? '' : String(auto));
+    return {
+      name: stu.name, suffix: stu.suffix, cls: stu.cls, monthKey: mk, monthLabel: monthLabel(mk),
+      attP: r.attP, attT: r.attT, absent: r.absent, late: r.late, hwD: r.hwD, hwT: r.hwT,
+      units: (r.units || []).slice(0, MAX_UNITS), play: r.play, acc: r.acc, delta: delta,
+      badge: r.badge, badgeSub: r.badgeSub, praise: r.praise,
+    };
+  }
+
+  function setSaveInd(mode) {
+    const el = $('saveInd');
+    if (!el) return;
+    if (mode === 'saving') el.textContent = '저장 중…';
+    else if (mode === 'loaded') el.textContent = '✓ 불러옴';
+    else el.textContent = '✓ 자동 저장됨';
+  }
+
+  function applySuffixUI() {
+    document.querySelectorAll('.seg-b').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-suffix') === state.suffix);
+    });
   }
 
   function renderUnitChips() {
@@ -1241,7 +1851,7 @@
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'chip-x'; x.setAttribute('aria-label', t + ' 삭제');
       x.textContent = '✕';
-      x.addEventListener('click', () => { state.units.splice(i, 1); renderUnitChips(); scheduleRender(); });
+      x.addEventListener('click', () => { state.units.splice(i, 1); renderUnitChips(); scheduleRender(); scheduleEditorSave(); });
       chip.appendChild(s); chip.appendChild(x);
       box.appendChild(chip);
     });
@@ -1252,111 +1862,475 @@
       box.appendChild(e);
     }
     const add = $('btnUnitAdd');
-    if (add) { add.disabled = state.units.length >= 4; }
+    if (add) add.disabled = state.units.length >= MAX_UNITS;
     const inp = $('fUnit');
-    if (inp) { inp.disabled = state.units.length >= 4; inp.placeholder = state.units.length >= 4 ? '유닛은 4개까지 넣을 수 있어요' : '유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)'; }
+    if (inp) {
+      inp.disabled = state.units.length >= MAX_UNITS;
+      inp.placeholder = state.units.length >= MAX_UNITS ? `유닛은 ${MAX_UNITS}개까지 넣을 수 있어요` : '유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)';
+    }
   }
 
-  function addUnitsFromInput(fromComma) {
+  function addUnitsFromInput() {
     const inp = $('fUnit');
     if (!inp) return;
-    const raw = inp.value;
-    const pieces = raw.split(/[,\n]/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const pieces = inp.value.split(/[,\n]/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (!pieces.length) return;
     let added = 0;
     for (const p of pieces) {
-      if (state.units.length >= 4) break;
+      if (state.units.length >= MAX_UNITS) break;
       const t = p.slice(0, 28);
-      if (!state.units.includes(t)) { state.units.push(t); added++; }
+      if (state.units.indexOf(t) < 0) { state.units.push(t); added++; }
     }
     inp.value = '';
     renderUnitChips();
     scheduleRender();
+    scheduleEditorSave();
     if (added === 0 && pieces.length) toast('이미 있는 유닛이에요');
-    else if (state.units.length >= 4 && pieces.length) toast('유닛은 4개까지 넣을 수 있어요');
+    else if (state.units.length >= MAX_UNITS && pieces.length) toast(`유닛은 ${MAX_UNITS}개까지 넣을 수 있어요`);
   }
 
-  function applySuffixUI() {
-    document.querySelectorAll('.seg-b').forEach((b) => {
-      b.classList.toggle('on', b.getAttribute('data-suffix') === state.suffix);
-    });
+  function updateDeltaHint() {
+    const el = $('deltaHint');
+    if (!el) return;
+    const sid = ui.curStudentId, mk = ui.month;
+    const prev = sid ? recOf(sid, shiftMonth(mk, -1)) : null;
+    const pa = prev ? intOrNull(prev.acc) : null;
+    const ca = intOrNull($('fAcc').value);
+    const manual = $('fDelta').value.trim() !== '';
+    if (pa === null) {
+      el.innerHTML = '지난달 기록이 없어 자동 계산이 안 돼요 — 원하면 <b>+8</b>, <b>-5</b>처럼 <b>+</b>/<b>-</b>를 붙여 직접 적어 주세요 · 비우면 아예 나오지 않아요';
+      return;
+    }
+    if (ca === null) {
+      el.innerHTML = `지난달 평균 정답률은 <b>${pa}%</b> — 이번 달 정답률을 넣으면 <b>자동 계산</b>돼요`;
+      return;
+    }
+    const d = clamp(ca - pa, -100, 100);
+    const t = d > 0 ? `+${d}%` : `${d}%`;
+    el.innerHTML = manual
+      ? `지난달 ${pa}% 기준 자동 계산은 <b>${t}</b> · 지금은 직접 적은 값을 써요`
+      : `지난달 <b>${pa}%</b> → 이번 달 <b>${ca}%</b> = <b>자동 ${t}</b> 적용 중`;
   }
 
-  function applySample() {
-    $('fName').value = SAMPLE.name;
-    $('fWeek').value = SAMPLE.week;
-    state.suffix = SAMPLE.suffix; applySuffixUI();
-    $('fAttP').value = SAMPLE.attP; $('fAttT').value = SAMPLE.attT;
-    $('fAbsent').value = SAMPLE.absent; $('fLate').value = SAMPLE.late;
-    $('fHwD').value = SAMPLE.hwD; $('fHwT').value = SAMPLE.hwT;
-    state.units = SAMPLE.units.slice(); renderUnitChips();
+  function updateStuBar() {
+    const stu = db.students.find((s) => s.id === ui.curStudentId);
+    const chip = $('stuChip');
+    const bp = $('btnPrevStu'), bn = $('btnNextStu');
+    if (!stu) {
+      if (chip) chip.textContent = '학생 없음';
+      if (bp) bp.disabled = true;
+      if (bn) bn.disabled = true;
+      return;
+    }
+    const list = navList();
+    const i = list.findIndex((s) => s.id === stu.id);
+    const suf = stu.id === ui.curStudentId ? state.suffix : stu.suffix;
+    if (chip) chip.textContent = `${stu.name}${suf ? ' ' + suf : ''}${stu.cls ? ' · ' + stu.cls : ''}  (${i >= 0 ? i + 1 : 1}/${list.length})`;
+    if (bp) bp.disabled = list.length < 2;
+    if (bn) bn.disabled = list.length < 2;
+    const cm = $('cardMonth');
+    if (cm) cm.textContent = monthLabel(ui.month);
+  }
+
+  function updateCardPanel() {
+    ensureSelection();
+    const has = !!ui.curStudentId;
+    const lay = $('cardLayout'), emp = $('cardEmpty');
+    if (lay) lay.hidden = !has;
+    if (emp) emp.hidden = has;
+    updateStuBar();
+  }
+
+  function loadEditor(sid, mk) {
+    const stu = db.students.find((s) => s.id === sid);
+    if (!stu) return;
+    ui.curStudentId = sid;
+    if (mk && MONTH_RE.test(mk)) ui.month = mk;
+    const rec = recOf(sid, ui.month) || emptyRec();
+
+    $('fName').value = stu.name || '';
+    $('fCls').value = stu.cls || '';
+    state.suffix = stu.suffix === '' ? '' : '학생';
+    applySuffixUI();
+
+    $('fAttP').value = rec.attP || ''; $('fAttT').value = rec.attT || '';
+    $('fAbsent').value = rec.absent || ''; $('fLate').value = rec.late || '';
+    $('fHwD').value = rec.hwD || ''; $('fHwT').value = rec.hwT || '';
+    state.units = (rec.units || []).slice(0, MAX_UNITS);
+    renderUnitChips();
     $('fUnit').value = '';
-    $('fPlay').value = SAMPLE.play; $('fAcc').value = SAMPLE.acc; $('fDelta').value = SAMPLE.delta;
-    $('fBadge').value = SAMPLE.badge; $('fBadgeSub').value = SAMPLE.badgeSub;
-    $('fPraise').value = SAMPLE.praise;
+    $('fPlay').value = rec.play || ''; $('fAcc').value = rec.acc || '';
+    $('fDelta').value = rec.delta || '';
+    $('fBadge').value = rec.badge || ''; $('fBadgeSub').value = rec.badgeSub || '';
+    $('fPraise').value = rec.praise || '';
+
+    updateDeltaHint();
     updateCalcs(readForm());
+    updateStuBar();
+    setSaveInd('loaded');
     scheduleRender();
   }
 
-  function wire() {
-    // 텍스트 입력 → 실시간 미리보기
-    ['fName', 'fWeek', 'fAttP', 'fAttT', 'fAbsent', 'fLate', 'fHwD', 'fHwT', 'fPlay', 'fAcc', 'fDelta', 'fBadge', 'fBadgeSub', 'fPraise']
+  function saveEditorNow() {
+    const sid = ui.curStudentId;
+    if (!sid) return;
+    const stu = db.students.find((s) => s.id === sid);
+    if (!stu) return;
+    const nameVal = $('fName').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (nameVal) stu.name = nameVal;
+    stu.cls = $('fCls').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+    stu.suffix = state.suffix === '' ? '' : '학생';
+
+    const rec = normRec({
+      attP: $('fAttP').value, attT: $('fAttT').value, absent: $('fAbsent').value, late: $('fLate').value,
+      hwD: $('fHwD').value, hwT: $('fHwT').value, play: $('fPlay').value, acc: $('fAcc').value,
+      units: state.units.slice(0, MAX_UNITS), delta: $('fDelta').value, badge: $('fBadge').value,
+      badgeSub: $('fBadgeSub').value, praise: $('fPraise').value, updatedAt: Date.now(),
+    });
+    const k = recKey(sid, ui.month);
+    if (isBlankRec(rec)) delete db.records[k];
+    else db.records[k] = rec;
+    persistNow();
+    setSaveInd('saved');
+    updateStuBar();
+    const cm = $('cardMonth'); if (cm) cm.textContent = monthLabel(ui.month);
+  }
+
+  function scheduleEditorSave() {
+    setSaveInd('saving');
+    if (editorSaveTimer) clearTimeout(editorSaveTimer);
+    editorSaveTimer = setTimeout(() => { editorSaveTimer = null; saveEditorNow(); }, 280);
+  }
+  function flushEditorSave() {
+    if (editorSaveTimer) { clearTimeout(editorSaveTimer); editorSaveTimer = null; saveEditorNow(); }
+  }
+
+  function onEditorInput() {
+    const stu = db.students.find((s) => s.id === ui.curStudentId);
+    if (stu) {
+      const nv = $('fName').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+      const cv = $('fCls').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (nv) stu.name = nv;
+      stu.cls = cv;
+    }
+    updateDeltaHint();
+    updateCalcs(readForm());
+    updateStuBar();
+    scheduleRender();
+    scheduleEditorSave();
+  }
+
+  function gotoCard(sid) {
+    flushEditorSave();
+    const stu = db.students.find((s) => s.id === sid);
+    if (!stu) return;
+    ui.curStudentId = sid;
+    loadEditor(sid, ui.month);
+    if (ui.tab !== 'card') { ui.tab = 'card'; }
+    applyTabUI();
+    updateCardPanel();
+    scheduleRender();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function navStudent(dir) {
+    const list = navList();
+    if (!list.length) return;
+    flushEditorSave();
+    let i = list.findIndex((s) => s.id === ui.curStudentId);
+    i = (i < 0 ? 0 : i + dir + list.length) % list.length;
+    ui.curStudentId = list[i].id;
+    loadEditor(ui.curStudentId, ui.month);
+    updateCardPanel();
+    scheduleRender();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function applyTabUI() {
+    const t = ui.tab;
+    document.body.classList.toggle('tab-roster', t === 'roster');
+    document.body.classList.toggle('tab-card', t === 'card');
+    $('tabRoster').classList.toggle('on', t === 'roster');
+    $('tabCard').classList.toggle('on', t === 'card');
+    $('tabRoster').setAttribute('aria-selected', t === 'roster' ? 'true' : 'false');
+    $('tabCard').setAttribute('aria-selected', t === 'card' ? 'true' : 'false');
+    $('panelRoster').hidden = t !== 'roster';
+    $('panelCard').hidden = t !== 'card';
+  }
+
+  function switchTab(t) {
+    if (t !== 'roster' && t !== 'card') return;
+    if (t === ui.tab) { applyTabUI(); return; }
+    flushEditorSave();
+    ui.tab = t;
+    if (t === 'roster') {
+      renderRoster();
+    } else {
+      ensureSelection();
+      updateCardPanel();
+      if (ui.curStudentId) loadEditor(ui.curStudentId, ui.month);
+      scheduleRender();
+    }
+    applyTabUI();
+  }
+
+  function setMonth(mk, opts) {
+    if (!MONTH_RE.test(String(mk || ''))) { renderMonthUI(); return; }
+    if (mk === ui.month) { renderMonthUI(); return; }
+    flushEditorSave();
+    ui.month = mk;
+    renderMonthUI();
+    renderRoster();
+    if (ui.tab === 'card' && ui.curStudentId) { loadEditor(ui.curStudentId, ui.month); scheduleRender(); }
+    if (opts && opts.toast) toast(`📅 ${monthLabel(mk)}로 이동했어요`);
+  }
+
+  function renderMonthUI() {
+    const ml = $('monthLabel');
+    if (ml) ml.textContent = monthLabel(ui.month);
+    const fm = $('fMonth');
+    if (fm) fm.value = ui.month;
+    const cm = $('cardMonth');
+    if (cm) cm.textContent = monthLabel(ui.month);
+  }
+
+  /* =====================================================================
+     11. ZIP 일괄 저장 · JSON 백업 (외부 요청 0)
+     ===================================================================== */
+  let zipBusy = false;
+  let zipCanvas = null;
+
+  function nextPaint() {
+    return new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+  }
+
+  function setZipUI(on, done, total, name) {
+    const p = $('zipProg');
+    if (!p) return;
+    p.hidden = !on;
+    if (!on) return;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    const fill = $('zipProgFill'); if (fill) fill.style.width = pct + '%';
+    const txt = $('zipProgTxt'); if (txt) txt.textContent = total ? `${done} / ${total}${name ? ' · ' + name : ''}` : '';
+  }
+
+  async function doZip() {
+    if (zipBusy) return;
+    const mk = ui.month;
+    const list = db.students.filter((s) => isFilled(recOf(s.id, mk)));
+    if (!list.length) { toast('이 달에 저장할 카드가 없어요 — 먼저 기록을 입력해 주세요'); return; }
+    zipBusy = true;
+    const zipBtn = $('btnZip'); if (zipBtn) zipBtn.disabled = true;
+    setZipUI(true, 0, list.length, '');
+    try {
+      await ensureAssets();
+      if (!zipCanvas) { zipCanvas = document.createElement('canvas'); zipCanvas.width = 2160; zipCanvas.height = 2700; }
+      const octx = zipCanvas.getContext('2d');
+      const files = [];
+      const nameCount = new Map();
+      const failed = [];
+      for (let i = 0; i < list.length; i++) {
+        const stu = list[i];
+        setZipUI(true, i, list.length, stu.name);
+        await nextPaint();
+        try {
+          const rec = recOf(stu.id, mk);
+          const G = buildG(srcFromRecord(stu, mk, rec));
+          const L = computeLayout(G);
+          octx.setTransform(1, 0, 0, 1, 0, 0);
+          octx.clearRect(0, 0, 2160, 2700);
+          octx.scale(2, 2);
+          drawCard(octx, G, L, conyImg);
+          const blob = await canvasToBlob(zipCanvas);
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          let fn = buildFileName(G);
+          if (nameCount.has(fn)) {
+            const c = nameCount.get(fn) + 1;
+            nameCount.set(fn, c);
+            fn = fn.replace(/\.png$/i, `_${c}.png`);
+          } else {
+            nameCount.set(fn, 1);
+          }
+          files.push({ name: fn, data: buf });
+        } catch (e) {
+          failed.push(stu.name);
+        }
+      }
+      if (!files.length) { toast('⚠️ 카드를 만들지 못했어요'); return; }
+      setZipUI(true, list.length, list.length, 'ZIP 만드는 중…');
+      await nextPaint();
+      const zipBlob = window.ChaeumZip.buildZip(files);
+      const zipName = `월간리포트_${mk}_전체.zip`;
+      triggerDownload(zipBlob, zipName);
+      toast(`📦 ${files.length}명 카드 ZIP 저장 완료 · ${zipName}${failed.length ? ` (${failed.length}명 실패)` : ''}`);
+    } catch (e) {
+      toast('⚠️ ZIP 저장에 실패했어요. 다시 시도해 주세요.');
+    } finally {
+      zipBusy = false;
+      setZipUI(false);
+      updateRosterCounts();
+    }
+  }
+
+  function doExport() {
+    const payload = {
+      app: 'chaeum-monthly-report', v: 1,
+      exportedAt: new Date().toISOString(),
+      students: db.students, records: db.records,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    const d = new Date();
+    const name = `월간리포트_백업_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`;
+    triggerDownload(blob, name);
+    toast(`💾 백업 파일 저장 완료 · 학생 ${db.students.length}명 · 기록 ${Object.keys(db.records).length}건`);
+  }
+
+  async function onImportFile() {
+    const inp = $('fileImport');
+    const f = inp && inp.files && inp.files[0];
+    if (inp) inp.value = '';
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const data = JSON.parse(text);
+      if (!data || !Array.isArray(data.students) || typeof data.records !== 'object' || data.records === null) {
+        throw new Error('bad backup');
+      }
+      const seen = new Set();
+      const students = [];
+      data.students.forEach((rawS) => {
+        const s = normStudent(rawS);
+        if (seen.has(s.id)) s.id = genId();
+        seen.add(s.id);
+        if (s.name) students.push(s);
+      });
+      const records = {};
+      Object.keys(data.records).forEach((k) => {
+        const i = k.indexOf('|');
+        if (i < 1) return;
+        const sid = k.slice(0, i), mk = k.slice(i + 1);
+        if (!seen.has(sid) || !MONTH_RE.test(mk)) return;
+        const r = normRec(data.records[k]);
+        if (!isBlankRec(r)) records[k] = r;
+      });
+      const nStu = students.length, nRec = Object.keys(records).length;
+      const ok = confirm(`백업 파일의 학생 ${nStu}명 · 기록 ${nRec}건으로 지금 내용을 바꿀까요?\n(지금 기록은 백업 파일 내용으로 덮어써요)`);
+      if (!ok) return;
+      db = { v: 1, students: students, records: records };
+      persistNow();
+      ui.expanded.clear();
+      ui.query = ''; if ($('searchQ')) $('searchQ').value = '';
+      ui.filterClass = 'ALL';
+      ensureSelection();
+      renderRoster();
+      updateCardPanel();
+      if (ui.curStudentId) loadEditor(ui.curStudentId, ui.month);
+      toast(`📂 백업 불러오기 완료 · 학생 ${nStu}명 · 기록 ${nRec}건`);
+    } catch (e) {
+      toast('⚠️ 백업 파일을 읽을 수 없어요 (JSON 형식 확인)');
+    }
+  }
+
+  /* =====================================================================
+     12. 이벤트 연결 · 초기화
+     ===================================================================== */
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 3400);
+  }
+
+  function wireTabsAndMonth() {
+    $('tabRoster').addEventListener('click', () => switchTab('roster'));
+    $('tabCard').addEventListener('click', () => switchTab('card'));
+    $('btnPrevM').addEventListener('click', () => setMonth(shiftMonth(ui.month, -1)));
+    $('btnNextM').addEventListener('click', () => setMonth(shiftMonth(ui.month, 1)));
+    $('fMonth').addEventListener('change', () => setMonth($('fMonth').value));
+  }
+
+  function wireRoster() {
+    $('btnAddStu').addEventListener('click', addSingleStudent);
+    $('addName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSingleStudent(); } });
+    $('addCls').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSingleStudent(); } });
+    $('btnBulkAdd').addEventListener('click', addBulkStudents);
+    $('searchQ').addEventListener('input', () => { ui.query = $('searchQ').value; renderRoster(); });
+    $('clsChips').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cls]');
+      if (!b) return;
+      ui.filterClass = b.dataset.cls;
+      renderRoster();
+    });
+    const list = $('rosterList');
+    list.addEventListener('input', onRosterInput);
+    list.addEventListener('keydown', onRosterKey);
+    list.addEventListener('click', onRosterClick);
+    $('btnZip').addEventListener('click', doZip);
+    $('btnExport').addEventListener('click', doExport);
+    $('btnImport').addEventListener('click', () => $('fileImport').click());
+    $('fileImport').addEventListener('change', onImportFile);
+    $('btnClearMonth').addEventListener('click', clearMonthAll);
+    $('btnWipeSamples').addEventListener('click', wipeSamples);
+  }
+
+  function wireEditor() {
+    ['fName', 'fCls', 'fAttP', 'fAttT', 'fAbsent', 'fLate', 'fHwD', 'fHwT', 'fPlay', 'fAcc', 'fDelta', 'fBadge', 'fBadgeSub', 'fPraise']
       .forEach((id) => {
         const el = $(id);
         if (!el) return;
-        el.addEventListener('input', () => { updateCalcs(readForm()); scheduleRender(); });
+        el.addEventListener('input', onEditorInput);
       });
-    // 숫자 입력은 숫자·부호만
     ['fAttP', 'fAttT', 'fAbsent', 'fLate', 'fHwD', 'fHwT', 'fPlay', 'fAcc'].forEach((id) => {
       const el = $(id);
       if (el) el.addEventListener('input', () => { el.value = el.value.replace(/[^\d]/g, '').slice(0, 3); });
     });
     $('fDelta').addEventListener('input', () => { $('fDelta').value = $('fDelta').value.replace(/[^\d+\-]/g, '').slice(0, 4); });
 
-    // 호칭 세그먼트
     document.querySelectorAll('.seg-b').forEach((b) => {
-      b.addEventListener('click', () => { state.suffix = b.getAttribute('data-suffix'); applySuffixUI(); scheduleRender(); });
+      b.addEventListener('click', () => { state.suffix = b.getAttribute('data-suffix'); applySuffixUI(); updateStuBar(); scheduleRender(); scheduleEditorSave(); });
     });
 
-    // 유닛 추가
-    $('btnUnitAdd').addEventListener('click', () => addUnitsFromInput(false));
+    $('btnUnitAdd').addEventListener('click', addUnitsFromInput);
     $('fUnit').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addUnitsFromInput(false); }
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addUnitsFromInput(); }
     });
     $('fUnit').addEventListener('input', () => {
       const v = $('fUnit').value;
       if (/[,\n]/.test(v)) {
         const parts = v.split(/[,\n]/);
         const tail = parts.pop();
-        parts.forEach((p) => { const t = p.replace(/\s+/g, ' ').trim().slice(0, 28); if (t && state.units.length < 4 && !state.units.includes(t)) state.units.push(t); });
+        parts.forEach((p) => { const t = p.replace(/\s+/g, ' ').trim().slice(0, 28); if (t && state.units.length < MAX_UNITS && state.units.indexOf(t) < 0) state.units.push(t); });
         $('fUnit').value = tail;
-        renderUnitChips(); scheduleRender();
+        renderUnitChips(); scheduleRender(); scheduleEditorSave();
       }
     });
 
-    // 배지 빠른 선택
     document.querySelectorAll('#badgeChips .qchip').forEach((b) => {
       b.addEventListener('click', () => {
         $('fBadge').value = b.getAttribute('data-badge');
         $('fBadgeSub').value = b.getAttribute('data-sub') || '';
-        scheduleRender();
+        scheduleRender(); scheduleEditorSave();
       });
     });
 
-    // 칭찬 템플릿
     document.querySelectorAll('#tplChips .qchip').forEach((b) => {
       b.addEventListener('click', () => {
         $('fPraise').value = PRAISE_TPL[b.getAttribute('data-tpl')] || '';
         updateCalcs(readForm());
-        scheduleRender();
+        scheduleRender(); scheduleEditorSave();
         $('fPraise').focus();
       });
     });
 
-    // 저장 · 공유 · 초기화
     $('btnSave').addEventListener('click', doSave);
     $('btnSaveM').addEventListener('click', doSave);
-    $('btnReset').addEventListener('click', () => { applySample(); toast('🔄 샘플로 되돌렸어요'); });
+    $('btnBackRoster').addEventListener('click', () => switchTab('roster'));
+    $('btnGoAdd').addEventListener('click', () => { switchTab('roster'); const el = $('addName'); if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+    $('btnPrevStu').addEventListener('click', () => navStudent(-1));
+    $('btnNextStu').addEventListener('click', () => navStudent(1));
 
     if ($('btnShare') && navigator.canShare) {
       let can = false;
@@ -1364,7 +2338,6 @@
       if (can) { $('btnShare').hidden = false; $('btnShare').addEventListener('click', doShare); }
     }
 
-    // 모바일: 미리보기로 이동
     if ($('btnJump')) {
       $('btnJump').addEventListener('click', () => {
         const el = $('pvCol');
@@ -1372,10 +2345,9 @@
       });
     }
 
-    // 크게 보기 (라이트박스)
     const lb = $('lb'), big = $('cardBig');
     const openLb = () => {
-      if (!assetsReady) return;
+      if (!assetsReady || !ui.curStudentId) return;
       const G = readForm(), L = computeLayout(G);
       const bctx = big.getContext('2d');
       bctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1389,16 +2361,29 @@
     if ($('pvFrame')) $('pvFrame').addEventListener('click', openLb);
     if ($('lbClose')) $('lbClose').addEventListener('click', closeLb);
     if (lb) lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lb.hidden) closeLb(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb && !lb.hidden) closeLb(); });
   }
 
   async function init() {
+    ui.month = monthKeyOf(new Date());
+    ui.tab = 'roster';
     cardCanvas = $('card');
     pctx = cardCanvas.getContext('2d');
-    renderUnitChips();
-    applySuffixUI();
-    wire();
-    updateCalcs(readForm());
+
+    const had = loadDB();
+    if (!had) { seedSamples(); persistNow(); }
+    ensureSelection();
+
+    wireTabsAndMonth();
+    wireRoster();
+    wireEditor();
+
+    renderMonthUI();
+    applyTabUI();
+    renderRoster();
+    updateCardPanel();
+    if (ui.curStudentId) loadEditor(ui.curStudentId, ui.month);
+
     try {
       await ensureAssets();
     } catch (e) { /* 이미지 실패해도 나머지는 그림 */ }
@@ -1412,11 +2397,29 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  // QC · 디버그용(읽기 전용): 페이지 안에서 현재 카드 상태를 확인할 수 있게
+  // QC · 디버그용(읽기 전용 위주): 페이지 안에서 상태를 확인할 수 있게
   window.__report = {
     renderNow: renderNow,
     readForm: readForm,
+    buildG: buildG,
+    computeLayout: computeLayout,
     exportBlob: async () => { const r = await renderExportCanvas(); const b = await canvasToBlob(r.oc); return { blob: b, name: r.name, size: [r.oc.width, r.oc.height] }; },
+    exportStudent: async (sid, mk) => {
+      await ensureAssets();
+      const stu = db.students.find((s) => s.id === sid);
+      const G = buildG(srcFromRecord(stu, mk || ui.month, recOf(sid, mk || ui.month)));
+      const L = computeLayout(G);
+      const oc = document.createElement('canvas'); oc.width = 2160; oc.height = 2700;
+      const octx = oc.getContext('2d'); octx.scale(2, 2);
+      drawCard(octx, G, L, conyImg);
+      const blob = await canvasToBlob(oc);
+      return { blob: blob, name: buildFileName(G), size: [oc.width, oc.height] };
+    },
+    zipList: () => db.students.filter((s) => isFilled(recOf(s.id, ui.month))).map((s) => s.name),
+    db: () => JSON.parse(JSON.stringify(db)),
+    ui: () => ({ tab: ui.tab, month: ui.month, cur: ui.curStudentId, filter: ui.filterClass, query: ui.query }),
+    goStudent: gotoCard,
+    setMonth: setMonth,
     layout: () => { const G = readForm(); return computeLayout(G); },
     _dbg: { PRESETS: PRESETS, ALABEL_LH: ALABEL_LH, ATTEST_LH: ATTEST_LH, layoutUnits: layoutUnits, layoutPraise: layoutPraise, computeLayout: computeLayout },
   };

@@ -6,176 +6,286 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#FFF6EA">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>학부모 주간 리포트 카드 · 리더스채움학원</title>
-<meta name="description" content="리더스채움학원 학부모 주간 성장 리포트 카드 만들기 — 입력한 내용은 기기 밖으로 전송되지 않고, 카톡용 고화질 PNG(2160×2700)로 바로 저장할 수 있어요.">
+<title>학부모 월간 리포트 카드 · 리더스채움학원</title>
+<meta name="description" content="리더스채움학원 학부모 월간 성장 리포트 카드 — 학생 기록장에 명단과 한 달 기록을 쌓고, 카톡용 고화질 PNG(2160×2700)로 한 번에 저장하세요. 모든 명단·기록은 이 브라우저에만 저장돼요.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="stylesheet" href="report.css?v=1">
+<link rel="stylesheet" href="report.css?v=2">
 </head>
-<body>
+<body class="tab-roster">
 
 <header class="top">
   <div class="top-l">
     <div class="brand">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13.2 8 16 10.8 24 12C16 13.2 13.2 16 12 24C10.8 16 8 13.2 0 12C8 10.8 10.8 8 12 0Z" fill="#FFB13B"/></svg>
-      LEADERS CHAEUM <i>·</i> WEEKLY REPORT CARD
+      LEADERS CHAEUM <i>·</i> MONTHLY REPORT CARD
     </div>
-    <h1 class="title">학부모 주간 리포트 카드</h1>
-    <p class="lede">학생 기록을 넣으면 <b>카톡용 4:5 성장 카드</b>가 바로 완성돼요. 마음에 들면 <b>고화질 PNG</b>로 한 번에 저장!</p>
+    <h1 class="title">학부모 월간 리포트 카드</h1>
+    <p class="lede">한 달 배움을 정리해 <b>카톡용 4:5 성장 카드</b>가 바로 완성돼요. 학생 기록장에 명단을 쌓고 <b>고화질 PNG</b>로 한 번에 저장!</p>
   </div>
   <div class="privacy" role="note">
     <span class="lock" aria-hidden="true">🔒</span>
     <div>
       <b>입력한 내용은 기기 밖으로 전송되지 않아요</b>
-      <small>서버 없음 · 저장 없음 · 이 브라우저 안에서만 만들어져요</small>
+      <small>서버 없음 · 이 브라우저에만 저장 · 외부 요청 0건</small>
     </div>
   </div>
 </header>
 
-<main class="layout">
+<!-- ═══════════ 탭 + 월 선택 (두 탭이 함께 써요) ═══════════ -->
+<div class="tabwrap">
+  <div class="tabwrap-in">
+    <div class="tabs" role="tablist" aria-label="작업 공간">
+      <button type="button" class="tab on" id="tabRoster" role="tab" aria-selected="true" aria-controls="panelRoster">📋 학생 기록장</button>
+      <button type="button" class="tab" id="tabCard" role="tab" aria-selected="false" aria-controls="panelCard">🎨 카드 만들기·저장</button>
+    </div>
+    <div class="monthbar" role="group" aria-label="리포트 월 선택">
+      <button type="button" class="mb-arrow" id="btnPrevM" aria-label="이전 달">◀</button>
+      <div class="mb-label" id="monthLabel" aria-live="polite">2026년 12월</div>
+      <button type="button" class="mb-arrow" id="btnNextM" aria-label="다음 달">▶</button>
+      <input type="month" id="fMonth" class="mb-input" aria-label="월 직접 선택">
+    </div>
+  </div>
+</div>
 
-  <!-- ═══════════ 입력 폼 ═══════════ -->
-  <section class="form-col" aria-label="리포트 내용 입력">
+<main class="mainwrap">
 
+  <!-- ══════════════════════════════════════════════════════════════
+       TAB 1 · 📋 학생 기록장
+       ══════════════════════════════════════════════════════════════ -->
+  <section class="panel" id="panelRoster" role="tabpanel" aria-labelledby="tabRoster">
+
+    <div class="privnote" role="note">
+      <span aria-hidden="true">🔒</span>
+      <span>모든 명단·기록은 이 기기 브라우저에만 저장돼요 <b>(서버 전송 0건)</b> — 다른 컴퓨터로 옮길 땐 백업(JSON)을 쓰세요</span>
+    </div>
+
+    <!-- 학생 추가 -->
     <section class="sec">
-      <div class="sec-h"><span class="sec-ic" style="background:#FFE9DC">🏷️</span><h2>기본 정보</h2></div>
-      <div class="field">
-        <label for="fName">학생 표기 이름 / 별명</label>
-        <div class="name-row">
-          <input id="fName" class="inp" type="text" value="김*서" maxlength="16" autocomplete="off" spellcheck="false" placeholder="예: 김*서">
-          <div class="seg" role="group" aria-label="이름 뒤에 붙는 말">
-            <button type="button" class="seg-b on" data-suffix="학생">학생</button>
-            <button type="button" class="seg-b" data-suffix="">없음</button>
-          </div>
-        </div>
-        <p class="tip">실명 대신 <b>김*서</b>처럼 가운데를 <b>*</b>로 가려도 좋아요 · 별명이면 <b>없음</b>을 고르세요</p>
-      </div>
-      <div class="field">
-        <label for="fWeek">주차</label>
-        <input id="fWeek" class="inp" type="text" value="2027년 1월 1주차" maxlength="24" autocomplete="off" placeholder="예: 2027년 1월 1주차">
-      </div>
-    </section>
+      <div class="sec-h"><span class="sec-ic" style="background:#FFE9DC">👧</span><h2>학생 추가</h2><span class="cnt" id="stuCount">0명</span></div>
 
-    <section class="sec">
-      <div class="sec-h"><span class="sec-ic" style="background:#E3F7EC">✅</span><h2>출석 &amp; 과제</h2></div>
-      <div class="row r2">
-        <div class="field">
-          <label for="fAttP">출석 <em class="calc" id="attCalc">100%</em></label>
-          <div class="frac">
-            <input id="fAttP" class="inp" type="text" inputmode="numeric" value="3" maxlength="3" aria-label="출석한 수업 수">
-            <span class="slash">/</span>
-            <input id="fAttT" class="inp" type="text" inputmode="numeric" value="3" maxlength="3" aria-label="전체 수업 수">
-          </div>
-        </div>
-        <div class="field">
-          <label for="fHwD">숙제 완료 <em class="calc hw" id="hwCalc">100%</em></label>
-          <div class="frac">
-            <input id="fHwD" class="inp" type="text" inputmode="numeric" value="5" maxlength="3" aria-label="완료한 숙제 수">
-            <span class="slash">/</span>
-            <input id="fHwT" class="inp" type="text" inputmode="numeric" value="5" maxlength="3" aria-label="전체 숙제 수">
-          </div>
-        </div>
+      <div class="addstu-row">
+        <input id="addName" class="inp" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="이름 / 별명 (예: 김*서)">
+        <input id="addCls" class="inp" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="반/그룹 (예: 파닉스 A반)" list="clsList">
+        <button type="button" class="btn add solid" id="btnAddStu">+ 학생 추가</button>
       </div>
-      <p class="tip">앞 칸은 출석한 수업 · 뒤 칸은 전체 수업 수예요 (숙제는 완료 / 전체 순서)</p>
-      <div class="row r2 mt10">
-        <div class="field">
-          <label for="fAbsent">결석 <small>선택 · 비우면 표시 안 함</small></label>
-          <div class="num"><input id="fAbsent" class="inp" type="text" inputmode="numeric" value="0" maxlength="2" aria-label="결석 횟수"><span>회</span></div>
-        </div>
-        <div class="field">
-          <label for="fLate">지각 <small>선택 · 비우면 표시 안 함</small></label>
-          <div class="num"><input id="fLate" class="inp" type="text" inputmode="numeric" value="0" maxlength="2" aria-label="지각 횟수"><span>회</span></div>
+      <p class="tip">Enter로 쭉쭉 추가할 수 있어요 · 반/그룹은 비워도 되고, 한 번 적으면 다음 학생도 같은 반으로 이어져요</p>
+
+      <div class="bulk-add">
+        <label for="bulkText">일괄 추가 <small>한 줄에 한 명 · <b>이름, 반</b> 형식 (반은 생략 가능)</small></label>
+        <textarea id="bulkText" class="inp ta" rows="3" spellcheck="false" placeholder="김*서, 파닉스 A반&#10;박*우, 파닉스 A반&#10;이*연, 문법 B반"></textarea>
+        <div class="bulk-foot">
+          <p class="tip">여러 명을 붙여넣고 한 번에 추가! 이미 있는 학생은 건너뛰어요</p>
+          <button type="button" class="btn add" id="btnBulkAdd">일괄 추가</button>
         </div>
       </div>
     </section>
 
-    <section class="sec">
-      <div class="sec-h"><span class="sec-ic" style="background:#E4F0FF">📚</span><h2>이번 주 학습 유닛</h2></div>
-      <div class="chips" id="unitChips" aria-live="polite"></div>
-      <div class="add-row">
-        <input id="fUnit" class="inp" type="text" maxlength="40" autocomplete="off" placeholder="유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)">
-        <button type="button" class="btn add" id="btnUnitAdd">추가</button>
+    <!-- 명단 + 월별 기록 -->
+    <section class="sec roster-sec">
+      <div class="r-tools">
+        <div class="cls-chips" id="clsChips" role="group" aria-label="반/그룹 필터"></div>
+        <div class="r-search"><input id="searchQ" class="inp" type="search" placeholder="🔎 이름·반 검색" autocomplete="off" aria-label="학생 검색"></div>
       </div>
-      <p class="tip">쉼표(<b>,</b>)로 구분해 한 번에 여러 개 넣어도 돼요 · 최대 <b>4</b>개 · 길면 카드 글씨가 자동으로 맞춰져요</p>
-    </section>
 
-    <section class="sec">
-      <div class="sec-h"><span class="sec-ic" style="background:#FFEBDC">🎮</span><h2>플레이그라운드 &amp; 영단어</h2></div>
-      <div class="row r3">
-        <div class="field">
-          <label for="fPlay">주간 참여</label>
-          <div class="num"><input id="fPlay" class="inp" type="text" inputmode="numeric" value="4" maxlength="2" aria-label="주간 참여 횟수"><span>회</span></div>
-        </div>
-        <div class="field">
-          <label for="fAcc">평균 정답률</label>
-          <div class="num"><input id="fAcc" class="inp" type="text" inputmode="numeric" value="92" maxlength="3" aria-label="평균 정답률"><span>%</span></div>
-        </div>
-        <div class="field">
-          <label for="fDelta">지난주 대비</label>
-          <div class="num"><input id="fDelta" class="inp" type="text" value="+8" maxlength="4" aria-label="지난주 대비 변화"><span>%</span></div>
-        </div>
+      <div class="rhead" aria-hidden="true">
+        <span>학생 · 반</span><span>출석</span><span>숙제</span><span>유닛</span><span>참여</span><span>정답률</span><span>배지</span><span>상태</span><span></span>
       </div>
-      <p class="tip">지난주 대비는 <b>+8</b>, <b>-5</b>처럼 <b>+</b>/<b>-</b>를 붙여 주세요 · 내려가면 <b>↓</b>로 차분하게 표시되고, 비우면 아예 나오지 않아요 · 참여 횟수 아래 문구는 자동이에요</p>
-      <div class="field mt10">
-        <label for="fBadge">이번 주 배지</label>
-        <input id="fBadge" class="inp" type="text" value="🔥 꾸준상 도전 중!" maxlength="24" autocomplete="off">
-        <div class="qchips" id="badgeChips">
-          <button type="button" class="qchip" data-badge="🔥 꾸준상 도전 중!" data-sub="5일 연속 복습하면 획득!">🔥 꾸준상 도전 중!</button>
-          <button type="button" class="qchip" data-badge="🎯 최다 정답상!" data-sub="이번 주 가장 많은 정답을 맞혔어요!">🎯 최다 정답상!</button>
-          <button type="button" class="qchip" data-badge="🚀 급성장상!" data-sub="지난주보다 정답률이 쑥쑥 올랐어요!">🚀 급성장상!</button>
-          <button type="button" class="qchip" data-badge="👑 완벽 출석왕!" data-sub="이번 주 한 번도 빠지지 않았어요!">👑 완벽 출석왕!</button>
-        </div>
+      <div id="rosterList"></div>
+      <div class="r-empty" id="rosterEmpty" hidden>
+        <div class="r-empty-ic" aria-hidden="true">🧒</div>
+        <b>아직 학생이 없어요</b>
+        <p>위에서 이름을 한 명씩 추가하거나, 여러 명을 붙여넣어 <b>일괄 추가</b>해 보세요.</p>
       </div>
-      <div class="field mt10">
-        <label for="fBadgeSub">배지 아래 작은 문구 <small>비우면 표시 안 함</small></label>
-        <input id="fBadgeSub" class="inp" type="text" value="5일 연속 복습하면 획득!" maxlength="30" autocomplete="off">
-      </div>
-    </section>
 
-    <section class="sec">
-      <div class="sec-h"><span class="sec-ic" style="background:#EFE7FF">💬</span><h2>코니 &amp; 선생님의 한 줄 칭찬</h2><span class="cnt" id="praiseCnt">0 / 200</span></div>
-      <textarea id="fPraise" class="inp ta" rows="4" maxlength="200" placeholder="이번 주 아이가 잘한 점을 한두 문장으로 적어 주세요">이번 주 **동사 표현**을 소리 내어 아주 자신 있게 읽었어요! 집에서도 하루 5분 복습 덕분에 정답률이 쑥쑥 올랐어요. 다음 주도 화이팅! ✨</textarea>
-      <div class="qchips" id="tplChips">
-        <button type="button" class="qchip" data-tpl="phonics">🔤 파닉스 발음 칭찬</button>
-        <button type="button" class="qchip" data-tpl="grammar">📘 문법 이해 칭찬</button>
-        <button type="button" class="qchip" data-tpl="habit">✏️ 숙제·꾸준함 칭찬</button>
-        <button type="button" class="qchip" data-tpl="newyear">🎉 새해 응원!</button>
+      <div class="r-actions">
+        <button type="button" class="btn zip" id="btnZip">📦 완료된 카드 일괄 저장 (ZIP)</button>
+        <div class="progress" id="zipProg" hidden><div class="progress-bar"><i id="zipProgFill"></i></div><span id="zipProgTxt">0 / 0</span></div>
       </div>
-      <p class="tip"><b>**단어**</b>처럼 별표 두 개로 감싸면 주황색으로 강조돼요 · 길면 글씨 크기가 자동으로 맞춰져요</p>
-    </section>
 
+      <div class="data-actions">
+        <button type="button" class="btn ghost" id="btnExport">💾 기록 백업 (JSON)</button>
+        <button type="button" class="btn ghost" id="btnImport">📂 백업 불러오기 (JSON)</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <button type="button" class="btn ghost" id="btnClearMonth">🧽 이 달 기록 초기화</button>
+        <button type="button" class="btn ghost danger" id="btnWipeSamples" hidden>🧹 샘플 지우기</button>
+      </div>
+
+      <p class="tip r-tip">행 안의 숫자는 바로 고쳐서 저장돼요 · <b>자세히 ▾</b>를 누르면 유닛·배지·칭찬을 펼쳐서 적을 수 있어요</p>
+    </section>
   </section>
 
-  <!-- ═══════════ 미리보기 ═══════════ -->
-  <aside class="pv-col" id="pvCol" aria-label="카드 미리보기">
-    <div class="pv-head">
-      <span class="pv-title">미리보기</span>
-      <span class="pv-sub">4:5 · 카톡용 카드 · 1080×1350</span>
-      <button type="button" class="pv-zoom" id="btnZoom">🔍 크게 보기</button>
-    </div>
-    <div class="pv-frame" id="pvFrame" title="눌러서 크게 보기">
-      <canvas id="card" width="1080" height="1350" aria-label="학부모 주간 리포트 카드 미리보기"></canvas>
-      <div class="pv-loading" id="pvLoading"><span class="spinner" aria-hidden="true"></span>카드를 준비하는 중…</div>
-    </div>
-    <div class="pv-actions">
-      <button type="button" class="btn primary" id="btnSave">
-        <span id="btnSaveLbl">📥 PNG 카드 저장</span>
-        <small>카톡용 고화질 · 2160×2700</small>
-      </button>
-      <div class="pv-row">
-        <button type="button" class="btn ghost" id="btnShare" hidden>📤 공유하기</button>
-        <button type="button" class="btn ghost" id="btnReset">🔄 샘플 초기화</button>
+  <!-- ══════════════════════════════════════════════════════════════
+       TAB 2 · 🎨 카드 만들기·저장
+       ══════════════════════════════════════════════════════════════ -->
+  <section class="panel" id="panelCard" role="tabpanel" aria-labelledby="tabCard" hidden>
+    <div class="cardwrap">
+
+      <div class="stubar">
+        <button type="button" class="btn ghost" id="btnPrevStu">◀ 이전 학생</button>
+        <div class="stuchip" id="stuChip">—</div>
+        <button type="button" class="btn ghost" id="btnNextStu">다음 학생 ▶</button>
       </div>
-    </div>
-  </aside>
+
+      <div class="card-empty" id="cardEmpty" hidden>
+        <div class="r-empty-ic" aria-hidden="true">🧒</div>
+        <b>아직 학생이 없어요</b>
+        <p>명단에 학생을 먼저 추가하면 여기에서 카드를 만들 수 있어요.</p>
+        <button type="button" class="btn add solid" id="btnGoAdd">📋 학생 기록장으로 가기</button>
+      </div>
+
+      <div class="layout" id="cardLayout">
+
+        <!-- ═══════════ 입력 폼 ═══════════ -->
+        <section class="form-col" aria-label="리포트 내용 입력">
+
+          <section class="sec">
+            <div class="sec-h"><span class="sec-ic" style="background:#FFE9DC">🏷️</span><h2>기본 정보</h2><span class="cnt" id="saveInd">✓ 자동 저장</span></div>
+            <div class="field">
+              <label for="fName">학생 표기 이름 / 별명</label>
+              <div class="name-row">
+                <input id="fName" class="inp" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="예: 김*서">
+                <div class="seg" role="group" aria-label="이름 뒤에 붙는 말">
+                  <button type="button" class="seg-b on" data-suffix="학생">학생</button>
+                  <button type="button" class="seg-b" data-suffix="">없음</button>
+                </div>
+              </div>
+              <p class="tip">실명 대신 <b>김*서</b>처럼 가운데를 <b>*</b>로 가려도 좋아요 · 별명이면 <b>없음</b>을 고르세요</p>
+            </div>
+            <div class="field">
+              <label for="fCls">반 / 그룹 <small>선택 · 기록장 필터에 쓰여요</small></label>
+              <input id="fCls" class="inp" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="예: 파닉스 A반" list="clsList">
+            </div>
+            <div class="field">
+              <label>리포트 월</label>
+              <div class="monthro"><b id="cardMonth">2026년 12월</b><small>위 월 선택(◀ ▶)에서 바꿔요</small></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><span class="sec-ic" style="background:#E3F7EC">✅</span><h2>출석 &amp; 과제</h2></div>
+            <div class="row r2">
+              <div class="field">
+                <label for="fAttP">출석 <em class="calc" id="attCalc">—</em></label>
+                <div class="frac">
+                  <input id="fAttP" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="출석한 수업 수" placeholder="0">
+                  <span class="slash">/</span>
+                  <input id="fAttT" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="전체 수업 수" placeholder="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="fHwD">숙제 완료 <em class="calc hw" id="hwCalc">—</em></label>
+                <div class="frac">
+                  <input id="fHwD" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="완료한 숙제 수" placeholder="0">
+                  <span class="slash">/</span>
+                  <input id="fHwT" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="전체 숙제 수" placeholder="0">
+                </div>
+              </div>
+            </div>
+            <p class="tip">앞 칸은 출석한 수업 · 뒤 칸은 전체 수업 수예요 (숙제는 완료 / 전체 순서) · 한 달 합계를 적어요</p>
+            <div class="row r2 mt10">
+              <div class="field">
+                <label for="fAbsent">결석 <small>선택 · 비우면 표시 안 함</small></label>
+                <div class="num"><input id="fAbsent" class="inp" type="text" inputmode="numeric" maxlength="2" aria-label="결석 횟수"><span>회</span></div>
+              </div>
+              <div class="field">
+                <label for="fLate">지각 <small>선택 · 비우면 표시 안 함</small></label>
+                <div class="num"><input id="fLate" class="inp" type="text" inputmode="numeric" maxlength="2" aria-label="지각 횟수"><span>회</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><span class="sec-ic" style="background:#E4F0FF">📚</span><h2>이번 달 학습 유닛</h2></div>
+            <div class="chips" id="unitChips" aria-live="polite"></div>
+            <div class="add-row">
+              <input id="fUnit" class="inp" type="text" maxlength="40" autocomplete="off" placeholder="유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)">
+              <button type="button" class="btn add" id="btnUnitAdd">추가</button>
+            </div>
+            <p class="tip">쉼표(<b>,</b>)로 구분해 한 번에 여러 개 넣어도 돼요 · 최대 <b>6</b>개 · 길면 카드 글씨가 자동으로 맞춰져요</p>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><span class="sec-ic" style="background:#FFEBDC">🎮</span><h2>플레이그라운드 &amp; 영단어</h2></div>
+            <div class="row r3">
+              <div class="field">
+                <label for="fPlay">월간 참여</label>
+                <div class="num"><input id="fPlay" class="inp" type="text" inputmode="numeric" maxlength="2" aria-label="월간 참여 횟수"><span>회</span></div>
+              </div>
+              <div class="field">
+                <label for="fAcc">평균 정답률</label>
+                <div class="num"><input id="fAcc" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="평균 정답률"><span>%</span></div>
+              </div>
+              <div class="field">
+                <label for="fDelta">지난달 대비 <small>비우면 자동</small></label>
+                <div class="num"><input id="fDelta" class="inp" type="text" maxlength="4" aria-label="지난달 대비 변화" placeholder="자동"><span>%</span></div>
+              </div>
+            </div>
+            <p class="tip" id="deltaHint">지난달 기록이 있으면 정답률 차이로 자동 계산돼요 · 직접 적으면 <b>+8</b>, <b>-5</b>처럼 <b>+</b>/<b>-</b>를 붙여 주세요 · 내려가면 <b>↓</b>로 차분하게 표시되고, 비면 아예 나오지 않아요</p>
+            <div class="field mt10">
+              <label for="fBadge">이번 달 배지</label>
+              <input id="fBadge" class="inp" type="text" maxlength="24" autocomplete="off" placeholder="예: 🔥 꾸준상 도전 중!">
+              <div class="qchips" id="badgeChips">
+                <button type="button" class="qchip" data-badge="🔥 꾸준상 도전 중!" data-sub="이번 달 5일 연속 복습하면 획득!">🔥 꾸준상 도전 중!</button>
+                <button type="button" class="qchip" data-badge="🎯 최다 정답상!" data-sub="이번 달 가장 많은 정답을 맞혔어요!">🎯 최다 정답상!</button>
+                <button type="button" class="qchip" data-badge="🚀 급성장상!" data-sub="지난달보다 정답률이 쑥쑥 올랐어요!">🚀 급성장상!</button>
+                <button type="button" class="qchip" data-badge="👑 완벽 출석왕!" data-sub="이번 달 한 번도 빠지지 않았어요!">👑 완벽 출석왕!</button>
+              </div>
+            </div>
+            <div class="field mt10">
+              <label for="fBadgeSub">배지 아래 작은 문구 <small>비우면 표시 안 함</small></label>
+              <input id="fBadgeSub" class="inp" type="text" maxlength="30" autocomplete="off">
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><span class="sec-ic" style="background:#EFE7FF">💬</span><h2>코니 &amp; 선생님의 한 줄 칭찬</h2><span class="cnt" id="praiseCnt">0 / 200</span></div>
+            <textarea id="fPraise" class="inp ta" rows="4" maxlength="200" placeholder="이번 달 아이가 잘한 점을 한두 문장으로 적어 주세요"></textarea>
+            <div class="qchips" id="tplChips">
+              <button type="button" class="qchip" data-tpl="phonics">🔤 파닉스 발음 칭찬</button>
+              <button type="button" class="qchip" data-tpl="grammar">📘 문법 이해 칭찬</button>
+              <button type="button" class="qchip" data-tpl="habit">✏️ 숙제·꾸준함 칭찬</button>
+              <button type="button" class="qchip" data-tpl="newyear">🎉 새해 응원!</button>
+            </div>
+            <p class="tip"><b>**단어**</b>처럼 별표 두 개로 감싸면 주황색으로 강조돼요 · 길면 글씨 크기가 자동으로 맞춰져요</p>
+          </section>
+
+        </section>
+
+        <!-- ═══════════ 미리보기 ═══════════ -->
+        <aside class="pv-col" id="pvCol" aria-label="카드 미리보기">
+          <div class="pv-head">
+            <span class="pv-title">미리보기</span>
+            <span class="pv-sub">4:5 · 카톡용 카드 · 1080×1350</span>
+            <button type="button" class="pv-zoom" id="btnZoom">🔍 크게 보기</button>
+          </div>
+          <div class="pv-frame" id="pvFrame" title="눌러서 크게 보기">
+            <canvas id="card" width="1080" height="1350" aria-label="학부모 월간 리포트 카드 미리보기"></canvas>
+            <div class="pv-loading" id="pvLoading"><span class="spinner" aria-hidden="true"></span>카드를 준비하는 중…</div>
+          </div>
+          <div class="pv-actions">
+            <button type="button" class="btn primary" id="btnSave">
+              <span id="btnSaveLbl">📥 PNG 카드 저장</span>
+              <small>카톡용 고화질 · 2160×2700</small>
+            </button>
+            <div class="pv-row">
+              <button type="button" class="btn ghost" id="btnShare" hidden>📤 공유하기</button>
+              <button type="button" class="btn ghost" id="btnBackRoster">📋 기록장으로</button>
+            </div>
+          </div>
+        </aside>
+
+      </div><!-- /.layout -->
+    </div><!-- /.cardwrap -->
+  </section>
 
 </main>
 
 <footer class="pfoot">
-  <div>입력한 내용은 이 브라우저 안에서만 쓰이고 어디에도 저장·전송되지 않아요</div>
+  <div>입력한 명단·기록은 이 브라우저 안에만 저장되고 어디에도 전송되지 않아요</div>
   <div class="cp">© 2027 리더스채움학원 · CHAEUM STUDIOS</div>
 </footer>
 
-<!-- 모바일 하단 고정 바 -->
+<!-- 모바일 하단 고정 바 (카드 탭에서만) -->
 <div class="mbar" id="mbar">
   <button type="button" class="btn ghost" id="btnJump">👀 미리보기</button>
   <button type="button" class="btn primary sm" id="btnSaveM">📥 PNG 저장</button>
@@ -190,6 +300,9 @@
   <canvas id="cardBig" width="1080" height="1350"></canvas>
 </div>
 
-<script src="report.js?v=1"></script>
+<datalist id="clsList"></datalist>
+
+<script src="zip.js?v=1"></script>
+<script src="report.js?v=2"></script>
 </body>
 </html>
