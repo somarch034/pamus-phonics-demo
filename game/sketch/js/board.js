@@ -363,6 +363,10 @@
 
   /* ---------------- 클라이언트 메시지 처리 ---------------- */
   function onClientMessage(fromId, msg) {
+    if (!msg || typeof msg !== 'object') return;
+    /* 살아있는 학생의 메시지가 도착하면 곧 '연결됨' — P2P 가 잠깐 끊겼다 돌아온 학생이
+       연결 해제로 남아 '입장한 학생' 수 · [게임 시작] 이 잠긴 채 되지 않도록 스스로 복구 */
+    if (msg.t !== 'leave') reviveIfDisconnected(fromId);
     switch (msg.t) {
       case 'join': handleJoin(fromId, msg); break;
       case 'leave': markDisconnected(fromId); break;
@@ -407,6 +411,17 @@
     if (!G.host) return;
     G.host.send(clientId, { t: 'state', state: publicState(), welcome: true });
     G.host.send(clientId, { t: 'canvas_snapshot', strokes: G.strokes });
+  }
+
+  /* 연결 해제 표시였던 학생이 다시 살아있는 메시지를 보내면 즉시 '연결됨'(connected=true)으로 복구하고
+     로비의 '입장한 학생' 수 · [게임 시작] 버튼을 그 자리에서 다시 계산 */
+  function reviveIfDisconnected(cid) {
+    var p = findPlayer(cid);
+    if (!p || p.connected) return;
+    p.connected = true;
+    p.lastSeen = now();
+    if (G.phase === PHASE.LOBBY) assignTeams();
+    broadcastState();
   }
 
   function markDisconnected(cid) {
@@ -561,6 +576,8 @@
     G.usedWords = {};
     G.roundSeq = 0;
     assignTeams();
+    /* 🔀 랜덤 BGM: 게임을 시작할 때마다 4곡 중 직전 곡과 다른 곡을 골라 첫 음부터 */
+    if (Bgm && Bgm.pickForStart) { try { Bgm.pickForStart(); } catch (e) { /* ignore */ } }
     startRound(connected[0].id);
   }
 

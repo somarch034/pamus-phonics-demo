@@ -2,11 +2,13 @@
  * 스피드 스케치 (그림으로 말해요!) · 배경음악 (Web Audio API 절차 합성)
  * ------------------------------------------------------------
  * - 외부 음원 파일 / MP3 0개. 모든 소리를 브라우저 Web Audio API 로 절차 합성합니다.
- * - BGM 4종 (채움 플레이그라운드 공통 루프 기준)
- *     1. 뚱땅 마림바   (기본) · 108 BPM
+ * - BGM 4종 (채움 플레이그라운드 공통 루프 기준) + 🔀 랜덤(기본)
+ *     1. 뚱땅 마림바   · 108 BPM
  *     2. 오락실 칩튠         · 138 BPM
  *     3. 서커스 바운스       · 126 BPM
  *     4. 우쿨렐레 팡         · 104 BPM
+ * - 기본은 '랜덤' — 게임을 시작할 때마다(pickForStart) 4곡 중 직전 곡과 다른 곡을 골라 첫 음부터 재생.
+ *   패널에서 구체 곡을 고르면 그 곡으로 고정, '랜덤'을 누르면 다시 매 시작마다 무작위.
  * - 마스터 볼륨 0.03 (12-31 기본 하향 · 교실에서 은은하게), 볼륨 슬라이더 / 음소거 토글 / 곡 선택 UI 제공
  * - 재생 규칙: 게임 진행 중(phase = playing)에만 재생.
  *   로비 · 일시정지 · 정답 공개 · 결과 · 탭 숨김(document.hidden) 시 즉시 정지.
@@ -15,6 +17,8 @@
  *
  * 사용법:
  *   SketchBgm.play(); SketchBgm.pause(); SketchBgm.setTrack('chiptune');
+ *   SketchBgm.setTrack('random');        // 🔀 랜덤 모드
+ *   SketchBgm.pickForStart();            // 게임 시작 때 호출 — 랜덤이면 직전 곡과 다른 곡 선택
  *   SketchBgm.toggleMute(); SketchBgm.setVolume(0.8);
  *   SketchBgm.mount(containerEl);          // 곡 선택 + 볼륨 + 음소거 UI 패널
  */
@@ -27,6 +31,7 @@
     { id: 'circus', name: '서커스 바운스', bpm: 126 },
     { id: 'ukulele', name: '우쿨렐레 팡', bpm: 104 }
   ];
+  var RANDOM = 'random';         // 🔀 랜덤(기본) — 실제 트랙 id 가 아니라 '매 게임 시작마다 무작위' 선택 모드
 
   var MASTER_VOLUME = 0.03;      // 🔉 2026-12-31 기본 BGM 하향 (0.07 → 0.03 · 채움 플레이그라운드 공통)
   var LOOKAHEAD = 0.14;          // 초
@@ -36,7 +41,8 @@
   var master = null;
   var noiseBuf = null;
 
-  var trackId = 'marimba';
+  var choice = RANDOM;           // 'random' 또는 구체 트랙 id (패널 강조 표시는 choice 기준)
+  var trackId = 'marimba';       // 실제로 울리고 있는 트랙 id
   var muted = false;
   var volume = 1;                // 0..1 배율 (최종 = MASTER_VOLUME * volume)
   var playing = false;           // 요청된 재생 의도
@@ -299,6 +305,24 @@
     return 108;
   }
 
+  function isTrackId(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return true;
+    return false;
+  }
+
+  function trackNameOf(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i].name;
+    return '';
+  }
+
+  /* 4곡 중 직전 곡(excludeId)을 뺀 나머지에서 무작위 선택 */
+  function pickRandom(excludeId) {
+    var pool = TRACKS.filter(function (t) { return t.id !== excludeId; });
+    if (!pool.length) pool = TRACKS;
+    if (!pool.length) return '';
+    return pool[(Math.random() * pool.length) | 0].id;
+  }
+
   function scheduler() {
     if (!playing || !ctx || ctx.state !== 'running') return;
     var dur = 60 / bpmOf(trackId) / 4;
@@ -348,14 +372,33 @@
     emit();
   }
 
-  function setTrack(id) {
-    var ok = false;
-    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) ok = true;
-    if (!ok || id === trackId) return;
+  /* 랜덤(또는 구체 트랙)으로 새로 시작 — 첫 음부터 다시 */
+  function switchTrack(id) {
+    if (!id || id === trackId) return;
     trackId = id;
     stepIndex = 0;
     if (ctx) nextStepTime = ctx.currentTime + 0.05;
+  }
+
+  function setTrack(id) {
+    if (id === RANDOM) {
+      choice = RANDOM;
+      switchTrack(pickRandom(trackId));
+      emit();
+      return;
+    }
+    if (!isTrackId(id)) return;
+    choice = id;
+    switchTrack(id);
     emit();
+  }
+
+  /* 게임 시작 때 호출: 랜덤 모드면 직전 곡과 다른 곡을 골라 첫 음부터 재생 */
+  function pickForStart() {
+    if (choice !== RANDOM) return trackId;
+    switchTrack(pickRandom(trackId));
+    emit();
+    return trackId;
   }
 
   function setMuted(b) {
@@ -386,6 +429,9 @@
       audible: !!(playing && ctx && ctx.state === 'running' && !muted),
       ctxState: ctx ? ctx.state : 'none',
       trackId: trackId,
+      trackName: trackNameOf(trackId),
+      choice: choice,
+      random: choice === RANDOM,
       bpm: bpmOf(trackId),
       muted: muted,
       volume: volume,
@@ -400,8 +446,16 @@
     panels.forEach(function (p) {
       var btns = p.list.querySelectorAll('.bgm-track');
       for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.toggle('is-active', btns[i].getAttribute('data-track') === trackId);
-        btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-track') === trackId ? 'true' : 'false');
+        var tid = btns[i].getAttribute('data-track');
+        var active = tid === choice;
+        btns[i].classList.toggle('is-active', active);
+        btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+        /* 랜덤 모드일 때 지금 울리는 곡에 살짝 표시 */
+        btns[i].classList.toggle('is-now', choice === RANDOM && tid === trackId);
+        if (tid === RANDOM) {
+          var sub = btns[i].querySelector('.bgm-track-bpm');
+          if (sub) sub.textContent = '지금 ' + trackNameOf(trackId) + ' · 4곡 중 무작위';
+        }
       }
       var icon = p.muteBtn.querySelector('[data-icon]');
       if (icon) {
@@ -434,6 +488,14 @@
 
     var list = document.createElement('div');
     list.className = 'bgm-tracks';
+    /* 🔀 랜덤 (맨 앞 · 기본 선택) — 두 칸 전체 폭 */
+    var rnd = document.createElement('button');
+    rnd.type = 'button';
+    rnd.className = 'bgm-track bgm-track-random';
+    rnd.setAttribute('data-track', RANDOM);
+    rnd.innerHTML = '<span class="bgm-track-name"><span data-icon="shuffle"></span><b>랜덤</b></span><span class="bgm-track-bpm">게임 시작마다 4곡 중 무작위</span>';
+    rnd.addEventListener('click', function () { setTrack(RANDOM); });
+    list.appendChild(rnd);
     TRACKS.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -485,12 +547,16 @@
 
   global.SketchBgm = {
     TRACKS: TRACKS,
+    RANDOM: RANDOM,
     MASTER_VOLUME: MASTER_VOLUME,
     play: play,
     pause: pause,
     stop: pause,
     setTrack: setTrack,
+    pickForStart: pickForStart,
     getTrack: function () { return trackId; },
+    getChoice: function () { return choice; },
+    isRandom: function () { return choice === RANDOM; },
     setMuted: setMuted,
     toggleMute: toggleMute,
     isMuted: function () { return muted; },

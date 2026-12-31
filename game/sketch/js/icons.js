@@ -198,6 +198,14 @@
       '<path d="M24 24l26-5" stroke-width="2.4"/>'
     ),
 
+    /* 🔀 랜덤(셔플) — 엇갈리는 두 화살표 (시스템 이모지 대신 직접 그린 SVG) */
+    shuffle: wrap(
+      '<path d="M8 20h12c10 0 14 8 20 14 4 4 8 6 14 6" stroke="#8f6fe8"/>' +
+      '<path d="M8 40h12c10 0 14-8 20-14 4-4 8-6 14-6" stroke="#f6729a"/>' +
+      '<path d="M48 14l7 6-7 6" stroke="#f6729a"/>' +
+      '<path d="M48 34l7 6-7 6" stroke="#8f6fe8"/>'
+    ),
+
     lock: wrap(
       '<rect x="13" y="28" width="38" height="26" rx="6" fill="#ffe08a"/>' +
       '<path d="M21 28v-7a11 11 0 0 1 22 0v7" stroke="#f2b705"/>' +

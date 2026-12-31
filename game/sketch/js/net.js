@@ -174,10 +174,14 @@
             });
             conn.on('data', function (data) { deliver(cid, data); });
             conn.on('close', function () {
-              if (conns[cid] === conn) delete conns[cid];
+              /* 같은 학생이 새 P2P 연결을 이미 열어 conns[cid] 가 새 conn 으로 바뀌었으면,
+                 늦게 도착한 옛 conn 의 close 는 이탈이 아니다 → onPeerLeave 를 부르지 않는다.
+                 (재연결 직후 옛 연결 close 가 늦게 오면 '입장한 학생' 수가 0 으로 굳던 버그) */
+              var isCurrent = (conns[cid] === conn);
+              if (isCurrent) delete conns[cid];
               notify();
-              /* 열렸던 P2P 채널이 끊겼을 때만 이탈로 간주 (핸드셰이크 실패는 BroadcastChannel 폴백 유지) */
-              if (wasOpen && handlers.onPeerLeave) { try { handlers.onPeerLeave(cid); } catch (e) { /* ignore */ } }
+              /* 지금 쓰이는 P2P 채널이 열렸다가 끊겼을 때만 이탈로 간주 (핸드셰이크 실패는 BroadcastChannel 폴백 유지) */
+              if (isCurrent && wasOpen && handlers.onPeerLeave) { try { handlers.onPeerLeave(cid); } catch (e) { /* ignore */ } }
             });
             conn.on('error', function () { /* ignore */ });
             notify();

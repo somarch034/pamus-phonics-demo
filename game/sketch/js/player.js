@@ -868,6 +868,18 @@
       if (net) { try { net.send({ t: 'leave' }); } catch (e) { /* ignore */ } }
     });
 
+    /* 다른 앱에 다녀오거나(홈/카메라) 뒤로가기로 페이지가 되살아났을 때:
+       pagehide 때 보낸 leave 나 잠자기로 끊긴 P2P 때문에 칠판이 나를 '나감'으로 볼 수 있어 바로 다시 join 을 보낸다 */
+    function rejoinIfNeeded() {
+      if (joined && net && !closedFlag) resendJoin();
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) rejoinIfNeeded();
+    });
+    window.addEventListener('pageshow', function () { rejoinIfNeeded(); });
+    window.addEventListener('focus', function () { rejoinIfNeeded(); });
+    window.addEventListener('online', function () { rejoinIfNeeded(); });
+
     setInterval(function () { if (net && joined) net.send({ t: 'ping' }); }, 10000);
     setInterval(applyTick, 200);
   }
