@@ -1129,7 +1129,7 @@
     else if (B.phase === 'reveal') tag.textContent = B.finale
       ? (mi.isScore ? (B.finishEarly ? '경기 종료! 다득점 시상식 준비 중...' : '마지막 라운드 끝! 시상식 준비 중...') : '최후의 1인이 가려졌어요!')
       : ('ROUND ' + B.round + ' / ' + B.totalRounds + ' 결과 — 다음 라운드를 눌러 계속!');
-    else tag.textContent = mi.isScore ? '게임 끝! 정답 많은 순 시상식!' : '게임 끝! 최후의 1인 탄생!';
+    else tag.textContent = mi.isScore ? '대회 끝! 정답 많은 순 시상식!' : '대회 끝! 최후의 1인 탄생!';
   }
 
   /* 대회 구분 · 경기 규칙 배지·토글·리본을 한쌍에 그리기 */
@@ -1412,7 +1412,7 @@
       fb.textContent = B.finishArm ? '한 번 더 누르면 종료!' : '경기 종료';
     }
     if (B.phase === 'lobby') {
-      nb.textContent = '게임 시작';
+      nb.textContent = '대회 시작';
       nb.disabled = !B.players.length;
       pb.disabled = true; pb.textContent = '정지'; pb.classList.remove('on');
       if (fb) fb.disabled = true;
@@ -1806,7 +1806,7 @@
     $('#toLobbyBtn').addEventListener('click', toLobby);
 
     $('#newRoomBtn').addEventListener('click', function () {
-      if (B.phase === 'round' || B.phase === 'reveal') { toast('게임 중에는 새 방을 만들 수 없어요. 로비나 우승 화면에서 눌러 주세요!', 2000); return; }
+      if (B.phase === 'round' || B.phase === 'reveal') { toast('대회 중에는 새 방을 만들 수 없어요. 로비나 우승 화면에서 눌러 주세요!', 2000); return; }
       closeRoomBroadcast('newroom');
       clearTimeout(B.winnerTimer);
       hideWinnerModal(); closeKickConfirm();
@@ -1836,7 +1836,7 @@
       }
     });
 
-    // ← 뒤로가기 / 게임관: 학생 폰 전부 room_closed 로 정리 후 이동
+    // ← 뒤로가기 / 플레이그라운드: 학생 폰 전부 room_closed 로 정리 후 이동
     ['#tLink', '#hallLink'].forEach(function (sel) {
       var a = $(sel);
       if (!a) return;

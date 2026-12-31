@@ -1,5 +1,5 @@
 /* ==========================================================================
-   채움 게임관 3호 · Spelling Bee 5×5 실시간 전송 모듈 (pluggable transport · 0원)
+   채움 스펠링비 챔피언십 · Spelling Bee 5×5 실시간 전송 모듈 (pluggable transport · 0원)
    --------------------------------------------------------------------------
    · 기본(키 없음) : BroadcastChannel(같은 기기 탭) + PeerJS WebRTC P2P(폰 ↔ 칠판)
        - PeerJS 서버: 0.peerjs.com 기본 시그널링 (로컬 vendor/peerjs.min.js 사용)

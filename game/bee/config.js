@@ -1,4 +1,4 @@
-/* 채움 게임관 3호 · Spelling Bee 서바이벌 5×5 공용 설정 */
+/* 채움 스펠링비 챔피언십 · Spelling Bee 서바이벌 5×5 공용 설정 */
 window.CHAEUM_BEE = {
   maxPlayers: 25,            // 5 × 5 = 25칸
   cols: 5,

@@ -1,4 +1,4 @@
-/* 채움 게임관 3호 · Spelling Bee 서바이벌 5×5 — 공용 코어 (보드·폰·선생님 설정 공유) */
+/* 채움 스펠링비 챔피언십 · Spelling Bee 서바이벌 5×5 — 공용 코어 (보드·폰·선생님 설정 공유) */
 (function (global) {
   'use strict';
   var CFG = global.CHAEUM_BEE || {};

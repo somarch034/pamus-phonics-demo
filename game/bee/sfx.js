@@ -1,6 +1,6 @@
 /* ==========================================================================
-   채움 게임관 3호 · Spelling Bee 5×5 공용 칩튠 효과음 (Web Audio, 0 external deps)
-   실시간 칠판(board/) · 폰 컨트롤러(room.js) 에서 사용. 실패해도 게임은 계속.
+   채움 스펠링비 챔피언십 · Spelling Bee 5×5 공용 칩튠 효과음 (Web Audio, 0 external deps)
+   실시간 칠판(board/) · 폰 컨트롤러(room.js) 에서 사용. 실패해도 대회는 계속.
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -285,7 +285,7 @@
     },
     wrong: function () { tone(420, 0.42, { type: 'sawtooth', vol: 0.045, slideTo: 110 }); tone(210, 0.42, { type: 'square', vol: 0.03, slideTo: 85 }); },
     bonus: function () { [880, 1174, 1568].forEach(function (f, i) { tone(f, 0.09, { type: 'triangle', vol: 0.06, delay: i * 0.07 }); }); },
-    /* ---- 게임 옵션 4종 아케이드 효과음 ---- */
+    /* ---- 대회 옵션 4종 아케이드 효과음 ---- */
     letterSlam: function () {
       tone(150, 0.22, { type: 'square', vol: 0.085, slideTo: 52 });
       tone(86, 0.26, { type: 'triangle', vol: 0.11, slideTo: 42 });
@@ -315,7 +315,7 @@
       seq.forEach(function (f, i) { tone(f, 0.16, { type: 'square', vol: 0.05, delay: i * 0.13 }); });
       tone(1568, 0.5, { type: 'triangle', vol: 0.055, delay: seq.length * 0.13 });
     },
-    /* ---- 게임관 3호 (Spelling Bee 5×5 서바이벌) 전용 효과음 ---- */
+    /* ---- 스펠링비 챔피언십 (Spelling Bee 5×5 서바이벌) 전용 효과음 ---- */
     keyTap: function () {
       tone(680, 0.045, { type: 'triangle', vol: 0.045, slideTo: 860 });
     },
