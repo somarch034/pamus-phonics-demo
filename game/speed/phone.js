@@ -113,6 +113,47 @@
   var SOLO_LS = 'chaeum_speed_solo_v1';
   var BGM_LS = 'chaeum_speed_solo_bgm';
   var BGM_TRACK_LS = 'chaeum_speed_solo_bgm_track';
+  var BGM_RANDOM = 'random';
+  var bgmChoice = BGM_RANDOM;            // 'random' 또는 구체 트랙 id
+  function bgmTrackList() { return (SFX && SFX.bgmTracks ? SFX.bgmTracks() : []) || []; }
+  function bgmTrackName(id) {
+    var list = bgmTrackList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
+    return list.length ? list[0].name : '배경음악';
+  }
+  function bgmPickRandom(excludeId) {
+    var list = bgmTrackList();
+    var pool = list.filter(function (t) { return t.id !== excludeId; });
+    if (!pool.length) pool = list;
+    if (!pool.length) return '';
+    return pool[(Math.random() * pool.length) | 0].id;
+  }
+  function bgmChoiceLabel() {
+    if (bgmChoice === BGM_RANDOM) return '🔀 랜덤 (' + bgmTrackName(SFX && SFX.bgmGetTrack ? SFX.bgmGetTrack() : '') + ')';
+    return bgmTrackName(bgmChoice);
+  }
+  /* 게임을 시작할 때마다: 🔀 랜덤이면 4트랙 중 지난 곡과 다른 곡을 골라 첫 음부터 재생 */
+  function applyBgmForStart() {
+    if (!SFX || !SFX.bgmTrack) return;
+    if (bgmChoice !== BGM_RANDOM) { SFX.bgmTrack(bgmChoice); return; }
+    var cur = SFX.bgmGetTrack ? SFX.bgmGetTrack() : '';
+    var pick = bgmPickRandom(cur);
+    if (pick) SFX.bgmTrack(pick);
+    var sel = $('#bgmTrackSel');
+    if (sel && sel.value !== BGM_RANDOM) sel.value = BGM_RANDOM;
+  }
+  function fillBgmTrackOptions() {
+    var sel = $('#bgmTrackSel');
+    if (!sel || !SFX || !SFX.bgmTracks) return;
+    var list = bgmTrackList();
+    var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
+    var html = '<option value="' + BGM_RANDOM + '">🔀 랜덤</option>';
+    for (var i = 0; i < list.length; i++) {
+      html += '<option value="' + list[i].id + '">' + (icons[list[i].id] || '🎵') + ' ' + esc(list[i].name) + '</option>';
+    }
+    sel.innerHTML = html;
+    sel.value = bgmChoice;
+  }
   var S = {
     deckId: 'sd1_u1', queue: [], idx: -1, score: 0, correct: 0, word: null,
     pool: [], cardById: {}, slots: [], used: {},
@@ -178,17 +219,19 @@
       var b = e.target.closest('[data-slot]'); if (!b) return;
       soloRemoveSlot(+b.dataset.slot);
     });
-    // BGM 4트랙 (게임 중에만 들려요)
+    // BGM 4트랙 + 🔀 랜덤 기본 (게임 중에만 들려요)
     if (SFX && SFX.bgmEnable) {
       var saved = '1'; try { saved = localStorage.getItem(BGM_LS) || '1'; } catch (e) { }
       SFX.bgmEnable(saved !== '0');
       try { SFX.bgmPause(true); } catch (e) { }
-      var tr = 'marimba'; try { tr = localStorage.getItem(BGM_TRACK_LS) || 'marimba'; } catch (e) { }
-      if (SFX.bgmTrack) SFX.bgmTrack(tr);
-      var sel = $('#bgmTrackSel'), list = (SFX.bgmTracks ? SFX.bgmTracks() : []) || [];
-      var icons = { marimba: '🎵', arcade: '🕹️', circus: '🎪', ukulele: '🌴' };
-      sel.innerHTML = list.map(function (t) { return '<option value="' + t.id + '">' + (icons[t.id] || '🎵') + ' ' + esc(t.name) + '</option>'; }).join('');
-      sel.value = SFX.bgmGetTrack ? SFX.bgmGetTrack() : 'marimba';
+      // 🔀 랜덤이 기본값 — 저장된 값(구체 트랙 id 또는 'random')이 있으면 그대로 존중
+      var savedTrack = BGM_RANDOM;
+      try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || BGM_RANDOM; } catch (e) { }
+      var ids = bgmTrackList().map(function (t) { return t.id; });
+      bgmChoice = (savedTrack === BGM_RANDOM || ids.indexOf(savedTrack) >= 0) ? savedTrack : BGM_RANDOM;
+      if (bgmChoice !== BGM_RANDOM) SFX.bgmTrack(bgmChoice);
+      fillBgmTrackOptions();
+      var sel = $('#bgmTrackSel');
       var updateBtn = function () {
         var on = SFX.bgmIsOn();
         $('#bgmBtn').textContent = on ? '🎵' : '🔇';
@@ -203,7 +246,20 @@
         updateBtn(); soloBgmSync();
       });
       sel.addEventListener('change', function () {
-        var picked = SFX.bgmTrack(sel.value);
+        var v = sel.value;
+        if (v === BGM_RANDOM) {
+          bgmChoice = BGM_RANDOM;
+          try { localStorage.setItem(BGM_TRACK_LS, BGM_RANDOM); } catch (e) { }
+          var cur = SFX.bgmGetTrack ? SFX.bgmGetTrack() : '';
+          var pick = bgmPickRandom(cur);
+          if (pick) SFX.bgmTrack(pick);
+          sel.value = BGM_RANDOM;
+          try { SFX.warm(); } catch (e) { }
+          try { toast('🔀 랜덤! 게임을 시작할 때마다 4곡 중 하나가 무작위로 나와요 (이번엔 ' + bgmTrackName(pick) + ')', 1700); } catch (e) { }
+          return;
+        }
+        bgmChoice = v;
+        var picked = SFX.bgmTrack(v);
         try { localStorage.setItem(BGM_TRACK_LS, picked); } catch (e) { }
         try { SFX.warm(); } catch (e) { }
       });
@@ -218,6 +274,7 @@
     var deck = CORE.deckById(S.deckId);
     S.queue = CORE.buildQueue(deck.items, SOLO_TOTAL);
     S.idx = -1; S.score = 0; S.correct = 0;
+    try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 게임 시작마다 새 곡부터!
     soloShow('game');
     try { SFX.warm(); } catch (e) { }
     soloNext();

@@ -435,3 +435,107 @@ img { -webkit-user-drag: none; user-select: none; }
   .t-grid { grid-template-columns: 1fr 370px; align-items: start; }
   .t-col-qr { position: sticky; top: 12px; }
 }
+
+/* ==========================================================================
+   🫐 몽글몽글 베이비 블루 알파벳 하늘 — 스피드 단어 만들기 전용 파스텔 배경
+   index.html(솔로·폰 방) · teacher/index.html(선생님 설정) · board/index.html(칠판)
+   body.theme-speed 로만 적용 — 다른 게임(game · match · bomb …)에는 전혀 닿지 않음
+   ========================================================================== */
+body.theme-speed {
+  background:
+    radial-gradient(60vmax 44vmax at 8% -6%, #EAF3FF 0%, rgba(234,243,255,0) 62%),
+    radial-gradient(56vmax 40vmax at 95% 2%, #DBE6FF 0%, rgba(219,230,255,0) 64%),
+    radial-gradient(58vmax 42vmax at 50% 104%, #D6E1FF 0%, rgba(214,225,255,0) 66%),
+    linear-gradient(180deg, #F7FBFF 0%, #E8F1FF 50%, #DCE3FF 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+body.theme-speed::before {
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(255,255,255,.55) 0 3px, transparent 4px),
+    radial-gradient(circle at 36px 36px, rgba(116,158,255,.10) 0 3px, transparent 4px);
+}
+
+/* ───── 🫐 베이비 블루 구름 + 파스텔 버블 (순수 CSS + 인라인 SVG · pointer-events: none) ───── */
+.speed-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; overflow-x: hidden; }
+.speed-sky .sky-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.speed-sky .scloud {
+  position: absolute; left: 0; width: 176px; height: 122px; color: #FFFFFF; opacity: var(--o, .85);
+  will-change: transform;
+  animation: spDrift var(--d, 60s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+.speed-sky .scloud .puff { display: block; width: 100%; height: 100%; transform: scale(var(--s, 1)); will-change: transform; }
+.speed-sky .scloud svg {
+  width: 100%; height: 100%; display: block;
+  filter: drop-shadow(0 12px 18px rgba(96,140,230,.20));
+  animation: spBob var(--bob, 8s) ease-in-out infinite;
+  animation-delay: var(--bdelay, 0s);
+  will-change: transform;
+}
+.speed-sky .scloud.c1 { top: 3%;    --s: 1.08; --o: .90; --d: 58s; --delay: -10s;  --bob: 7.0s; --bdelay: -.8s; --rest: 4vw;  color: #FFFFFF; }
+.speed-sky .scloud.c2 { top: 15%;   --s: .84;  --o: .74; --d: 68s; --delay: -49s;  --bob: 8.2s; --bdelay: -2.1s; --rest: 68vw; color: #F3F7FF; }
+.speed-sky .scloud.c3 { bottom: 20%; --s: .66; --o: .68; --d: 46s; --delay: -17s;  --bob: 6.4s; --bdelay: -1.3s; --rest: 24vw; color: #E9F1FF; }
+.speed-sky .scloud.c4 { bottom: 7%;  --s: 1.00; --o: .62; --d: 64s; --delay: -53s;  --bob: 8.8s; --bdelay: -3.0s; --rest: 82vw; color: #F1F6FF; }
+.speed-sky .scloud.c5 { bottom: 30%; --s: .54; --o: .56; --d: 74s; --delay: -52s;  --bob: 9.2s; --bdelay: -4.0s; --rest: 57vw; color: #E7EFFF; }
+.speed-sky .scloud.c6 { top: 40%;   --s: .58; --o: .52; --d: 42s; --delay: -8s;   --bob: 7.4s; --bdelay: -.4s; --rest: 12vw; color: #EFF5FF; }
+.speed-sky .sbub {
+  position: absolute; left: var(--x, 10%); bottom: -90px; width: 0; height: 0;
+  animation: spRise var(--d, 26s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+.speed-sky .sbub .bb {
+  display: block; width: var(--w, 28px); height: var(--w, 28px); margin-left: calc(var(--w, 28px) / -2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.98) 0 16%, rgba(255,255,255,.55) 30%, rgba(190,214,255,.38) 64%, rgba(150,184,255,.44) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8), 0 6px 14px rgba(110,150,235,.16);
+  opacity: var(--o, .7);
+  animation: spSway var(--sway, 5s) ease-in-out infinite;
+  animation-delay: var(--sdelay, 0s);
+  will-change: transform;
+}
+.speed-sky .sbub.b1 { --x: 8%;   --w: 46px; --o: .72; --d: 30s; --delay: -12s; --sway: 5.6s; --sdelay: -.4s; --ry: 30vh; }
+.speed-sky .sbub.b2 { --x: 19%;  --w: 22px; --o: .60; --d: 24s; --delay: -19s; --sway: 4.2s; --sdelay: -1.3s; --ry: 54vh; }
+.speed-sky .sbub.b3 { --x: 31%;  --w: 58px; --o: .52; --d: 36s; --delay: -6s;  --sway: 6.4s; --sdelay: -2.2s; --ry: 22vh; }
+.speed-sky .sbub.b4 { --x: 44%;  --w: 16px; --o: .68; --d: 22s; --delay: -15s; --sway: 3.8s; --sdelay: -.8s; --ry: 62vh; }
+.speed-sky .sbub.b5 { --x: 57%;  --w: 34px; --o: .58; --d: 28s; --delay: -3s;  --sway: 5.0s; --sdelay: -1.9s; --ry: 38vh; }
+.speed-sky .sbub.b6 { --x: 70%;  --w: 50px; --o: .62; --d: 33s; --delay: -22s; --sway: 5.8s; --sdelay: -.2s; --ry: 46vh; }
+.speed-sky .sbub.b7 { --x: 83%;  --w: 20px; --o: .66; --d: 25s; --delay: -9s;  --sway: 4.4s; --sdelay: -2.7s; --ry: 58vh; }
+.speed-sky .sbub.b8 { --x: 93%;  --w: 38px; --o: .54; --d: 31s; --delay: -26s; --sway: 5.4s; --sdelay: -1.1s; --ry: 26vh; }
+.speed-sky .sspark {
+  position: absolute; width: 14px; height: 14px; color: #9CC0FF; opacity: .8;
+  animation: spTwinkle 4.4s ease-in-out infinite;
+}
+.speed-sky .sspark svg { width: 100%; height: 100%; display: block; }
+.speed-sky .sspark.s1 { top: 9%;  left: 22%;  animation-delay: -.5s; color: #8FB8FF; }
+.speed-sky .sspark.s2 { top: 27%; right: 14%; width: 11px; height: 11px; animation-delay: -1.8s; color: #C3B0FF; }
+.speed-sky .sspark.s3 { bottom: 16%; left: 6%; width: 12px; height: 12px; animation-delay: -2.7s; color: #9CD3FF; }
+.speed-sky .sspark.s4 { bottom: 24%; right: 9%; animation-delay: -1.2s; color: #B6C8FF; }
+@keyframes spDrift {
+  from { transform: translate3d(calc(-280px - 4vw), 0, 0); }
+  to   { transform: translate3d(calc(100vw + 80px), 0, 0); }
+}
+@keyframes spBob {
+  0%, 100% { transform: translate3d(0, -7px, 0) rotate(-1.2deg); }
+  50%      { transform: translate3d(0, 7px, 0) rotate(1.2deg); }
+}
+@keyframes spRise {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, calc(-100vh - 140px), 0); }
+}
+@keyframes spSway {
+  0%, 100% { transform: translate3d(-12px, 0, 0) scale(.96); }
+  50%      { transform: translate3d(12px, 0, 0) scale(1.05); }
+}
+@keyframes spTwinkle {
+  0%, 100% { opacity: .16; transform: scale(.82); }
+  50%      { opacity: .9; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.theme-speed .speed-sky .scloud { animation: none; transform: translate3d(var(--rest, 0vw), 0, 0); }
+  body.theme-speed .speed-sky .scloud svg { animation: none; }
+  body.theme-speed .speed-sky .sbub { animation: none; transform: translate3d(0, calc(-1 * var(--ry, 40vh)), 0); }
+  body.theme-speed .speed-sky .sbub .bb, body.theme-speed .speed-sky .sspark { animation: none; }
+}
