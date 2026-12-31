@@ -240,6 +240,20 @@
       '<path d="M26 38l12-12" stroke="#4e9bf0"/>' +
       '<path d="M21 43l-3 3a9 9 0 0 0 13 13l7-7a9 9 0 0 0 0-13" stroke="#4e9bf0"/>' +
       '<path d="M43 21l3-3a9 9 0 0 0-13-13l-7 7a9 9 0 0 0 0 13" stroke="#4e9bf0"/>'
+    ),
+
+    qr: wrap(
+      '<rect x="8" y="8" width="18" height="18" rx="4" fill="#ffd3e2"/>' +
+      '<rect x="14" y="14" width="6" height="6" rx="1" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="38" y="8" width="18" height="18" rx="4" fill="#e3d7ff"/>' +
+      '<rect x="44" y="14" width="6" height="6" rx="1" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="8" y="38" width="18" height="18" rx="4" fill="#cdeaff"/>' +
+      '<rect x="14" y="44" width="6" height="6" rx="1" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="32" y="32" width="7" height="7" rx="1.6" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="43" y="32" width="7" height="7" rx="1.6" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="32" y="43" width="7" height="7" rx="1.6" fill="#3d3a4b" stroke="none"/>' +
+      '<rect x="43" y="43" width="7" height="7" rx="1.6" fill="#f6729a" stroke="none"/>' +
+      '<rect x="52" y="54" width="5" height="5" rx="1.2" fill="#3d3a4b" stroke="none"/>'
     )
   };
 

@@ -268,10 +268,38 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .lobby-grid .bgm-card { grid-area: bgm; }
 .lobby-settings .settings-grid { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px 16px; }
 
-.room-card { background: linear-gradient(160deg, #fffdf8 0%, #fff3f7 100%); }
+.room-card { background: linear-gradient(160deg, #fffdf8 0%, #fff0f6 55%, #f4eeff 100%); }
+.room-layout {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 20px; align-items: center;
+}
+.qr-side { display: flex; justify-content: center; }
+.qr-frame {
+  position: relative; flex: none;
+  padding: 11px; border-radius: 26px;
+  background: linear-gradient(140deg, #ffd6e3 0%, #fff1f6 50%, #e7dcff 100%);
+  border: var(--border);
+  box-shadow: 0 5px 0 rgba(61, 58, 75, .2);
+  transform: rotate(-1.4deg);
+}
+.qr-frame::before { /* 스케치북 마스킹테이프 */
+  content: ""; position: absolute; z-index: 2;
+  top: -11px; left: 50%; width: 66px; height: 20px;
+  transform: translateX(-50%) rotate(2.5deg);
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .75) 0 5px, rgba(255, 255, 255, .35) 5px 10px), var(--pink);
+  border: 2px solid var(--ink); border-radius: 6px;
+  pointer-events: none;
+}
+.qr-frame canvas {
+  display: block; width: clamp(180px, 20vw, 262px); height: auto; aspect-ratio: 1 / 1;
+  background: #fff; border-radius: 16px;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.room-info { min-width: 0; }
+.room-info .card-title { margin-bottom: 4px; }
 .room-code {
-  font-size: 64px; font-weight: 900; letter-spacing: .16em;
-  line-height: 1; text-align: center; padding: 6px 4px 12px;
+  font-size: clamp(40px, 4.4vw, 58px); font-weight: 900; letter-spacing: .14em;
+  line-height: 1; text-align: center; padding: 4px 2px 10px;
   color: var(--ink);
   text-shadow: 4px 4px 0 var(--pink);
   user-select: all;
@@ -279,9 +307,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .join-url-row { display: flex; align-items: center; gap: 8px; }
 .join-url-icon { color: var(--sky-deep); font-size: 18px; }
 .join-url {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1; min-width: 0;
   background: #fff; border: 2px dashed var(--line); border-radius: 12px;
-  padding: 8px 10px; font-size: 13px; color: var(--ink-soft);
+  padding: 7px 10px; font-size: 13px; line-height: 1.35; color: var(--ink-soft);
+  white-space: normal; word-break: break-all; overflow-wrap: anywhere;
 }
 .room-note { margin-top: 10px; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
 
@@ -866,6 +895,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1180px) {
   .game-grid { grid-template-columns: minmax(0, 1fr) 300px; }
 }
+/* QR 옆 칼럼이 좁은 구간(1024 iPad 2열 · 휴대폰 1열)에서는 주소를 한 줄 건너 전체 폭으로 */
+@media (min-width: 981px) and (max-width: 1180px), (max-width: 620px) {
+  .join-url-row { flex-wrap: wrap; row-gap: 8px; }
+  .join-url { flex: 1 1 100%; }
+  .join-url-row #btnCopyUrl { margin-left: auto; }
+}
 
 @media (max-width: 980px) {
   .topbar { padding: 8px 14px 6px; gap: 8px; }
@@ -876,6 +911,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .side .bgm-card { grid-column: 1 / -1; }
   .lobby-grid { grid-template-columns: 1fr; grid-template-areas: "room" "start" "roster" "settings" "bgm"; }
   .roster-list { max-height: 240px; }
+  .qr-frame canvas { width: clamp(200px, 26vw, 260px); }
   .room-code { font-size: 58px; }
   .setup-title h1 { font-size: 34px; }
   .reveal-word { font-size: 56px; }
@@ -890,6 +926,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .btn-sm { font-size: 13px; padding: 7px 11px; }
   .btn-xl { font-size: 19px; padding: 15px 26px; }
   .card { padding: 14px; border-radius: 22px; }
+  .room-layout { grid-template-columns: 1fr; justify-items: center; gap: 16px; }
+  .qr-frame canvas { width: min(60vw, 230px); }
+  .room-info { width: 100%; }
+  .room-code { font-size: 46px; }
   .join-title { font-size: 34px; }
   .word-main { font-size: 38px; }
   .reveal-word { font-size: 44px; }

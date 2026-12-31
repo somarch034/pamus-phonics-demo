@@ -62,14 +62,23 @@
     <section class="view view-lobby" id="viewLobby" hidden>
       <div class="lobby-grid">
         <div class="card room-card">
-          <div class="card-title"><span data-icon="door"></span>방 코드</div>
-          <div class="room-code" id="roomCodeText">ABCDE</div>
-          <div class="join-url-row">
-            <span class="join-url-icon" data-icon="link"></span>
-            <code class="join-url" id="joinUrl"></code>
-            <button class="btn btn-sm btn-butter" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
+          <div class="room-layout">
+            <div class="qr-side">
+              <div class="qr-frame">
+                <canvas id="qrCanvas" width="560" height="560" aria-label="학생 참가 QR 코드" role="img"></canvas>
+              </div>
+            </div>
+            <div class="room-info">
+              <div class="card-title"><span data-icon="qr"></span>방 코드 · QR</div>
+              <div class="room-code" id="roomCodeText">ABCDE</div>
+              <div class="join-url-row">
+                <span class="join-url-icon" data-icon="link"></span>
+                <code class="join-url" id="joinUrl"></code>
+                <button class="btn btn-sm btn-butter" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
+              </div>
+              <p class="room-note">학생 폰 카메라로 QR을 찍으면 바로 입장! (같은 와이파이에서 자동 P2P 연결)</p>
+            </div>
           </div>
-          <p class="room-note">학생 폰에서 위 주소를 열고 방 코드를 입력해 입장합니다. (같은 와이파이에서 자동 P2P 연결)</p>
         </div>
 
         <div class="card roster-card">
@@ -191,6 +200,7 @@
 <script src="../js/icons.js"></script>
 <script src="../js/bgm.js"></script>
 <script src="../js/net.js"></script>
+<script src="../qr.js?v=1"></script>
 <script src="../js/board.js"></script>
 </body>
 </html>

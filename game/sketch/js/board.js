@@ -129,7 +129,8 @@
     transport: { peerReady: false, peers: 0, broadcast: false, localOnly: false },
     tickHandle: null,
     lastTickBroadcast: 0,
-    pausedLeftMs: 0
+    pausedLeftMs: 0,
+    qrKey: ''
   };
 
   var boardCanvas = null, boardCtx = null;
@@ -319,6 +320,7 @@
     var code = Net.randomRoomCode();
     G.roomCode = code;
     G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.usedWords = {}; G.strokes = [];
+    G.qrKey = '';
     G.phase = PHASE.LOBBY;
     G.transport = { role: 'host', peerReady: false, peers: 0, broadcast: !!window.BroadcastChannel, localOnly: Net.localOnly() };
     G.host = Net.host(code, {
@@ -341,6 +343,7 @@
     stopTickLoop();
     G.phase = PHASE.SETUP;
     G.roomCode = null;
+    G.qrKey = '';
     G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.strokes = []; G.usedWords = {};
     renderBoardCanvas();
     render();
@@ -791,6 +794,22 @@
     return base + q;
   }
 
+  /* ---------------- 로비 QR 코드 (로컬 qr.js · 외부 API 0) ---------------- */
+  function renderQR() {
+    var canvas = $('#qrCanvas');
+    if (!canvas) return;
+    var url = studentUrl(G.roomCode || '');
+    if (G.qrKey === url) return;
+    try {
+      if (!window.ChaeumQR) throw new Error('ChaeumQR not loaded');
+      window.ChaeumQR.draw(canvas, url, { target: 640, quiet: 4, dark: '#3d3a4b', light: '#ffffff' });
+      canvas.setAttribute('data-qr-url', url);
+      G.qrKey = url;
+    } catch (e) {
+      console.error('QR error', e);
+    }
+  }
+
   function updateNetChip() {
     var chip = $('#netChip');
     if (!chip) return;
@@ -828,6 +847,7 @@
     var code = G.roomCode || '-----';
     $('#roomCodeText').textContent = code;
     $('#joinUrl').textContent = studentUrl(code);
+    renderQR();
 
     var conn = connectedPlayers();
     $('#rosterCount').textContent = String(conn.length);
