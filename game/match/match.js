@@ -334,7 +334,7 @@
     state.deck = getDeck(state.deckId);
     state.diffDef = CORE.diffById(state.diff);
     try { applyBgmForStart(); } catch (e) { }   // 🔀 랜덤이면 매 판 새 곡부터!
-    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }   // ⏱️ 10초 미리보기 동안은 BGM OFF — "시작!" 때 켜져요
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }   // ⏱️ 5초 미리보기 동안은 BGM OFF — "시작!" 때 켜져요
     var r = CORE.buildRound(state.deck, state.pairs);
     state.cards = r.cards;
     state.totalPairs = r.totalPairs;
@@ -369,11 +369,11 @@
   }
 
   /* ======================================================================
-     ⏱️ 시작 전 10초 외우기 미리보기 + 카운트다운
-     - 모든 카드를 앞면(전체 그림 · contain)으로 보여주고 "외우세요! 10 → … → 1 → 시작!"
+     ⏱️ 시작 전 5초 외우기 미리보기 + 카운트다운
+     - 모든 카드를 앞면(전체 그림 · contain)으로 보여주고 "외우세요! 5 → … → 1 → 시작!"
      - 미리보기 중 클릭 잠금 · 끝나면 카드가 뒤집히며 BGM·게임 시계 시작
      ====================================================================== */
-  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 10;
+  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 5;
   function showPreviewBadge(n) {
     var b = $('#previewBadge'); if (!b) return;
     b.hidden = false;
@@ -720,7 +720,7 @@
   function onAgain() {
     $('#winModal').hidden = true;
     state.turnIdx = 0;
-    startRound();   // ⏱️ 다시 하기에도 10초 미리보기 다시!
+    startRound();   // ⏱️ 다시 하기에도 5초 미리보기 다시!
   }
   function onOtherDeck() {
     $('#winModal').hidden = true;

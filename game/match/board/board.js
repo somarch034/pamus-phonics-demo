@@ -504,7 +504,7 @@
       }
       if (B.teamCount) rebalanceTeams();
       broadcastState(); renderAll();
-      toast('🚪 ' + p.name + '님을 뺐어요. 10초 뒤에 바로 시작해요!', 1800);
+      toast('🚪 ' + p.name + '님을 뺐어요. 곧 바로 시작해요!', 1800);
       return;
     }
 
@@ -581,7 +581,7 @@
     launchRound();
   }
 
-  /* 새 판 시작: 카드 섞기 → 첫 차례 정하기 → 10초 미리보기(전부 앞면) → "시작!" */
+  /* 새 판 시작: 카드 섞기 → 첫 차례 정하기 → 5초 미리보기(전부 앞면) → "시작!" */
   function launchRound() {
     buildRound();
     B.activeId = pickFirstPlayer();
@@ -592,11 +592,11 @@
   }
 
   /* ======================================================================
-     ⏱️ 시작 전 10초 외우기 미리보기 + 카운트다운
+     ⏱️ 시작 전 5초 외우기 미리보기 + 카운트다운
      - 보드·학생 폰 모두 카드를 전부 앞면(전체 그림 · contain)으로 보여주고
-       "외우세요! 10 → 9 → … → 1 → 시작!" · 미리보기 중 뒤집기 잠금 · 끝나면 카드가 뒤집히며 BGM·게임 시작
+       "외우세요! 5 → 4 → … → 1 → 시작!" · 미리보기 중 뒤집기 잠금 · 끝나면 카드가 뒤집히며 BGM·게임 시작
      ====================================================================== */
-  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 10;
+  var PREVIEW_SECS = (CFG && CFG.previewSecs) || 5;
   function showPreviewBadge(n) {
     var b = $('#previewBadge'); if (!b) return;
     b.hidden = false;

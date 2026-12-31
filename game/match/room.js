@@ -102,21 +102,21 @@
     '  <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>' +
     '</section>' +
 
-    '<!-- PREVIEW (시작 전 10초 외우기) -->' +
+    '<!-- PREVIEW (시작 전 5초 외우기) -->' +
     '<section id="rmPreview" class="rm-screen rm-preview" hidden>' +
     rmTop('rmPreviewRoom', '📱 방 코드 ----') +
     '  <div class="rm-preview-top">' +
     '    <div class="preview-badge" id="rmPvBadge">' +
     '      <span class="pv-ico" aria-hidden="true">👀</span>' +
     '      <span class="pv-label">외우세요!</span>' +
-    '      <b class="pv-num" id="rmPvNum">10</b>' +
+    '      <b class="pv-num" id="rmPvNum">5</b>' +
     '      <span class="pv-unit">초</span>' +
     '    </div>' +
     '  </div>' +
     '  <div class="rm-card">' +
     '    <div class="rm-turn-head">' +
     '      <span class="rm-turn-badge" id="rmPvBadgeTag">👀 외우는 시간!</span>' +
-    '      <span class="rm-turn-sub" id="rmPvSub">10초 동안 카드를 외워요!</span>' +
+    '      <span class="rm-turn-sub" id="rmPvSub">5초 동안 카드를 외워요!</span>' +
     '    </div>' +
     '    <div class="team-bar" id="rmPreviewTeams" hidden style="margin:0 0 8px"></div>' +
     '    <div class="rm-slot-grid" id="rmPvGrid" aria-label="카드 미리보기"></div>' +
@@ -518,7 +518,7 @@
     hintEl.dataset.prog = prog;
   }
 
-  /* ⏱️ 시작 전 10초 외우기 — 폰에도 칠판과 똑같이 카드를 전부 앞면으로 보여주고 카운트다운!
+  /* ⏱️ 시작 전 5초 외우기 — 폰에도 칠판과 똑같이 카드를 전부 앞면으로 보여주고 카운트다운!
      미리보기 동안에는 누를 수 없고, "시작!"하고 카드가 뒤집히면 내 차례 화면(누를 수 있음)으로 바뀌어요. */
   function renderPreview() {
     var st = R.state, me = myPlayer();

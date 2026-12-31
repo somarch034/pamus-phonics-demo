@@ -17,12 +17,12 @@ window.CHAEUM_MATCH = {
     { v: 10, label: '10쌍', sub: '20장' }
   ],
   /* 난이도 = 그림 카드 뜻 힌트(hint) + 안 맞으면 되돌아가는 시간(flipBack)
-     · ⏱️ 시작 전 10초 외우기 미리보기 + 카운트다운은 모든 난이도 공통(peek = 10000) */
-  previewSecs: 10,
+     · ⏱️ 시작 전 5초 외우기 미리보기 + 카운트다운은 모든 난이도 공통(peek = 5000) */
+  previewSecs: 5,
   difficulties: [
-    { id: 'easy',   short: '🐣 쉬움', label: '🐣 쉬움 · 그림 카드에 뜻 힌트 + 천천히 되돌림', peek: 10000, flipBack: 1450, hint: true },
-    { id: 'normal', short: '🦊 보통', label: '🦊 보통 · 기본 되돌림',                          peek: 10000, flipBack: 1150, hint: false },
-    { id: 'hard',   short: '🦁 도전', label: '🦁 도전 · 힌트 없음 + 빠른 되돌림',              peek: 10000, flipBack: 850,  hint: false }
+    { id: 'easy',   short: '🐣 쉬움', label: '🐣 쉬움 · 그림 카드에 뜻 힌트 + 천천히 되돌림', peek: 5000, flipBack: 1450, hint: true },
+    { id: 'normal', short: '🦊 보통', label: '🦊 보통 · 기본 되돌림',                          peek: 5000, flipBack: 1150, hint: false },
+    { id: 'hard',   short: '🦁 도전', label: '🦁 도전 · 힌트 없음 + 빠른 되돌림',              peek: 5000, flipBack: 850,  hint: false }
   ],
   maxPlayers: 8,
   /* ⚔️ 팀전 색깔 팀 (2~4팀 · 개인전은 teamCount 0) */
