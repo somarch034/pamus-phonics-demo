@@ -9,7 +9,7 @@
 <title>학부모 월간 리포트 카드 · 리더스채움학원</title>
 <meta name="description" content="리더스채움학원 학부모 월간 성장 리포트 카드 — 학생 기록장에 명단과 한 달 기록을 쌓고, 카톡용 고화질 PNG(2160×2700)로 한 번에 저장하세요. 모든 명단·기록은 이 브라우저에만 저장돼요.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="stylesheet" href="report.css?v=2">
+<link rel="stylesheet" href="report.css?v=3">
 </head>
 <body class="tab-roster">
 
@@ -88,7 +88,7 @@
       </div>
 
       <div class="rhead" aria-hidden="true">
-        <span>학생 · 반</span><span>출석</span><span>숙제</span><span>유닛</span><span>참여</span><span>정답률</span><span>배지</span><span>상태</span><span></span>
+        <span>학생 · 반</span><span>숙제</span><span>교재</span><span>참여</span><span>정답률</span><span>배지</span><span>상태</span><span></span>
       </div>
       <div id="rosterList"></div>
       <div class="r-empty" id="rosterEmpty" hidden>
@@ -110,7 +110,7 @@
         <button type="button" class="btn ghost danger" id="btnWipeSamples" hidden>🧹 샘플 지우기</button>
       </div>
 
-      <p class="tip r-tip">행 안의 숫자는 바로 고쳐서 저장돼요 · <b>자세히 ▾</b>를 누르면 유닛·배지·칭찬을 펼쳐서 적을 수 있어요</p>
+      <p class="tip r-tip">행 안의 숫자와 교재는 바로 고쳐서 저장돼요 · <b>자세히 ▾</b>를 누르면 교재·배지·칭찬을 펼쳐서 적을 수 있어요</p>
     </section>
   </section>
 
@@ -162,46 +162,34 @@
           </section>
 
           <section class="sec">
-            <div class="sec-h"><span class="sec-ic" style="background:#E3F7EC">✅</span><h2>출석 &amp; 과제</h2></div>
-            <div class="row r2">
-              <div class="field">
-                <label for="fAttP">출석 <em class="calc" id="attCalc">—</em></label>
-                <div class="frac">
-                  <input id="fAttP" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="출석한 수업 수" placeholder="0">
-                  <span class="slash">/</span>
-                  <input id="fAttT" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="전체 수업 수" placeholder="0">
-                </div>
-              </div>
-              <div class="field">
-                <label for="fHwD">숙제 완료 <em class="calc hw" id="hwCalc">—</em></label>
-                <div class="frac">
-                  <input id="fHwD" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="완료한 숙제 수" placeholder="0">
-                  <span class="slash">/</span>
-                  <input id="fHwT" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="전체 숙제 수" placeholder="0">
-                </div>
+            <div class="sec-h"><span class="sec-ic" style="background:#FFEBDC">✅</span><h2>이번 달 숙제</h2></div>
+            <div class="field">
+              <label for="fHwD">숙제 완료 <em class="calc hw" id="hwCalc">—</em></label>
+              <div class="frac">
+                <input id="fHwD" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="완료한 숙제 수" placeholder="0">
+                <span class="slash">/</span>
+                <input id="fHwT" class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="전체 숙제 수" placeholder="0">
               </div>
             </div>
-            <p class="tip">앞 칸은 출석한 수업 · 뒤 칸은 전체 수업 수예요 (숙제는 완료 / 전체 순서) · 한 달 합계를 적어요</p>
-            <div class="row r2 mt10">
-              <div class="field">
-                <label for="fAbsent">결석 <small>선택 · 비우면 표시 안 함</small></label>
-                <div class="num"><input id="fAbsent" class="inp" type="text" inputmode="numeric" maxlength="2" aria-label="결석 횟수"><span>회</span></div>
-              </div>
-              <div class="field">
-                <label for="fLate">지각 <small>선택 · 비우면 표시 안 함</small></label>
-                <div class="num"><input id="fLate" class="inp" type="text" inputmode="numeric" maxlength="2" aria-label="지각 횟수"><span>회</span></div>
-              </div>
-            </div>
+            <p class="tip">앞 칸은 완료한 숙제 수 · 뒤 칸은 전체 숙제 수예요 · 한 달 합계를 적어요</p>
           </section>
 
           <section class="sec">
-            <div class="sec-h"><span class="sec-ic" style="background:#E4F0FF">📚</span><h2>이번 달 학습 유닛</h2></div>
-            <div class="chips" id="unitChips" aria-live="polite"></div>
-            <div class="add-row">
-              <input id="fUnit" class="inp" type="text" maxlength="40" autocomplete="off" placeholder="유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)">
-              <button type="button" class="btn add" id="btnUnitAdd">추가</button>
+            <div class="sec-h"><span class="sec-ic" style="background:#E4F0FF">📚</span><h2>이번 달 교재</h2><span class="cnt">주 교재 · 부 교재(선택)</span></div>
+            <div class="row r2 stack-sm">
+              <div class="field">
+                <label for="fTb1">주 교재</label>
+                <select id="fTb1" class="inp sel" aria-label="주 교재"></select>
+                <input id="fTb1C" class="inp tb-custom" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="교재 이름 직접 입력" hidden>
+              </div>
+              <div class="field">
+                <label for="fTb2">부 교재 <small>선택</small></label>
+                <select id="fTb2" class="inp sel" aria-label="부 교재"></select>
+                <input id="fTb2C" class="inp tb-custom" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="교재 이름 직접 입력" hidden>
+              </div>
             </div>
-            <p class="tip">쉼표(<b>,</b>)로 구분해 한 번에 여러 개 넣어도 돼요 · 최대 <b>6</b>개 · 길면 카드 글씨가 자동으로 맞춰져요</p>
+            <div class="tb-pills" id="tbPreview" aria-live="polite"></div>
+            <p class="tip"><b>파머스</b>·<b>영어홀릭</b> 교재를 고르면 카드에 교재 알약으로 들어가요 · 목록에 없으면 <b>✏️ 직접 입력…</b>을 골라 적어 주세요</p>
           </section>
 
           <section class="sec">
@@ -228,7 +216,6 @@
                 <button type="button" class="qchip" data-badge="🔥 꾸준상 도전 중!" data-sub="이번 달 5일 연속 복습하면 획득!">🔥 꾸준상 도전 중!</button>
                 <button type="button" class="qchip" data-badge="🎯 최다 정답상!" data-sub="이번 달 가장 많은 정답을 맞혔어요!">🎯 최다 정답상!</button>
                 <button type="button" class="qchip" data-badge="🚀 급성장상!" data-sub="지난달보다 정답률이 쑥쑥 올랐어요!">🚀 급성장상!</button>
-                <button type="button" class="qchip" data-badge="👑 완벽 출석왕!" data-sub="이번 달 한 번도 빠지지 않았어요!">👑 완벽 출석왕!</button>
               </div>
             </div>
             <div class="field mt10">
@@ -303,6 +290,6 @@
 <datalist id="clsList"></datalist>
 
 <script src="zip.js?v=1"></script>
-<script src="report.js?v=2"></script>
+<script src="report.js?v=3"></script>
 </body>
 </html>

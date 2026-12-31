@@ -15,7 +15,8 @@
   const pad2 = (n) => String(n).padStart(2, '0');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const MAX_UNITS = 6;
+  const BOOK_TITLE_MAX = 32;
+  const CUSTOM_BOOK = '__custom__';
   const DB_KEY = 'chaeum_monthly_report_v1';
   const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -25,7 +26,92 @@
 
   let db = { v: 1, students: [], records: {} };
   const ui = { tab: 'roster', month: monthKeyOf(new Date()), filterClass: 'ALL', query: '', curStudentId: null, expanded: new Set() };
-  const state = { suffix: '학생', units: [] };
+  const state = { suffix: '학생' };
+
+  /* =====================================================================
+     0-B. 교재 카탈로그 — 파머스(PAMUS) · 영어홀릭 본사 교재
+       · 학원 관리 앱에 들어 있는 실제 교재 목록(englishTextbooks.ts)을 그대로 옮겼어요.
+       · 목록에 없는 책은 「✏️ 직접 입력…」으로 적을 수 있어요.
+       · 목록이 코드 안에 들어 있어 외부 요청은 0건입니다.
+     ===================================================================== */
+  const BOOK_BRAND_LABEL = { pamus: '파머스', holic: '영어홀릭', custom: '' };
+  const _vol = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+  const _ser = (pre, a, b) => _vol(a, b).map((n) => pre + n);
+  const _aristos = (lv) => [`ARISTOS Reading ${lv}`, `ARISTOS Grammar ${lv}`, `ARISTOS 서술형글쓰기 ${lv}`];
+  const _bones = (lv) => _ser(`Bones ${lv} `, 1, 6);
+  const _theClass = (lv) => _vol(1, 3).reduce((a, s) => a.concat([`The Class ${lv}-${s} Reading`, `The Class ${lv}-${s} Listening`]), []);
+  const _theClassBridge = _vol(1, 3).reduce((a, lv) => a.concat([`The Class Bridge ${lv} Reading`, `The Class Bridge ${lv} Listening`]), []);
+  const _vocatap = _vol(1, 6).reduce((a, lv) => a.concat([`VOCATAP ${lv}-1`, `VOCATAP ${lv}-2`]), []);
+  const _syntax = _ser('Syntax 구문독해 ', 1, 3).concat(_ser('Syntax 구문영작 ', 1, 3));
+
+  const BOOK_GROUPS = [
+    /* ── 파머스(PAMUS) ── */
+    { brand: 'pamus', label: '뉴로포닉스 · Sound Doctor', items: _ser('Sound Doctor Vol.', 1, 6) },
+    { brand: 'pamus', label: '뉴로포닉스 · Tooth Phonics', items: _ser('Tooth Phonics Vol.', 1, 6) },
+    { brand: 'pamus', label: 'Lv.1 Pre Stella A', items: _ser('Pre Stella A', 1, 6) },
+    { brand: 'pamus', label: 'Lv.2 Pre Stella B', items: _ser('Pre Stella B', 1, 6) },
+    { brand: 'pamus', label: 'Lv.3 Silver Stella A', items: _ser('Silver Stella A', 1, 6) },
+    { brand: 'pamus', label: 'Lv.4 Silver Stella B', items: _ser('Silver Stella B', 1, 6) },
+    { brand: 'pamus', label: 'Lv.5 Inter Bridge', items: _ser('Inter Bridge ', 1, 3) },
+    { brand: 'pamus', label: 'Lv.6 Inter Stella', items: ['Inter Stella S1', 'Inter Stella S2'].concat(_ser('Inter Stella ', 3, 6)) },
+    { brand: 'pamus', label: 'Lv.7 Gold Stella', items: _ser('Gold Stella ', 1, 5) },
+    { brand: 'pamus', label: 'Lv.8 Super Nova', items: _ser('Super Nova Vol.', 1, 4) },
+    { brand: 'pamus', label: 'Lv.9 Super Nova PLUS', items: _ser('Super Nova PLUS Vol.', 1, 2) },
+    { brand: 'pamus', label: '중등 ARISTOS A1', items: _aristos('A1') },
+    { brand: 'pamus', label: '중등 ARISTOS A2', items: _aristos('A2') },
+    { brand: 'pamus', label: '중등 ARISTOS A3', items: _aristos('A3') },
+    { brand: 'pamus', label: '중등 THE CLASS · Bridge', items: _theClassBridge },
+    { brand: 'pamus', label: '중등 SYNTAX · 구문독해·구문영작', items: _syntax },
+    { brand: 'pamus', label: '중등 THE CLASS · Level 7', items: _theClass(7) },
+    { brand: 'pamus', label: '중등 THE CLASS · Level 8', items: _theClass(8) },
+    { brand: 'pamus', label: '중등 THE CLASS · Level 9', items: _theClass(9) },
+    { brand: 'pamus', label: '중등 THE CLASS · Level 10', items: _theClass(10) },
+    { brand: 'pamus', label: '부가 교재 · 구문비', items: _ser('구문비 Vol.', 1, 4) },
+    { brand: 'pamus', label: '부가 교재 · 서술형 대비 Grammar', items: ['서술형 대비 Grammar 120', '서술형 대비 Grammar 240', '서술형 대비 Grammar 360', '서술형 대비 Grammar 480'] },
+    { brand: 'pamus', label: '부가 교재 · 수행마스터', items: ['수행마스터 실버 A1', '수행마스터 실버 B1'] },
+    { brand: 'pamus', label: '부가 교재 · I Pattern', items: ['I Pattern Starter', 'I Pattern Hopper', 'I Pattern Skipper', 'I Pattern Jumper&Runner'] },
+    { brand: 'pamus', label: '부가 교재 · VOCATAP', items: _vocatap },
+    { brand: 'pamus', label: '초등 BONES · Lv.1 Starter', items: _bones('Starter') },
+    { brand: 'pamus', label: '초등 BONES · Lv.2 Hopper', items: _bones('Hopper') },
+    { brand: 'pamus', label: '초등 BONES · Lv.3 Skipper', items: _bones('Skipper') },
+    { brand: 'pamus', label: '초등 BONES · Lv.4 Jumper', items: _bones('Jumper') },
+    { brand: 'pamus', label: '초등 BONES · Lv.5 Runner', items: _bones('Runner') },
+    /* ── 영어홀릭(English Holic) ── */
+    { brand: 'holic', label: 'Reading · Training Book for Reading', items: _ser('Training Book for Reading S', 1, 4) },
+    { brand: 'holic', label: 'Holic Step', items: _ser('Holic Step ', 1, 2) },
+    { brand: 'holic', label: 'OK Writing (초등 문장쓰기)', items: ['Basic Structure'].concat(_ser('OK Writing ', 1, 7)) },
+    { brand: 'holic', label: 'Bridge Writing (초등 문장쓰기)', items: ['Bridge Writing Starter', 'Bridge Writing 1', 'Bridge Writing 2', 'Bridge Writing 3', 'Bridge Writing 4-1', 'Bridge Writing 4-2', 'Bridge Writing 5', 'Bridge Writing 6-1', 'Bridge Writing 6-2'] },
+    { brand: 'holic', label: '영어문장쓰기설명서', items: _ser('영어문장쓰기설명서 ', 1, 5) },
+    { brand: 'holic', label: 'Writing Holic', items: _ser('Writing Holic ', 1, 8) },
+    { brand: 'holic', label: 'Holic Grammar (중등 문법)', items: _vol(1, 20).map((v) => `Holic Grammar ${String(v).padStart(2, '0')}`) },
+  ];
+
+  const BOOK_BRAND_OF = new Map();
+  BOOK_GROUPS.forEach((g) => g.items.forEach((t) => { if (!BOOK_BRAND_OF.has(t)) BOOK_BRAND_OF.set(t, g.brand); }));
+
+  function cleanBook(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, BOOK_TITLE_MAX); }
+  function bookBrandOf(title) { return BOOK_BRAND_OF.get(title) || 'custom'; }
+  function bookPillLabel(title) {
+    const b = bookBrandOf(title);
+    return b === 'pamus' ? '파머스 · ' + title : b === 'holic' ? '영어홀릭 · ' + title : title;
+  }
+  function bookCls(title) { return title ? 'b-' + bookBrandOf(title) : 'is-empty'; }
+
+  let _bookOpts = null;
+  function bookOptionsHtml(withCustom, isSub) {
+    const key = (withCustom ? 'c' : 'n') + (isSub ? '2' : '1');
+    if (_bookOpts && _bookOpts[key]) return _bookOpts[key];
+    let h = `<option value="">${isSub ? '＋ 부 교재 (선택)' : '— 교재 선택 —'}</option>`;
+    BOOK_GROUPS.forEach((g) => {
+      h += `<optgroup label="${esc(BOOK_BRAND_LABEL[g.brand])} · ${esc(g.label)}">`;
+      g.items.forEach((t) => { h += `<option value="${esc(t)}">${esc(t)}</option>`; });
+      h += '</optgroup>';
+    });
+    if (withCustom) h += `<option value="${CUSTOM_BOOK}">✏️ 직접 입력…</option>`;
+    _bookOpts = _bookOpts || {};
+    _bookOpts[key] = h;
+    return h;
+  }
 
   /* =====================================================================
      1. 폰트 · 이미지 준비
@@ -250,7 +336,6 @@
     { badge: '🔥 꾸준상 도전 중!', sub: '이번 달 5일 연속 복습하면 획득!' },
     { badge: '🎯 최다 정답상!', sub: '이번 달 가장 많은 정답을 맞혔어요!' },
     { badge: '🚀 급성장상!', sub: '지난달보다 정답률이 쑥쑥 올랐어요!' },
-    { badge: '👑 완벽 출석왕!', sub: '이번 달 한 번도 빠지지 않았어요!' },
   ];
 
   function intOrNull(v) {
@@ -287,33 +372,28 @@
     const name = String(src.name == null ? '' : src.name).trim();
     const suffix = src.suffix === '' ? '' : (src.suffix || '학생');
 
-    const attP = intOrZero(src.attP), attT = intOrZero(src.attT);
-    const attPct = attT > 0 ? clamp(Math.round(attP / attT * 100), 0, 100) : 0;
-    const absent = intOrNull(src.absent), late = intOrNull(src.late);
-    const noteParts = [];
-    if (absent !== null) noteParts.push('결석 ' + Math.max(0, absent));
-    if (late !== null) noteParts.push('지각 ' + Math.max(0, late));
-
     const hwD = intOrZero(src.hwD), hwT = intOrZero(src.hwT);
     const hwPct = hwT > 0 ? clamp(Math.round(hwD / hwT * 100), 0, 100) : 0;
+
+    // 교재: 주 교재(tb1) + 부 교재(tb2) — 비어 있거나 같은 책이면 하나만
+    const books = [];
+    [src.tb1, src.tb2].forEach((raw) => {
+      const t = cleanBook(raw);
+      if (t && books.indexOf(t) < 0) books.push(t);
+    });
 
     const playCount = clamp(intOrZero(src.play), 0, 99);
     const acc = clamp(intOrZero(src.acc), 0, 100);
     const delta = intOrNull(src.delta);
-    const units = Array.isArray(src.units) ? src.units.slice(0, MAX_UNITS) : [];
 
     return {
       name: name, suffix: suffix, cls: src.cls || '',
       monthKey: src.monthKey, monthLabel: src.monthLabel,
       avatarChar: avatarChar(name),
-      attP: attP, attT: attT, attPct: attPct,
-      attText: attT > 0 ? `${attP}/${attT}` : '—',
-      attPctText: attT > 0 ? `(${attPct}%)` : '',
-      note: noteParts.join(' · '),
       hwD: hwD, hwT: hwT, hwPct: hwPct,
       hwText: hwT > 0 ? `${hwPct}%` : '—',
-      hwSub: hwT > 0 ? `${hwD}/${hwT} 완료` : '숙제 없음',
-      units: units,
+      hwSub: hwT > 0 ? `${hwD} / ${hwT} 완료` : '숙제 기록 없음',
+      books: books.map((t) => ({ title: t, brand: bookBrandOf(t), text: bookPillLabel(t) })),
       playCount: playCount,
       playSub: playCount > 0 ? `게임 ${playCount}판 참여!` : '이번 달은 아직 기록 전!',
       acc: acc, delta: delta,
@@ -329,19 +409,20 @@
   const CX0 = 79, CW = 922, CRIGHT = 1001;
   const BLOCKS_TOP = 255;
   const BOTTOM_LIMIT = 1235.4;   // 4번째 블록이 끝나야 하는 최대 y (푸터 1237)
-  const UNITS_AVAIL = 862;
+  const PILLS_AVAIL = 862;
   const PILL_H = 62, PILL_GAP = 14, PILL_ROW_GAP = 10;
 
   const PRESETS = [
-    { padT: 26, padBot: 24, gap: 19, attGap: 20, unitsGap: 20, playGap: 20, praiseGap: 18, quotePadT: 22, quotePadB: 16, tileH: 136, avalGap: 5, pbarGap: 11 },
-    { padT: 22, padBot: 20, gap: 15, attGap: 16, unitsGap: 18, playGap: 16, praiseGap: 14, quotePadT: 18, quotePadB: 13, tileH: 131, avalGap: 4, pbarGap: 9 },
-    { padT: 19, padBot: 17, gap: 12, attGap: 13, unitsGap: 15, playGap: 14, praiseGap: 12, quotePadT: 15, quotePadB: 11, tileH: 128, avalGap: 3, pbarGap: 8 },
-    { padT: 16, padBot: 15, gap: 10, attGap: 10, unitsGap: 12, playGap: 12, praiseGap: 10, quotePadT: 12, quotePadB: 9, tileH: 126, avalGap: 2, pbarGap: 6 },
+    { padT: 26, padBot: 24, gap: 19, hwGap: 20, booksGap: 20, playGap: 20, praiseGap: 18, quotePadT: 22, quotePadB: 16, tileH: 136, avalGap: 5, pbarGap: 11 },
+    { padT: 22, padBot: 20, gap: 15, hwGap: 16, booksGap: 18, playGap: 16, praiseGap: 14, quotePadT: 18, quotePadB: 13, tileH: 131, avalGap: 4, pbarGap: 9 },
+    { padT: 19, padBot: 17, gap: 12, hwGap: 13, booksGap: 15, playGap: 14, praiseGap: 12, quotePadT: 15, quotePadB: 11, tileH: 128, avalGap: 3, pbarGap: 8 },
+    { padT: 16, padBot: 15, gap: 10, hwGap: 10, booksGap: 12, playGap: 12, praiseGap: 10, quotePadT: 12, quotePadB: 9, tileH: 126, avalGap: 2, pbarGap: 6 },
   ];
   const PRAISE_SIZES = [23.5, 22.5, 21.5, 20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 15];
-  const UNIT_SIZES = [23, 22, 21, 20, 19, 18, 17, 16];
-  const ATTEST_LH = 43.32;      // 38px * 1.14
-  const ALABEL_LH = 20;
+  const BOOK_SIZES = [22, 21, 20, 19, 18, 17, 16];
+  const HW_LABEL_LH = 20;
+  const HW_NUM_LH = 54;         // 46px * 1.17
+  const HW_BAR_H = 18;
   const QBODY_SIGN_GAP = 10, QSIGN_LH = 21;
   const QUOTE_BORDER = 2;
 
@@ -351,19 +432,31 @@
     return tw(measureCtx, text, pf(800, s), -0.01 * s) + 86;
   }
 
-  function layoutUnits(tags) {
-    if (!tags.length) return { s: 19, rows: [], h: PILL_H, empty: true };
-    for (const s of UNIT_SIZES) {
-      const pills = tags.map((t, i) => ({ text: t, i: i, w: pillWidth(t, s) }));
-      const rows = packRows(pills, UNITS_AVAIL);
-      if (rows.length <= 2) {
-        rows.forEach((r) => r.forEach((p) => { p.h = PILL_H; }));
-        return { s: s, rows: rows, h: rows.length * PILL_H + (rows.length - 1) * PILL_ROW_GAP };
-      }
+  /** 알약 하나가 가로 폭을 넘으면 글자를 줄여 '…'로 자른다 */
+  function fitPillText(text, s) {
+    if (pillWidth(text, s) <= PILLS_AVAIL) return text;
+    let t = text;
+    while (t.length > 1 && pillWidth(t + '…', s) > PILLS_AVAIL) t = t.slice(0, -1);
+    return t + '…';
+  }
+
+  /** 교재 알약 배치 — 두 권까지는 한 줄에 나란히 들어가게 글씨를 맞춘다 */
+  function layoutBooks(books) {
+    if (!books.length) return { s: 20, rows: [], h: PILL_H, empty: true };
+    const mk = (s) => books.map((b, i) => {
+      const text = fitPillText(b.text, s);
+      return { text: text, brand: b.brand, i: i, w: pillWidth(text, s) };
+    });
+    for (const s of BOOK_SIZES) {
+      const rows = packRows(mk(s), PILLS_AVAIL);
+      if (rows.length === 1) return { s: s, rows: rows, h: PILL_H };
     }
-    const s = 16;
-    const pills = tags.map((t, i) => ({ text: t, i: i, w: pillWidth(t, s) }));
-    const rows = packRows(pills, UNITS_AVAIL);
+    for (const s of BOOK_SIZES) {
+      const rows = packRows(mk(s), PILLS_AVAIL);
+      if (rows.length <= 2) return { s: s, rows: rows, h: rows.length * PILL_H + (rows.length - 1) * PILL_ROW_GAP };
+    }
+    const s = BOOK_SIZES[BOOK_SIZES.length - 1];
+    const rows = packRows(mk(s), PILLS_AVAIL);
     return { s: s, rows: rows, h: rows.length * PILL_H + (rows.length - 1) * PILL_ROW_GAP };
   }
 
@@ -498,46 +591,46 @@
   }
 
   function computeLayout(G) {
-    const u = layoutUnits(G.units);
+    const u = layoutBooks(G.books);
     // 글씨 크기를 최대로 유지하는 것을 우선하고, 모자라면 간격을 단계적으로 좁힌다.
     for (const ps of PRAISE_SIZES) {
       const pr = layoutPraise(G.praise, ps, 0);
       const qbodyH = pr.h + QBODY_SIGN_GAP + QSIGN_LH;
       for (let c = 0; c < PRESETS.length; c++) {
         const P = PRESETS[c];
-        const attGridH = ALABEL_LH + P.avalGap + ATTEST_LH + P.pbarGap + 16;
-        const hAtt = 4 + P.padT + 46 + P.attGap + attGridH + P.padBot;
-        const hUnits = 4 + P.padT + 46 + P.unitsGap + u.h + P.padBot;
+        const hwGridH = HW_LABEL_LH + P.avalGap + HW_NUM_LH + P.pbarGap + HW_BAR_H;
+        const hHw = 4 + P.padT + 46 + P.hwGap + hwGridH + P.padBot;
+        const hBooks = 4 + P.padT + 46 + P.booksGap + u.h + P.padBot;
         const hPlay = 4 + P.padT + 46 + P.playGap + P.tileH + P.padBot;
         const quoteH = QUOTE_BORDER * 2 + P.quotePadT + qbodyH + P.quotePadB;
         const hPraise = 4 + P.padT + 46 + P.praiseGap + quoteH + P.padBot;
-        const total = hAtt + hUnits + hPlay + hPraise + P.gap * 3;
+        const total = hHw + hBooks + hPlay + hPraise + P.gap * 3;
         if (BLOCKS_TOP + total <= BOTTOM_LIMIT) {
-          return buildLayout(G, P, u, c, pr, hAtt, hUnits, hPlay, hPraise, quoteH);
+          return buildLayout(G, P, u, c, pr, hHw, hBooks, hPlay, hPraise, quoteH);
         }
       }
     }
     // 최후 fallback: 가장 좁은 간격 + 최소 글자 + 줄 수 제한
     const P = PRESETS[PRESETS.length - 1];
-    const attGridH = ALABEL_LH + P.avalGap + ATTEST_LH + P.pbarGap + 16;
-    const hAtt = 4 + P.padT + 46 + P.attGap + attGridH + P.padBot;
-    const hUnits = 4 + P.padT + 46 + P.unitsGap + u.h + P.padBot;
+    const hwGridH = HW_LABEL_LH + P.avalGap + HW_NUM_LH + P.pbarGap + HW_BAR_H;
+    const hHw = 4 + P.padT + 46 + P.hwGap + hwGridH + P.padBot;
+    const hBooks = 4 + P.padT + 46 + P.booksGap + u.h + P.padBot;
     const hPlay = 4 + P.padT + 46 + P.playGap + P.tileH + P.padBot;
-    const fixed = hAtt + hUnits + hPlay + P.gap * 3 + 4 + P.padT + 46 + P.praiseGap + QUOTE_BORDER * 2 + P.quotePadT + QBODY_SIGN_GAP + QSIGN_LH + P.quotePadB + P.padBot;
+    const fixed = hHw + hBooks + hPlay + P.gap * 3 + 4 + P.padT + 46 + P.praiseGap + QUOTE_BORDER * 2 + P.quotePadT + QBODY_SIGN_GAP + QSIGN_LH + P.quotePadB + P.padBot;
     const room = BOTTOM_LIMIT - BLOCKS_TOP - fixed;
     const ps = 15;
     const maxLines = Math.max(1, Math.floor(room / (ps * 1.66)));
     const pr = layoutPraise(G.praise, ps, maxLines);
     const quoteH = QUOTE_BORDER * 2 + P.quotePadT + pr.h + QBODY_SIGN_GAP + QSIGN_LH + P.quotePadB;
     const hPraise = 4 + P.padT + 46 + P.praiseGap + quoteH + P.padBot;
-    return buildLayout(G, P, u, PRESETS.length - 1, pr, hAtt, hUnits, hPlay, hPraise, quoteH);
+    return buildLayout(G, P, u, PRESETS.length - 1, pr, hHw, hBooks, hPlay, hPraise, quoteH);
   }
 
-  function buildLayout(G, P, u, level, pr, hAtt, hUnits, hPlay, hPraise, quoteH) {
-    const L = { P: P, level: level, unitsData: u, praiseData: pr };
+  function buildLayout(G, P, u, level, pr, hHw, hBooks, hPlay, hPraise, quoteH) {
+    const L = { P: P, level: level, booksData: u, praiseData: pr };
     let y = BLOCKS_TOP;
-    L.att = { y: y, h: hAtt }; y += hAtt + P.gap;
-    L.units = { y: y, h: hUnits }; y += hUnits + P.gap;
+    L.hw = { y: y, h: hHw }; y += hHw + P.gap;
+    L.books = { y: y, h: hBooks }; y += hBooks + P.gap;
     L.play = { y: y, h: hPlay }; y += hPlay + P.gap;
     L.praise = { y: y, h: hPraise };
     pr.quoteH = quoteH;
@@ -750,91 +843,83 @@
     }
   }
 
-  function pbar(ctx, x, y, w, pct, c1, c2) {
-    rr(ctx, x, y, w, 16, 8); ctx.fillStyle = '#F1ECE8'; ctx.fill();
+  function pbar(ctx, x, y, w, pct, c1, c2, h) {
+    h = h || 16;
+    rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = '#F1ECE8'; ctx.fill();
     const fw = clamp(w * pct / 100, 0, w);
     if (fw < 0.75) return;
     ctx.save();
-    rr(ctx, x, y, w, 16, 8); ctx.clip();
+    rr(ctx, x, y, w, h, h / 2); ctx.clip();
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, c1); g.addColorStop(1, c2);
-    rr(ctx, x, y, fw, 16, Math.min(8, fw / 2)); ctx.fillStyle = g; ctx.fill();
-    if (fw > 46) { rr(ctx, x + 9, y + 5, 32, 3, 1.5); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
+    rr(ctx, x, y, fw, h, Math.min(h / 2, fw / 2)); ctx.fillStyle = g; ctx.fill();
+    if (fw > 46) { rr(ctx, x + 9, y + (h - 6) / 2, 32, 3, 1.5); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
     ctx.restore();
   }
 
-  /* ---------- 1. 출석 & 과제 ---------- */
-  function drawAtt(ctx, G, L) {
-    const P = L.P, B = L.att;
-    drawBlock(ctx, CX0, B.y, CW, B.h, '#FBFEFC');
+  /* ---------- 1. 이번 달 숙제 ---------- */
+  function drawHw(ctx, G, L) {
+    const P = L.P, B = L.hw;
+    drawBlock(ctx, CX0, B.y, CW, B.h, '#FFFCF7');
     const bhY = B.y + 2 + P.padT;
-    drawBh(ctx, bhY, '✅', '#E3F7EC', '출석 & 과제', G.note);
-    const gy = bhY + 46 + P.attGap;
-    const fb = pf(800, 38), fsp = pf(800, 21), fl = pf(800, 16.5);
-    const avTop = gy + ALABEL_LH + P.avalGap;
-    const base = baseInBox(fb, avTop, ATTEST_LH);
-    const py = avTop + ATTEST_LH + P.pbarGap;
+    drawBh(ctx, bhY, '✅', '#FFEBDC', '이번 달 숙제', G.hwT > 0 ? '이번 달 완료율' : '');
+    const gy = bhY + 46 + P.hwGap;
+    const fb = pf(800, 46), fsp = pf(800, 22), fl = pf(800, 16.5);
 
-    const lsB = -0.02 * 38, lsS = -0.02 * 21;   // .aval 의 letter-spacing: -.02em
-    // ── 출석
-    ctx.beginPath(); ctx.arc(109 + 4, gy + 10, 4, 0, Math.PI * 2); ctx.fillStyle = '#55C594'; ctx.fill();
-    txt(ctx, '출석', 109 + 15, baseAtCenter(fl, gy + 10), fl, '#7A6559');
+    // 라벨
+    ctx.beginPath(); ctx.arc(109 + 4, gy + 10, 4, 0, Math.PI * 2); ctx.fillStyle = '#FFA36C'; ctx.fill();
+    txt(ctx, '숙제 완료', 109 + 15, baseAtCenter(fl, gy + 10), fl, '#7A6559');
+
+    // 큰 숫자: 90%  ·  18 / 20 완료
+    const numTop = gy + HW_LABEL_LH + P.avalGap;
+    const base = baseInBox(fb, numTop, HW_NUM_LH);
+    const lsB = -0.02 * 46, lsS = -0.02 * 22;
     let x = 109;
-    x += drawNum(ctx, G.attText, x, base, fb, INK, lsB) + 8;
-    if (G.attPctText) drawNum(ctx, G.attPctText, x, base, fsp, '#1E8C64', lsS);
-    pbar(ctx, 109, py, 417, G.attPct, '#8FE5BE', '#45BE8B');
-
-    // ── 숙제
-    const bx = 582;
-    ctx.beginPath(); ctx.arc(bx + 4, gy + 10, 4, 0, Math.PI * 2); ctx.fillStyle = '#FFA36C'; ctx.fill();
-    txt(ctx, '숙제 완료', bx + 15, baseAtCenter(fl, gy + 10), fl, '#7A6559');
-    x = bx;
-    x += drawNum(ctx, G.hwText, x, base, fb, INK, lsB) + 8;
+    x += drawNum(ctx, G.hwText, x, base, fb, INK, lsB) + 12;
     drawNum(ctx, G.hwSub, x, base, fsp, '#D2552F', lsS);
-    pbar(ctx, bx, py, 389, G.hwPct, '#FFC792', '#FF9A62');
 
-    // 세로 점선 구분선
-    ctx.save();
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(555, gy); ctx.lineTo(555, py + 16);
-    ctx.strokeStyle = '#F0E6DE'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
+    // 진행 바 (한 줄 가득)
+    pbar(ctx, 109, numTop + HW_NUM_LH + P.pbarGap, 862, G.hwPct, '#FFC792', '#FF9A62', HW_BAR_H);
   }
 
-  /* ---------- 2. 이번 달 학습 유닛 ---------- */
-  function drawUnits(ctx, G, L) {
-    const P = L.P, B = L.units, U = L.unitsData;
+  /* ---------- 2. 이번 달 교재 ---------- */
+  const BOOK_THEME = {
+    pamus: { bg: '#E6F8EF', bd: '#C8EEDB', tx: '#1B7B52', ck: '#2AA873' },
+    holic: { bg: '#FDEAF2', bd: '#F7C9DC', tx: '#B23A6E', ck: '#E05A92' },
+    custom: { bg: '#EEF0FF', bd: '#D8DCFF', tx: '#4A55A8', ck: '#6C7BE0' },
+  };
+
+  function drawBooks(ctx, G, L) {
+    const P = L.P, B = L.books, U = L.booksData;
     drawBlock(ctx, CX0, B.y, CW, B.h, '#F8FBFF');
     const bhY = B.y + 2 + P.padT;
-    const n = G.units.length;
-    drawBh(ctx, bhY, '📚', '#E4F0FF', '이번 달 학습 유닛', n ? `${n}개 유닛 완료` : '');
-    const ry = bhY + 46 + P.unitsGap;
+    const n = G.books.length;
+    drawBh(ctx, bhY, '📚', '#E4F0FF', '이번 달 교재', n ? `${n}권` : '');
+    const ry = bhY + 46 + P.booksGap;
     if (!n) {
       const f = pf(700, 19);
-      txt(ctx, '학습 유닛을 추가해 보세요', 109, baseAtCenter(f, ry + PILL_H / 2), f, '#C4B4AC');
+      txt(ctx, '이번 달 교재를 선택해 보세요', 109, baseAtCenter(f, ry + PILL_H / 2), f, '#C4B4AC');
       return;
     }
     U.rows.forEach((row, ri) => {
       const y = ry + ri * (PILL_H + PILL_ROW_GAP);
       let x = 109;
       row.forEach((p) => {
-        const green = p.i % 2 === 0;
-        rr(ctx, x, y, p.w, PILL_H, PILL_H / 2);
-        ctx.fillStyle = green ? '#E6F8EF' : '#EAF1FF'; ctx.fill();
+        const T = BOOK_THEME[p.brand] || BOOK_THEME.custom;
+        rr(ctx, x, y, p.w, PILL_H, PILL_H / 2); ctx.fillStyle = T.bg; ctx.fill();
         rr(ctx, x + 1, y + 1, p.w - 2, PILL_H - 2, PILL_H / 2 - 1);
-        ctx.strokeStyle = green ? '#C8EEDB' : '#D2E0FF'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = T.bd; ctx.lineWidth = 2; ctx.stroke();
         // 체크 원
         const ccx = x + 16 + 17, ccy = y + PILL_H / 2;
         ctx.beginPath(); ctx.arc(ccx, ccy, 17, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
         ctx.save();
         ctx.translate(ccx - 9, ccy - 9); ctx.scale(18 / 24, 18 / 24);
-        ctx.strokeStyle = green ? '#2AA873' : '#5A8AE6'; ctx.lineWidth = 4;
+        ctx.strokeStyle = T.ck; ctx.lineWidth = 4;
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.stroke(CHECK_PATH);
         ctx.restore();
         const ft = pf(800, U.s);
-        txt(ctx, p.text, x + 60, baseAtCenter(ft, ccy) + 0.5, ft, green ? '#1B7B52' : '#31569F', 'left', -0.01 * U.s);
+        txt(ctx, p.text, x + 60, baseAtCenter(ft, ccy) + 0.5, ft, T.tx, 'left', -0.01 * U.s);
         x += p.w + PILL_GAP;
       });
     });
@@ -1092,8 +1177,8 @@
     drawDeco(ctx);
     drawCardBase(ctx);
     drawHero(ctx, G, A);
-    drawAtt(ctx, G, L);
-    drawUnits(ctx, G, L);
+    drawHw(ctx, G, L);
+    drawBooks(ctx, G, L);
     drawPlay(ctx, G, L);
     drawPraise(ctx, G, L, A);
     drawFooter(ctx);
@@ -1125,8 +1210,7 @@
   }
 
   function updateCalcs(G) {
-    const a = $('attCalc'), h = $('hwCalc');
-    if (a) a.textContent = G.attT > 0 ? G.attPct + '%' : '—';
+    const h = $('hwCalc');
     if (h) h.textContent = G.hwT > 0 ? G.hwPct + '%' : '—';
     const cnt = $('praiseCnt');
     if (cnt) cnt.textContent = $('fPraise').value.length + ' / 200';
@@ -1253,7 +1337,7 @@
   function genId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function emptyRec() {
-    return { attP: '', attT: '', absent: '', late: '', hwD: '', hwT: '', units: [], play: '', acc: '', delta: '', badge: '', badgeSub: '', praise: '', updatedAt: 0 };
+    return { tb1: '', tb2: '', hwD: '', hwT: '', play: '', acc: '', delta: '', badge: '', badgeSub: '', praise: '', updatedAt: 0 };
   }
   function recKey(sid, mk) { return sid + '|' + mk; }
   function recOf(sid, mk) { return (sid && db.records[recKey(sid, mk)]) || null; }
@@ -1277,13 +1361,17 @@
   function normRec(r) {
     r = r || {};
     const num = (v) => String(v == null ? '' : v).replace(/[^\d]/g, '').slice(0, 3);
+    // 예전 버전(v1) 의 지금은 안 쓰는 칸(옛 기록)은 조용히 버리고, 교재·숙제·나머지만 남긴다
+    let badge = String(r.badge == null ? '' : r.badge).slice(0, 24);
+    let badgeSub = String(r.badgeSub == null ? '' : r.badgeSub).slice(0, 30);
+    // 옛 배지 프리셋 '👑 완벽 출석왕!' 은 없어진 출석 칸과 한 묶음이라 조용히 비운다
+    if (/출석왕/.test(badge)) { badge = ''; badgeSub = ''; }
     return {
-      attP: num(r.attP), attT: num(r.attT), absent: num(r.absent).slice(0, 2), late: num(r.late).slice(0, 2),
+      tb1: cleanBook(r.tb1), tb2: cleanBook(r.tb2),
       hwD: num(r.hwD), hwT: num(r.hwT), play: num(r.play).slice(0, 2), acc: num(r.acc),
-      units: Array.isArray(r.units) ? r.units.map((x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 28)).filter(Boolean).slice(0, MAX_UNITS) : [],
       delta: String(r.delta == null ? '' : r.delta).replace(/[^\d+\-]/g, '').slice(0, 4),
-      badge: String(r.badge == null ? '' : r.badge).slice(0, 24),
-      badgeSub: String(r.badgeSub == null ? '' : r.badgeSub).slice(0, 30),
+      badge: badge,
+      badgeSub: badgeSub,
       praise: String(r.praise == null ? '' : r.praise).slice(0, 200),
       updatedAt: Number(r.updatedAt) || 0,
     };
@@ -1292,15 +1380,16 @@
   function isFilled(rec) {
     if (!rec) return false;
     return !!(
-      String(rec.praise || '').trim() || (rec.units && rec.units.length) ||
-      (+rec.attT > 0) || (+rec.hwT > 0) || (+rec.attP > 0) || (+rec.hwD > 0) ||
+      String(rec.praise || '').trim() || String(rec.tb1 || '').trim() || String(rec.tb2 || '').trim() ||
+      (+rec.hwT > 0) || (+rec.hwD > 0) ||
       String(rec.play || '').trim() !== '' || String(rec.acc || '').trim() !== '' || String(rec.badge || '').trim() !== ''
     );
   }
   function isBlankRec(rec) {
     if (!rec) return true;
-    return !rec.attP && !rec.attT && !rec.absent && !rec.late && !rec.hwD && !rec.hwT && !rec.play && !rec.acc && !rec.delta &&
-      !String(rec.badge || '').trim() && !String(rec.badgeSub || '').trim() && !String(rec.praise || '').trim() && !(rec.units && rec.units.length);
+    return !rec.hwD && !rec.hwT && !rec.play && !rec.acc && !rec.delta &&
+      !String(rec.tb1 || '').trim() && !String(rec.tb2 || '').trim() &&
+      !String(rec.badge || '').trim() && !String(rec.badgeSub || '').trim() && !String(rec.praise || '').trim();
   }
 
   function loadDB() {
@@ -1366,14 +1455,14 @@
     db.records = {};
     const put = (sid, m, rec) => { db.records[recKey(sid, m)] = normRec(Object.assign({ updatedAt: Date.now() }, rec)); };
 
-    put('s_sample1', pm, { attP: '10', attT: '10', absent: '0', late: '0', hwD: '14', hwT: '16', units: ['SD 3 · Unit 1', '채움 Grammar Lv.2 Ch.02'], play: '5', acc: '84', badge: '', badgeSub: '', praise: '이번 달도 **파닉스 소리**를 꾸준히 연습했어요!' });
-    put('s_sample1', mk, { attP: '12', attT: '12', absent: '0', late: '0', hwD: '18', hwT: '20', units: ['SD 3 · Unit 2', '채움 Grammar Lv.2 Ch.03', '파닉스 Unit 5'], play: '8', acc: '92', delta: '', badge: '🔥 꾸준상 도전 중!', badgeSub: '이번 달 5일 연속 복습하면 획득!', praise: '이번 달 **동사 표현**을 소리 내어 아주 자신 있게 읽었어요! 집에서도 하루 5분 복습 덕분에 정답률이 쑥쑥 올랐어요. 다음 달도 화이팅! ✨' });
+    put('s_sample1', pm, { tb1: 'Sound Doctor Vol.2', hwD: '14', hwT: '16', play: '5', acc: '84', badge: '', badgeSub: '', praise: '이번 달도 **파닉스 소리**를 꾸준히 연습했어요!' });
+    put('s_sample1', mk, { tb1: 'Sound Doctor Vol.3', hwD: '18', hwT: '20', play: '8', acc: '92', delta: '', badge: '🔥 꾸준상 도전 중!', badgeSub: '이번 달 5일 연속 복습하면 획득!', praise: '이번 달 **동사 표현**을 소리 내어 아주 자신 있게 읽었어요! 집에서도 하루 5분 복습 덕분에 정답률이 쑥쑥 올랐어요. 다음 달도 화이팅! ✨' });
 
-    put('s_sample2', pm, { attP: '10', attT: '10', hwD: '12', hwT: '16', play: '4', acc: '80', praise: '지난달도 열심히 따라와 줬어요!' });
-    put('s_sample2', mk, { attP: '11', attT: '12', absent: '1', late: '0', hwD: '16', hwT: '18', units: ['채움 Grammar Lv.2 Ch.01', 'Lv.2 Ch.02'], play: '6', acc: '88', badge: '🎯 최다 정답상!', badgeSub: '이번 달 가장 많은 정답을 맞혔어요!', praise: '이번 달 **문법 규칙**을 스스로 정리하며 문제를 척척 풀어 냈어요! 틀린 문제도 끝까지 다시 풀어 보는 모습이 정말 멋졌어요. ✨' });
+    put('s_sample2', pm, { tb1: 'Pre Stella A2', hwD: '12', hwT: '16', play: '4', acc: '80', praise: '지난달도 열심히 따라와 줬어요!' });
+    put('s_sample2', mk, { tb1: 'Pre Stella A3', tb2: 'OK Writing 2', hwD: '16', hwT: '18', play: '6', acc: '88', badge: '🎯 최다 정답상!', badgeSub: '이번 달 가장 많은 정답을 맞혔어요!', praise: '이번 달 **문법 규칙**을 스스로 정리하며 문제를 척척 풀어 냈어요! 틀린 문제도 끝까지 다시 풀어 보는 모습이 정말 멋졌어요. ✨' });
 
-    put('s_sample3', pm, { attP: '8', attT: '8', hwD: '10', hwT: '10', play: '6', acc: '90', praise: '차분하게 끝까지 해내는 모습이 좋아요!' });
-    put('s_sample3', mk, { attP: '12', attT: '12', absent: '0', late: '0', hwD: '20', hwT: '20', units: ['문법 Ch.05 가정법', '문법 Ch.06 관계사', '리딩 Unit 4'], play: '10', acc: '95', badge: '👑 완벽 출석왕!', badgeSub: '이번 달 한 번도 빠지지 않았어요!', praise: '이번 달 **숙제를 한 번도 빠짐없이** 끝냈어요! 꾸준히 해 온 덕분에 정답률이 쑥쑥 올랐어요. 이 흐름 그대로 다음 달도 가요! ✨' });
+    put('s_sample3', pm, { tb1: 'ARISTOS Grammar A2', hwD: '10', hwT: '10', play: '6', acc: '90', praise: '차분하게 끝까지 해내는 모습이 좋아요!' });
+    put('s_sample3', mk, { tb1: 'ARISTOS Grammar A3', tb2: 'Holic Grammar 05', hwD: '20', hwT: '20', play: '10', acc: '95', badge: '🚀 급성장상!', badgeSub: '지난달보다 정답률이 쑥쑥 올랐어요!', praise: '이번 달 **숙제를 한 번도 빠짐없이** 끝냈어요! 꾸준히 해 온 덕분에 정답률이 쑥쑥 올랐어요. 이 흐름 그대로 다음 달도 가요! ✨' });
 
     /* s_sample4 최*민: 이번 달 기록 없음 → ⏳ 입력전 */
   }
@@ -1404,20 +1493,20 @@
   }
 
   function detailHtml(stu, rec) {
-    const units = (rec.units || []).slice(0, MAX_UNITS);
-    const chips = units.map((t, i) =>
-      `<span class="chip ${i % 2 === 0 ? 'g' : 'b'}"><span>${esc(t)}</span><button type="button" class="chip-x" data-act="unit-del" data-idx="${i}" aria-label="${esc(t)} 삭제">✕</button></span>`
-    ).join('');
     const badges = BADGES.map((b) =>
       `<button type="button" class="qchip" data-act="badge-pick" data-badge="${esc(b.badge)}" data-sub="${esc(b.sub)}">${esc(b.badge)}</button>`
     ).join('');
     return `<div class="rd-grid">
-      <div class="field full">
-        <label>학습 유닛 <small>최대 ${MAX_UNITS}개 · 쉼표로 한 번에 추가</small></label>
-        <div class="chips" data-role="unit-chips">${chips || '<span class="chips-empty">아직 유닛이 없어요 — 아래에 적고 Enter</span>'}</div>
-        <div class="add-row">
-          <input class="inp det-unit-inp" type="text" maxlength="40" autocomplete="off" placeholder="유닛 이름 + Enter (예: 채움 Grammar Lv.2 Ch.04)">
-          <button type="button" class="btn add" data-act="unit-add">추가</button>
+      <div class="rd-2 full">
+        <div class="field">
+          <label>주 교재 <small>파머스 · 영어홀릭</small></label>
+          <select class="inp det-sel det-tb" data-k="tb1" aria-label="주 교재">${bookOptionsHtml(true, false)}</select>
+          <input class="inp det-tb-cus" data-k="tb1" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="교재 이름 직접 입력" hidden>
+        </div>
+        <div class="field">
+          <label>부 교재 <small>선택</small></label>
+          <select class="inp det-sel det-tb" data-k="tb2" aria-label="부 교재">${bookOptionsHtml(true, true)}</select>
+          <input class="inp det-tb-cus" data-k="tb2" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="교재 이름 직접 입력" hidden>
         </div>
       </div>
       <div class="field">
@@ -1434,10 +1523,6 @@
         <label>배지 아래 작은 문구 <small>비우면 표시 안 함</small></label>
         <input class="inp det-in" data-k="badgeSub" type="text" maxlength="30" value="${esc(rec.badgeSub)}">
       </div>
-      <div class="rd-2">
-        <div class="field"><label>결석 <small>비우면 표시 안 함</small></label><div class="num"><input class="inp det-in" data-k="absent" type="text" inputmode="numeric" maxlength="2" value="${esc(rec.absent)}"><span>회</span></div></div>
-        <div class="field"><label>지각 <small>비우면 표시 안 함</small></label><div class="num"><input class="inp det-in" data-k="late" type="text" inputmode="numeric" maxlength="2" value="${esc(rec.late)}"><span>회</span></div></div>
-      </div>
       <div class="field full">
         <label>코니 &amp; 선생님의 한 줄 칭찬 <span class="cnt det-praise-cnt">${(rec.praise || '').length} / 200</span></label>
         <textarea class="inp ta det-in" data-k="praise" rows="3" maxlength="200" placeholder="이번 달 아이가 잘한 점을 한두 문장으로 적어 주세요">${esc(rec.praise)}</textarea>
@@ -1453,13 +1538,14 @@
   function buildRowHtml(stu) {
     const rec = recOf(stu.id, ui.month) || emptyRec();
     const filled = isFilled(rec);
-    const units = rec.units || [];
     const badge = String(rec.badge || '').trim();
     const expanded = ui.expanded.has(stu.id);
     const nmSuffix = stu.suffix ? `<em>${esc(stu.suffix)}</em>` : '';
     const clsTag = `${esc(stu.cls || '')}${stu.sample ? '<i class="smp">샘플</i>' : ''}`;
     const inp = (k, val, label, max) =>
       `<input class="mi" data-k="${k}" type="text" inputmode="numeric" maxlength="${max || 3}" value="${esc(val)}" aria-label="${esc(label)}">`;
+    const bookOpts1 = bookOptionsHtml(false, false);
+    const bookOpts2 = bookOptionsHtml(false, true);
     return `<div class="rrow${stu.sample ? ' is-sample' : ''}${expanded ? ' open' : ''}" data-id="${esc(stu.id)}">
       <div class="rc rc-name">
         <span class="ava" aria-hidden="true">${esc(avatarChar(stu.name))}</span>
@@ -1468,9 +1554,13 @@
           <span class="cls-tag" title="${esc(stu.cls || '')}">${clsTag}</span>
         </div>
       </div>
-      <div class="rc rc-att"><span class="m-lbl">출석</span><div class="frac2">${inp('attP', rec.attP, '출석한 수업')}<i>/</i>${inp('attT', rec.attT, '전체 수업')}</div></div>
       <div class="rc rc-hw"><span class="m-lbl">숙제</span><div class="frac2">${inp('hwD', rec.hwD, '완료한 숙제')}<i>/</i>${inp('hwT', rec.hwT, '전체 숙제')}</div></div>
-      <div class="rc rc-units"><span class="m-lbl">유닛</span><span class="u-sum${units.length ? '' : ' mute'}" title="${esc(units.join(', '))}">${units.length ? units.length + '개' : '—'}</span></div>
+      <div class="rc rc-books"><span class="m-lbl">교재</span>
+        <div class="tb-stack">
+          <select class="tb-sel" data-k="tb1" aria-label="주 교재">${bookOpts1}</select>
+          <select class="tb-sel tb-slot2" data-k="tb2" aria-label="부 교재"${rec.tb1 ? '' : ' hidden'}>${bookOpts2}</select>
+        </div>
+      </div>
       <div class="rc rc-play"><span class="m-lbl">참여</span><div class="num2">${inp('play', rec.play, '월간 참여 횟수', 2)}<i>회</i></div></div>
       <div class="rc rc-acc"><span class="m-lbl">정답률</span><div class="num2">${inp('acc', rec.acc, '평균 정답률')}<i>%</i></div></div>
       <div class="rc rc-badge"><span class="m-lbl">배지</span><span class="b-sum${badge ? '' : ' mute'}" title="${esc(badge)}">${badge ? esc(badge) : '—'}</span></div>
@@ -1523,6 +1613,7 @@
     } else {
       empty.hidden = true;
       box.innerHTML = list.map(buildRowHtml).join('');
+      decorateRosterBooks(box);
     }
     updateRosterCounts();
   }
@@ -1532,13 +1623,6 @@
     const filled = isFilled(rec);
     const st = row.querySelector('[data-role="state"]');
     if (st) { st.className = 'st ' + (filled ? 'ok' : 'no'); st.textContent = filled ? '✅ 작성완료' : '⏳ 입력전'; }
-    const uSum = row.querySelector('.u-sum');
-    if (uSum) {
-      const n = (rec.units || []).length;
-      uSum.textContent = n ? n + '개' : '—';
-      uSum.className = 'u-sum' + (n ? '' : ' mute');
-      uSum.title = (rec.units || []).join(', ');
-    }
     const bSum = row.querySelector('.b-sum');
     if (bSum) {
       const b = String(rec.badge || '').trim();
@@ -1557,17 +1641,83 @@
     if (r && isBlankRec(r)) delete db.records[k];
   }
 
-  function refreshRowUnits(row, rec) {
-    const box = row.querySelector('[data-role="unit-chips"]');
-    if (!box) return;
-    const units = rec.units || [];
-    if (!units.length) {
-      box.innerHTML = '<span class="chips-empty">아직 유닛이 없어요 — 아래에 적고 Enter</span>';
-      return;
+  /* ---------- 교재 드롭다운 (기록장 행 · 자세히) ---------- */
+  function setRowBookSelect(sel, v) {
+    sel.querySelectorAll('option[data-dyn]').forEach((o) => o.remove());
+    if (v && !BOOK_BRAND_OF.has(v)) {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = '✏️ ' + v; o.setAttribute('data-dyn', '1');
+      sel.insertBefore(o, sel.children[1] || null);
     }
-    box.innerHTML = units.map((t, i) =>
-      `<span class="chip ${i % 2 === 0 ? 'g' : 'b'}"><span>${esc(t)}</span><button type="button" class="chip-x" data-act="unit-del" data-idx="${i}" aria-label="${esc(t)} 삭제">✕</button></span>`
-    ).join('');
+    sel.value = v || '';
+    sel.className = 'tb-sel' + (sel.dataset.k === 'tb2' ? ' tb-slot2' : '') + (v ? ' ' + bookCls(v) : ' is-empty');
+    sel.title = v ? bookPillLabel(v) : (sel.dataset.k === 'tb2' ? '부 교재를 고르세요 (선택)' : '주 교재를 고르세요');
+  }
+
+  function syncDetBook(row, k, v) {
+    const sel = row.querySelector('.rdetail select.det-tb[data-k="' + k + '"]');
+    const ci = row.querySelector('.rdetail .det-tb-cus[data-k="' + k + '"]');
+    const inputActive = !!(ci && !ci.hidden && document.activeElement === ci);
+    const isCus = !!v && (!BOOK_BRAND_OF.has(v) || inputActive);
+    if (sel) {
+      sel.value = isCus ? CUSTOM_BOOK : (v || '');
+      sel.classList.remove('b-pamus', 'b-holic', 'b-custom', 'has-val');
+      if (v) { sel.classList.add(bookCls(v)); sel.classList.add('has-val'); }
+    }
+    if (ci) {
+      ci.hidden = !isCus;
+      if (isCus) { if (document.activeElement !== ci) ci.value = v; } else ci.value = '';
+    }
+  }
+
+  function refreshRowBooks(row, sid, opts) {
+    if (!row) return;
+    const rec = recOf(sid, ui.month) || emptyRec();
+    const v1 = cleanBook(rec.tb1), v2 = cleanBook(rec.tb2);
+    row.querySelectorAll('.rc-books select.tb-sel').forEach((sel) => {
+      setRowBookSelect(sel, sel.dataset.k === 'tb2' ? v2 : v1);
+    });
+    const slot2 = row.querySelector('.rc-books select[data-k="tb2"]');
+    if (slot2) slot2.hidden = !v1;
+    const skipK = opts && opts.skipK;
+    if (skipK !== 'tb1') syncDetBook(row, 'tb1', v1);
+    if (skipK !== 'tb2') syncDetBook(row, 'tb2', v2);
+  }
+
+  function decorateRosterBooks(scope) {
+    scope.querySelectorAll('.rrow').forEach((row) => refreshRowBooks(row, row.dataset.id));
+  }
+
+  function applyBookSelect(row, sid, k, el) {
+    const rec = ensureRec(sid, ui.month);
+    const oldV = cleanBook(rec[k]);
+    const isCusInput = el.classList.contains('det-tb-cus');
+    const isDetSel = el.classList.contains('det-tb');
+    let v = oldV;
+    let skipK = null;
+    if (isCusInput) {
+      v = cleanBook(el.value);
+    } else if (isDetSel) {
+      if (el.value === CUSTOM_BOOK) {
+        const ci = row.querySelector('.rdetail .det-tb-cus[data-k="' + k + '"]');
+        if (ci) { ci.hidden = false; ci.focus(); v = cleanBook(ci.value); } else v = '';
+        skipK = k;
+      } else {
+        v = cleanBook(el.value);
+        const ci = row.querySelector('.rdetail .det-tb-cus[data-k="' + k + '"]');
+        if (ci) { ci.hidden = true; ci.value = ''; }
+      }
+    } else {
+      v = cleanBook(el.value);
+    }
+    if (v !== oldV) {
+      rec[k] = v;
+      rec.updatedAt = Date.now();
+      pruneBlank(sid, ui.month);
+      scheduleSaveDB();
+    }
+    refreshRowBooks(row, sid, skipK ? { skipK: skipK } : null);
+    updateRowSummary(row, sid);
   }
 
   function onRosterInput(e) {
@@ -1577,13 +1727,13 @@
     if (!row) return;
     const sid = row.dataset.id;
     const k = el.dataset.k;
+    if (k === 'tb1' || k === 'tb2') { applyBookSelect(row, sid, k, el); return; }
     const rec = ensureRec(sid, ui.month);
     let v = el.value;
     if (k === 'praise') v = v.slice(0, 200);
     else if (k === 'badge') v = v.slice(0, 24);
     else if (k === 'badgeSub') v = v.slice(0, 30);
     else if (k === 'delta') v = v.replace(/[^\d+\-]/g, '').slice(0, 4);
-    else if (k === 'absent' || k === 'late') v = v.replace(/[^\d]/g, '').slice(0, 2);
     else v = v.replace(/[^\d]/g, '').slice(0, 3);
     if (el.value !== v) el.value = v;
     rec[k] = v;
@@ -1600,11 +1750,7 @@
   function onRosterKey(e) {
     if (e.key !== 'Enter') return;
     const t = e.target;
-    if (t.classList.contains('det-unit-inp')) {
-      e.preventDefault();
-      const row = t.closest('.rrow');
-      if (row) addUnitFromRow(row, row.dataset.id);
-    } else if (t.classList.contains('mi') || t.classList.contains('det-in')) {
+    if (t.classList.contains('mi') || t.classList.contains('det-in') || t.classList.contains('det-tb-cus')) {
       if (t.tagName === 'TEXTAREA') return;
       e.preventDefault();
       t.blur();
@@ -1622,8 +1768,6 @@
     if (act === 'more') { toggleDetail(row, sid); return; }
     if (act === 'del') { deleteStudent(sid); return; }
     if (act === 'clear-month') { clearStudentMonth(sid); return; }
-    if (act === 'unit-del') { removeUnitFromRow(row, sid, +btn.dataset.idx); return; }
-    if (act === 'unit-add') { addUnitFromRow(row, sid); return; }
     if (act === 'badge-pick') { pickBadgeForRow(row, sid, btn.dataset.badge, btn.dataset.sub); return; }
   }
 
@@ -1639,37 +1783,6 @@
       btn.textContent = open ? '접기 ▴' : '자세히 ▾';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
-  }
-
-  function addUnitFromRow(row, sid) {
-    const inp = row.querySelector('.det-unit-inp');
-    if (!inp) return;
-    const pieces = inp.value.split(/[,\n]/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    if (!pieces.length) { inp.focus(); return; }
-    const rec = ensureRec(sid, ui.month);
-    let added = 0;
-    for (const p of pieces) {
-      if (rec.units.length >= MAX_UNITS) break;
-      const t = p.slice(0, 28);
-      if (rec.units.indexOf(t) < 0) { rec.units.push(t); added++; }
-    }
-    inp.value = '';
-    rec.updatedAt = Date.now();
-    scheduleSaveDB();
-    refreshRowUnits(row, rec);
-    updateRowSummary(row, sid);
-    if (rec.units.length >= MAX_UNITS && added) toast(`유닛은 ${MAX_UNITS}개까지 넣을 수 있어요`);
-  }
-
-  function removeUnitFromRow(row, sid, idx) {
-    const rec = recOf(sid, ui.month);
-    if (!rec || !rec.units || idx < 0 || idx >= rec.units.length) return;
-    rec.units.splice(idx, 1);
-    rec.updatedAt = Date.now();
-    pruneBlank(sid, ui.month);
-    scheduleSaveDB();
-    refreshRowUnits(row, rec);
-    updateRowSummary(row, sid);
   }
 
   function pickBadgeForRow(row, sid, badge, sub) {
@@ -1803,9 +1916,8 @@
     return buildG({
       name: $('fName').value, suffix: state.suffix, cls: $('fCls').value,
       monthKey: ui.month, monthLabel: monthLabel(ui.month),
-      attP: $('fAttP').value, attT: $('fAttT').value, absent: $('fAbsent').value, late: $('fLate').value,
       hwD: $('fHwD').value, hwT: $('fHwT').value,
-      units: state.units.slice(0, MAX_UNITS),
+      tb1: editorBookVal('fTb1', 'fTb1C'), tb2: editorBookVal('fTb2', 'fTb2C'),
       play: $('fPlay').value, acc: $('fAcc').value,
       delta: deltaStr,
       badge: $('fBadge').value, badgeSub: $('fBadgeSub').value, praise: $('fPraise').value,
@@ -1819,8 +1931,7 @@
     const delta = manual !== '' ? manual : (auto === null ? '' : String(auto));
     return {
       name: stu.name, suffix: stu.suffix, cls: stu.cls, monthKey: mk, monthLabel: monthLabel(mk),
-      attP: r.attP, attT: r.attT, absent: r.absent, late: r.late, hwD: r.hwD, hwT: r.hwT,
-      units: (r.units || []).slice(0, MAX_UNITS), play: r.play, acc: r.acc, delta: delta,
+      hwD: r.hwD, hwT: r.hwT, tb1: r.tb1, tb2: r.tb2, play: r.play, acc: r.acc, delta: delta,
       badge: r.badge, badgeSub: r.badgeSub, praise: r.praise,
     };
   }
@@ -1839,54 +1950,59 @@
     });
   }
 
-  function renderUnitChips() {
-    const box = $('unitChips');
-    if (!box) return;
-    box.innerHTML = '';
-    state.units.forEach((t, i) => {
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (i % 2 === 0 ? ' g' : ' b');
-      const s = document.createElement('span');
-      s.textContent = t;
-      const x = document.createElement('button');
-      x.type = 'button'; x.className = 'chip-x'; x.setAttribute('aria-label', t + ' 삭제');
-      x.textContent = '✕';
-      x.addEventListener('click', () => { state.units.splice(i, 1); renderUnitChips(); scheduleRender(); scheduleEditorSave(); });
-      chip.appendChild(s); chip.appendChild(x);
-      box.appendChild(chip);
-    });
-    if (!state.units.length) {
-      const e = document.createElement('span');
-      e.className = 'chips-empty';
-      e.textContent = '아직 유닛이 없어요 — 아래에 유닛 이름을 넣어 주세요';
-      box.appendChild(e);
-    }
-    const add = $('btnUnitAdd');
-    if (add) add.disabled = state.units.length >= MAX_UNITS;
-    const inp = $('fUnit');
-    if (inp) {
-      inp.disabled = state.units.length >= MAX_UNITS;
-      inp.placeholder = state.units.length >= MAX_UNITS ? `유닛은 ${MAX_UNITS}개까지 넣을 수 있어요` : '유닛 이름을 적고 Enter (예: 채움 Grammar Lv.2 Ch.04)';
-    }
+  /* ---------- 편집기 교재 드롭다운 ---------- */
+  function editorBookVal(selId, cusId) {
+    const s = $(selId);
+    if (!s) return '';
+    if (s.value === CUSTOM_BOOK) return cleanBook($(cusId) ? $(cusId).value : '');
+    return cleanBook(s.value);
   }
 
-  function addUnitsFromInput() {
-    const inp = $('fUnit');
-    if (!inp) return;
-    const pieces = inp.value.split(/[,\n]/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    if (!pieces.length) return;
-    let added = 0;
-    for (const p of pieces) {
-      if (state.units.length >= MAX_UNITS) break;
-      const t = p.slice(0, 28);
-      if (state.units.indexOf(t) < 0) { state.units.push(t); added++; }
+  function setEditorBook(selId, cusId, v) {
+    const s = $(selId), ci = $(cusId);
+    if (!s) return;
+    v = cleanBook(v);
+    const isCus = !!v && !BOOK_BRAND_OF.has(v);
+    s.value = isCus ? CUSTOM_BOOK : v;
+    s.classList.remove('b-pamus', 'b-holic', 'b-custom');
+    if (v) s.classList.add(bookCls(v));
+    if (ci) { ci.hidden = !isCus; ci.value = isCus ? v : ''; }
+  }
+
+  function fillEditorBooks() {
+    ['fTb1', 'fTb2'].forEach((id, i) => {
+      const s = $(id);
+      if (s && !s.options.length) s.innerHTML = bookOptionsHtml(true, i === 1);
+    });
+  }
+
+  function renderTbPreview() {
+    const box = $('tbPreview');
+    if (!box) return;
+    const vals = [editorBookVal('fTb1', 'fTb1C'), editorBookVal('fTb2', 'fTb2C')].filter(Boolean);
+    const uniq = vals.filter((v, i) => vals.indexOf(v) === i);
+    if (!uniq.length) {
+      box.innerHTML = '<span class="chips-empty">교재를 고르면 카드에 이렇게 알약으로 들어가요</span>';
+      return;
     }
-    inp.value = '';
-    renderUnitChips();
-    scheduleRender();
-    scheduleEditorSave();
-    if (added === 0 && pieces.length) toast('이미 있는 유닛이에요');
-    else if (state.units.length >= MAX_UNITS && pieces.length) toast(`유닛은 ${MAX_UNITS}개까지 넣을 수 있어요`);
+    box.innerHTML = uniq.map((t) => `<span class="tbp ${bookCls(t)}"><i aria-hidden="true">✓</i>${esc(bookPillLabel(t))}</span>`).join('');
+  }
+
+  function onEditorBookSelect(id) {
+    const s = $(id), ci = $(id + 'C');
+    if (!s || !ci) return;
+    if (s.value === CUSTOM_BOOK) { ci.hidden = false; ci.focus(); }
+    else { ci.hidden = true; ci.value = ''; }
+    s.classList.remove('b-pamus', 'b-holic', 'b-custom');
+    const v = editorBookVal(id, id + 'C');
+    if (v) s.classList.add(bookCls(v));
+    renderTbPreview();
+    onEditorInput();
+  }
+
+  function onEditorBookInput() {
+    renderTbPreview();
+    onEditorInput();
   }
 
   function updateDeltaHint() {
@@ -1953,12 +2069,10 @@
     state.suffix = stu.suffix === '' ? '' : '학생';
     applySuffixUI();
 
-    $('fAttP').value = rec.attP || ''; $('fAttT').value = rec.attT || '';
-    $('fAbsent').value = rec.absent || ''; $('fLate').value = rec.late || '';
     $('fHwD').value = rec.hwD || ''; $('fHwT').value = rec.hwT || '';
-    state.units = (rec.units || []).slice(0, MAX_UNITS);
-    renderUnitChips();
-    $('fUnit').value = '';
+    setEditorBook('fTb1', 'fTb1C', rec.tb1);
+    setEditorBook('fTb2', 'fTb2C', rec.tb2);
+    renderTbPreview();
     $('fPlay').value = rec.play || ''; $('fAcc').value = rec.acc || '';
     $('fDelta').value = rec.delta || '';
     $('fBadge').value = rec.badge || ''; $('fBadgeSub').value = rec.badgeSub || '';
@@ -1982,9 +2096,10 @@
     stu.suffix = state.suffix === '' ? '' : '학생';
 
     const rec = normRec({
-      attP: $('fAttP').value, attT: $('fAttT').value, absent: $('fAbsent').value, late: $('fLate').value,
-      hwD: $('fHwD').value, hwT: $('fHwT').value, play: $('fPlay').value, acc: $('fAcc').value,
-      units: state.units.slice(0, MAX_UNITS), delta: $('fDelta').value, badge: $('fBadge').value,
+      hwD: $('fHwD').value, hwT: $('fHwT').value,
+      tb1: editorBookVal('fTb1', 'fTb1C'), tb2: editorBookVal('fTb2', 'fTb2C'),
+      play: $('fPlay').value, acc: $('fAcc').value,
+      delta: $('fDelta').value, badge: $('fBadge').value,
       badgeSub: $('fBadgeSub').value, praise: $('fPraise').value, updatedAt: Date.now(),
     });
     const k = recKey(sid, ui.month);
@@ -2266,8 +2381,16 @@
     });
     const list = $('rosterList');
     list.addEventListener('input', onRosterInput);
+    list.addEventListener('change', onRosterInput);
     list.addEventListener('keydown', onRosterKey);
     list.addEventListener('click', onRosterClick);
+    list.addEventListener('focusout', (e) => {
+      const t = e.target;
+      if (!t || !t.classList || !t.classList.contains('det-tb-cus')) return;
+      const row = t.closest('.rrow');
+      if (!row) return;
+      setTimeout(() => { if (document.activeElement !== t) refreshRowBooks(row, row.dataset.id); }, 0);
+    });
     $('btnZip').addEventListener('click', doZip);
     $('btnExport').addEventListener('click', doExport);
     $('btnImport').addEventListener('click', () => $('fileImport').click());
@@ -2277,13 +2400,13 @@
   }
 
   function wireEditor() {
-    ['fName', 'fCls', 'fAttP', 'fAttT', 'fAbsent', 'fLate', 'fHwD', 'fHwT', 'fPlay', 'fAcc', 'fDelta', 'fBadge', 'fBadgeSub', 'fPraise']
+    ['fName', 'fCls', 'fHwD', 'fHwT', 'fPlay', 'fAcc', 'fDelta', 'fBadge', 'fBadgeSub', 'fPraise']
       .forEach((id) => {
         const el = $(id);
         if (!el) return;
         el.addEventListener('input', onEditorInput);
       });
-    ['fAttP', 'fAttT', 'fAbsent', 'fLate', 'fHwD', 'fHwT', 'fPlay', 'fAcc'].forEach((id) => {
+    ['fHwD', 'fHwT', 'fPlay', 'fAcc'].forEach((id) => {
       const el = $(id);
       if (el) el.addEventListener('input', () => { el.value = el.value.replace(/[^\d]/g, '').slice(0, 3); });
     });
@@ -2293,19 +2416,15 @@
       b.addEventListener('click', () => { state.suffix = b.getAttribute('data-suffix'); applySuffixUI(); updateStuBar(); scheduleRender(); scheduleEditorSave(); });
     });
 
-    $('btnUnitAdd').addEventListener('click', addUnitsFromInput);
-    $('fUnit').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addUnitsFromInput(); }
+    ['fTb1', 'fTb2'].forEach((id) => {
+      const s = $(id);
+      if (!s) return;
+      s.addEventListener('input', () => onEditorBookSelect(id));
+      s.addEventListener('change', () => onEditorBookSelect(id));
     });
-    $('fUnit').addEventListener('input', () => {
-      const v = $('fUnit').value;
-      if (/[,\n]/.test(v)) {
-        const parts = v.split(/[,\n]/);
-        const tail = parts.pop();
-        parts.forEach((p) => { const t = p.replace(/\s+/g, ' ').trim().slice(0, 28); if (t && state.units.length < MAX_UNITS && state.units.indexOf(t) < 0) state.units.push(t); });
-        $('fUnit').value = tail;
-        renderUnitChips(); scheduleRender(); scheduleEditorSave();
-      }
+    ['fTb1C', 'fTb2C'].forEach((id) => {
+      const ci = $(id);
+      if (ci) ci.addEventListener('input', onEditorBookInput);
     });
 
     document.querySelectorAll('#badgeChips .qchip').forEach((b) => {
@@ -2376,6 +2495,7 @@
 
     wireTabsAndMonth();
     wireRoster();
+    fillEditorBooks();
     wireEditor();
 
     renderMonthUI();
@@ -2421,6 +2541,6 @@
     goStudent: gotoCard,
     setMonth: setMonth,
     layout: () => { const G = readForm(); return computeLayout(G); },
-    _dbg: { PRESETS: PRESETS, ALABEL_LH: ALABEL_LH, ATTEST_LH: ATTEST_LH, layoutUnits: layoutUnits, layoutPraise: layoutPraise, computeLayout: computeLayout },
+    _dbg: { PRESETS: PRESETS, HW_LABEL_LH: HW_LABEL_LH, HW_NUM_LH: HW_NUM_LH, layoutBooks: layoutBooks, layoutPraise: layoutPraise, computeLayout: computeLayout, BOOK_GROUPS: BOOK_GROUPS, BOOK_BRAND_OF: BOOK_BRAND_OF },
   };
 })();
