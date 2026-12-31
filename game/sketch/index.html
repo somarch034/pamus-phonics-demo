@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="description" content="스피드 스케치 (그림으로 말해요!) — 그림을 보고 영단어를 맞혀 보세요">
+  <title>스피드 스케치 · 그림으로 말해요! — 채움 플레이그라운드</title>
+  <meta name="description" content="스피드 스케치 (그림으로 말해요!) — 채움 플레이그라운드 5호. 그림을 보고 영단어를 맞혀 보세요!">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-player" data-bgm="stopped">
+<div class="app player-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>스피드 스케치</strong>
+        <span>그림으로 말해요!</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="hall-link" href="../hall/" aria-label="플레이그라운드로 가기" title="플레이그라운드로 가기"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#3d3a4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 31L32 11l23 20"/><path d="M16 28v24a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V28"/><path d="M27 55V40h10v15"/></g></svg><span class="hl-text">플레이그라운드</span></a>
+      <span class="chip chip-me" id="meChip" hidden></span>
+      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
+    </div>
+  </header>
+
+  <main class="player-main">
+
+    <!-- ===== 입장 ===== -->
+    <section class="panel join-panel" id="panelJoin">
+      <div class="join-art">
+        <span class="join-art-1" data-icon="crayon"></span>
+        <span class="join-art-2" data-icon="sketchbook"></span>
+        <span class="join-art-3" data-icon="palette"></span>
+      </div>
+      <h1 class="join-title">스피드 스케치</h1>
+      <p class="join-sub">칠판에 그려지는 그림을 보고<br>영단어를 맞혀 보세요!</p>
+
+      <div class="field">
+        <label for="inputRoom">방 코드</label>
+        <input id="inputRoom" class="input input-code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+      </div>
+      <div class="field">
+        <label for="inputName">이름 (별명)</label>
+        <input id="inputName" class="input" type="text" maxlength="10" autocomplete="off" placeholder="예: 민준">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btnJoin" type="button"><span data-icon="door"></span>방 입장</button>
+      <p class="join-msg" id="joinMsg" role="alert"></p>
+    </section>
+
+    <!-- ===== 방 안 ===== -->
+    <section class="panel room-panel" id="panelRoom" hidden>
+
+      <!-- 대기(로비) -->
+      <div class="subpanel" id="subLobby" hidden>
+        <div class="card lobby-wait-card">
+          <div class="wait-ico" data-icon="timer"></div>
+          <h2>곧 게임이 시작돼요!</h2>
+          <p class="wait-room">방 코드 <b id="lobbyRoomCode">ABCDE</b></p>
+          <p class="wait-sub" id="lobbyWaitText">칠판 보드 선생님이 시작하기를 기다리는 중...</p>
+          <div class="wait-me">내 이름 <b id="lobbyMeName">-</b><span class="team-badge" id="lobbyMeTeam" hidden></span></div>
+          <ul class="mini-roster" id="lobbyRoster"></ul>
+        </div>
+      </div>
+
+      <!-- 출제자 -->
+      <div class="subpanel" id="subScribe" hidden>
+        <div class="play-head">
+          <span class="badge badge-scribe"><span data-icon="crayon"></span>내가 출제자!</span>
+          <div class="timer-pill" id="scribeTimerPill"><span data-icon="timer"></span><span id="scribeTimer">60</span><small>초</small></div>
+        </div>
+        <div class="word-card">
+          <div class="word-label">이 단어를 그림으로 표현해 보세요</div>
+          <div class="word-main" id="scribeWord">-</div>
+          <div class="word-hint" id="scribeHint" hidden></div>
+          <div class="word-chips" id="scribeChips"></div>
+        </div>
+        <div class="canvas-wrap scribe-wrap">
+          <canvas id="scribeCanvas" width="1000" height="625"></canvas>
+          <div class="canvas-hint" id="scribeCanvasHint">손가락으로 그려 보세요!</div>
+        </div>
+        <div class="palette" id="palette">
+          <button type="button" class="swatch is-active" data-color="#2b2b33" style="--sw:#2b2b33" aria-label="검정"></button>
+          <button type="button" class="swatch" data-color="#e5484d" style="--sw:#e5484d" aria-label="빨강"></button>
+          <button type="button" class="swatch" data-color="#2f6fed" style="--sw:#2f6fed" aria-label="파랑"></button>
+          <button type="button" class="swatch" data-color="#f5b301" style="--sw:#f5b301" aria-label="노랑"></button>
+          <button type="button" class="swatch" data-color="#2fa84f" style="--sw:#2fa84f" aria-label="초록"></button>
+          <button type="button" class="swatch swatch-eraser" data-color="erase" aria-label="지우개"><span data-icon="eraser"></span></button>
+        </div>
+        <div class="tool-row">
+          <button type="button" class="btn btn-ghost tool-btn" id="btnUndo"><span data-icon="undo"></span>실행취소</button>
+          <button type="button" class="btn btn-ghost tool-btn" id="btnClear"><span data-icon="clear"></span>전체 지우기</button>
+        </div>
+        <p class="scribe-note"><span data-icon="bulb"></span>글자를 쓰지 말고 그림으로만! 누군가 맞히면 나도 +1점</p>
+      </div>
+
+      <!-- 정답 맞히기 -->
+      <div class="subpanel" id="subGuess" hidden>
+        <div class="play-head">
+          <span class="badge badge-guess"><span data-icon="eye"></span>칠판을 보고 맞혀 보세요</span>
+          <div class="timer-pill" id="guessTimerPill"><span data-icon="timer"></span><span id="guessTimer">60</span><small>초</small></div>
+        </div>
+        <p class="scribe-line">출제자 <b id="guessScribe">-</b> · <span id="guessRound">라운드 1</span></p>
+        <div class="canvas-wrap mirror-wrap">
+          <canvas id="mirrorCanvas" width="800" height="500"></canvas>
+          <div class="canvas-hint" id="mirrorHint">아직 그림이 없어요</div>
+        </div>
+        <div class="choice-grid" id="answerChoice" hidden></div>
+        <div class="write-pad" id="answerWrite" hidden>
+          <div class="blank-row" id="blankRow" aria-label="글자 수 빈칸"></div>
+          <input id="inputAnswer" class="input input-readonly" type="text" readonly inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="아래 알파벳을 눌러 스펠링을 만들어 보세요" aria-label="내가 만든 스펠링">
+          <div class="alpha-pad" id="alphaPad" aria-label="알파벳 터치 패드"></div>
+          <div class="pad-actions">
+            <button type="button" class="btn btn-ghost pad-btn" id="btnPadBack"><span data-icon="backspace"></span>지우기</button>
+            <button type="button" class="btn btn-ghost pad-btn" id="btnPadClear"><span data-icon="clear"></span>전체 지우기</button>
+            <button type="button" class="btn btn-primary pad-btn pad-submit" id="btnSubmit"><span data-icon="check"></span>정답!</button>
+          </div>
+        </div>
+        <p class="answer-msg" id="answerMsg" role="status"></p>
+        <div class="answered-banner" id="answeredBanner" hidden>
+          <span data-icon="check"></span>
+          <b id="answeredText">정답! +2점</b>
+          <small>다른 친구들이 맞힐 때까지 기다려 주세요</small>
+        </div>
+      </div>
+
+      <!-- 정답 공개 -->
+      <div class="subpanel" id="subReveal" hidden>
+        <div class="reveal-card player-reveal">
+          <div class="reveal-label"><span data-icon="sparkle"></span>정답은!</div>
+          <div class="reveal-word" id="pRevealWord">-</div>
+          <div class="reveal-meaning" id="pRevealMeaning" hidden></div>
+          <div class="reveal-chips" id="pRevealChips"></div>
+          <div class="my-result" id="pRevealMine">-</div>
+          <ul class="reveal-points" id="pRevealList"></ul>
+          <div class="reveal-next">다음 라운드까지 <b id="pRevealSec">5</b>초</div>
+        </div>
+      </div>
+
+      <!-- 최종 결과 -->
+      <div class="subpanel" id="subResult" hidden>
+        <div class="card result-card">
+          <div class="result-crown" data-icon="crown"></div>
+          <h2>게임 결과</h2>
+          <ol class="result-list" id="pResultList"></ol>
+          <p class="result-note">선생님이 새 방을 만들거나 방을 닫을 때까지 기다려 주세요.</p>
+        </div>
+      </div>
+
+      <!-- 방 닫힘 -->
+      <div class="subpanel" id="subClosed" hidden>
+        <div class="card closed-card">
+          <div class="closed-ico" data-icon="door"></div>
+          <h2 id="closedTitle">방이 닫혔어요</h2>
+          <p id="closedText">선생님이 방을 정리했어요. 새 방 코드를 받아 다시 입장해 주세요.</p>
+          <button type="button" class="btn btn-primary btn-block" id="btnBackToJoin"><span data-icon="back"></span>처음으로</button>
+        </div>
+      </div>
+
+      <!-- 일시정지 가림막 -->
+      <div class="pause-veil" id="pauseVeil" hidden>
+        <div class="pause-card small">
+          <div class="pause-ico" data-icon="pause"></div>
+          <h2>잠깐 멈췄어요</h2>
+          <p>선생님이 게임을 잠시 멈췄어요.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/bgm.js"></script>
+<script src="js/net.js"></script>
+<script src="js/player.js"></script>
+</body>
+</html>

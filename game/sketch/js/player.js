@@ -1,0 +1,877 @@
+/*!
+ * 스피드 스케치 (그림으로 말해요!) · 학생 폰 (player)
+ * ------------------------------------------------------------
+ * - 방 코드 + 이름(별명)으로 입장 → 칠판 보드(host)에 연결
+ * - 출제자(scribe) : 비밀 영단어 + 힌트(m 있을 때만 "뜻", 없으면 grp/ipa 칩)
+ *                    + 손가락/마우스 캔버스 그림판
+ *                    (검정·빨강·파랑·노랑·초록·지우개·전체 지우기·실행취소)
+ *                    → 스트로크를 실시간(점 단위) 전송해 칠판에 미러링
+ * - 정답 맞히기 : 칠판 그림 미러 + "객관식 4지선다" 또는 "직접 쓰기" + [정답!]
+ * - 정답 비교는 보드(host)가 수행 (대소문자·앞뒤 공백 무시)
+ * - 개인정보·DB 저장 0건 (sessionStorage 의 임시 clientId 하나만 사용)
+ */
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function now() { return Date.now(); }
+
+  var Icons = window.SketchIcons;
+  var Bgm = window.SketchBgm;
+  var Net = window.SketchNet;
+
+  var PEN_SIZE = 0.014;
+  var ERASER_SIZE = 0.045;
+
+  var me = { id: '', name: '', roomCode: '', team: 0 };
+  var net = null;
+  var joined = false;
+  var joinTimer = null;
+  var closedFlag = false;
+
+  var ST = null;            // 마지막으로 받은 board state
+  var tick = null;          // { phase, leftMs, totalMs, no, at }
+  var secret = null;        // { no, word, meaning, grp, ipa, say }
+  var myCorrect = null;     // { pts, first }
+  var wrongChoices = {};    // idx → 1
+  var pendingChoiceIdx = null;
+  var lastRoundNo = 0;
+  var strokes = [];         // 화면에 그려진 스트로크들 (정규화 좌표)
+  var typed = [];           // 직접 쓰기: 터치 패드로 누른 알파벳(대문자) 목록
+  var pattern = null;       // 직접 쓰기: 글자 수 빈칸 패턴 ['_','_',' ','-', ...]
+
+  var scribeCanvas, scribeCtx, mirrorCanvas, mirrorCtx;
+  var SW = 1000, SH = 625, MW = 800, MH = 500;
+
+  var tool = { color: '#2b2b33', size: PEN_SIZE };
+  var drawing = false;
+  var lastPt = null;
+  var strokeSeq = 0;
+
+  var playerMuted = false;
+
+  /* ---------------- 유틸 ---------------- */
+  function cleanCode(v) {
+    return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  }
+
+  function getClientId() {
+    var key = 'chaeum-sketch-client';
+    try {
+      var v = sessionStorage.getItem(key);
+      if (!v) { v = 's' + Net.randomId(9); sessionStorage.setItem(key, v); }
+      return v;
+    } catch (e) {
+      return 's' + Net.randomId(9);
+    }
+  }
+
+  function setJoinMsg(text, ok) {
+    var el = $('#joinMsg');
+    el.textContent = text || '';
+    el.classList.toggle('is-ok', !!ok);
+  }
+
+  function setAnswerMsg(text, kind) {
+    var el = $('#answerMsg');
+    el.textContent = text || '';
+    el.className = 'answer-msg' + (kind === 'ok' ? ' is-ok' : kind === 'bad' ? ' is-bad' : '');
+  }
+
+  function shakeEl(el) {
+    if (!el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+  }
+
+  /* ---------------- 캔버스 페인팅 ---------------- */
+  function paintSegment(ctx2, W, H, color, size, a, b) {
+    ctx2.save();
+    if (color === 'erase') ctx2.globalCompositeOperation = 'destination-out';
+    ctx2.strokeStyle = color;
+    ctx2.fillStyle = color;
+    ctx2.lineWidth = Math.max(1, size * W);
+    ctx2.lineCap = 'round';
+    ctx2.lineJoin = 'round';
+    if (!b) {
+      ctx2.beginPath();
+      ctx2.arc(a[0] * W, a[1] * H, Math.max(1, size * W / 2), 0, Math.PI * 2);
+      ctx2.fill();
+    } else {
+      ctx2.beginPath();
+      ctx2.moveTo(a[0] * W, a[1] * H);
+      ctx2.lineTo(b[0] * W, b[1] * H);
+      ctx2.stroke();
+    }
+    ctx2.restore();
+  }
+
+  function paintStrokes(ctx2, W, H, list) {
+    ctx2.clearRect(0, 0, W, H);
+    for (var i = 0; i < list.length; i++) {
+      var st = list[i];
+      var pts = st.pts;
+      if (!pts || !pts.length) continue;
+      for (var j = 1; j < pts.length; j++) paintSegment(ctx2, W, H, st.color, st.size, pts[j - 1], pts[j]);
+      if (pts.length === 1) paintSegment(ctx2, W, H, st.color, st.size, pts[0], null);
+    }
+  }
+
+  function paint() {
+    if (scribeCtx) paintStrokes(scribeCtx, SW, SH, strokes);
+    if (mirrorCtx) paintStrokes(mirrorCtx, MW, MH, strokes);
+    updateCanvasHints();
+  }
+
+  function updateCanvasHints() {
+    var sh = $('#scribeCanvasHint');
+    if (sh) sh.hidden = strokes.length > 0 || !(ST && ST.phase === 'playing');
+    var mh = $('#mirrorHint');
+    if (mh) mh.hidden = strokes.length > 0;
+  }
+
+  /* ---------------- 입장 / 퇴장 ---------------- */
+  function sendJoin() {
+    if (net) net.send({ t: 'join', name: me.name });
+  }
+
+  function doJoin() {
+    if (net) return;
+    var code = cleanCode($('#inputRoom').value);
+    var name = String($('#inputName').value || '').replace(/\s+/g, ' ').trim().slice(0, 10);
+    $('#inputRoom').value = code;
+    if (code.length < 4) { setJoinMsg('방 코드를 확인해 주세요. (예: ABCDE)'); $('#inputRoom').focus(); return; }
+    if (!name) { setJoinMsg('이름(별명)을 적어 주세요.'); $('#inputName').focus(); return; }
+    setJoinMsg('');
+    me.name = name;
+    me.roomCode = code;
+    joined = false;
+    closedFlag = false;
+    if (Bgm) Bgm.unlock();
+    $('#btnJoin').disabled = true;
+
+    net = Net.join(code, me.id, {
+      onMessage: onHostMessage,
+      onTransport: function () { /* 전송 상태 표시는 생략 */ },
+      onPeerOpen: function () { resendJoin(); }
+    });
+    sendJoin();
+
+    clearTimeout(joinTimer);
+    joinTimer = setTimeout(function () {
+      if (!joined && net) {
+        try { net.close(); } catch (e) { /* ignore */ }
+        net = null;
+        $('#btnJoin').disabled = false;
+        setJoinMsg('방을 찾을 수 없어요. 방 코드를 확인하거나 선생님께 다시 물어봐 주세요.');
+      }
+    }, 6000);
+  }
+
+  function resendJoin() {
+    if (net && !closedFlag) sendJoin();
+  }
+
+  function teardownNet(sendLeave) {
+    clearTimeout(joinTimer);
+    if (net) {
+      if (sendLeave) { try { net.send({ t: 'leave' }); } catch (e) { /* ignore */ } }
+      try { net.close(); } catch (e) { /* ignore */ }
+      net = null;
+    }
+    joined = false;
+  }
+
+  function backToJoin() {
+    teardownNet(false);
+    closedFlag = false;
+    ST = null; tick = null; secret = null; myCorrect = null; wrongChoices = {}; strokes = []; lastRoundNo = 0;
+    $('#panelRoom').hidden = true;
+    $('#panelJoin').hidden = false;
+    $('#inputRoom').value = '';
+    $('#inputName').value = me.name || '';
+    $('#btnJoin').disabled = false;
+    setJoinMsg('');
+    if (Bgm) Bgm.pause();
+  }
+
+  function onRoomClosed(reason) {
+    if (closedFlag) return;
+    closedFlag = true;
+    teardownNet(false);
+    ST = null; tick = null; secret = null;
+    if (Bgm) Bgm.pause();
+    $('#panelJoin').hidden = true;
+    $('#panelRoom').hidden = false;
+    ['subLobby', 'subScribe', 'subGuess', 'subReveal', 'subResult'].forEach(function (id) { $('#' + id).hidden = true; });
+    $('#pauseVeil').hidden = true;
+    $('#subClosed').hidden = false;
+    $('#meChip').hidden = true;
+    if (reason === 'new_room') {
+      $('#closedTitle').textContent = '새 방이 만들어졌어요';
+      $('#closedText').textContent = '선생님이 새 방을 열었어요. 새 방 코드를 받아 다시 입장해 주세요.';
+    } else if (reason === 'host_left') {
+      $('#closedTitle').textContent = '칠판이 닫혔어요';
+      $('#closedText').textContent = '선생님의 칠판 화면이 닫혔어요. 다시 시작되면 새 방 코드로 입장해 주세요.';
+    } else {
+      $('#closedTitle').textContent = '방이 닫혔어요';
+      $('#closedText').textContent = '선생님이 게임을 정리했어요. 새 방 코드를 받아 다시 입장해 주세요.';
+    }
+  }
+
+  function onRoomFull() {
+    teardownNet(true);
+    $('#btnJoin').disabled = false;
+    setJoinMsg('방이 가득 찼어요. 선생님께 알려 주세요.');
+  }
+
+  /* ---------------- 호스트 메시지 ---------------- */
+  function onHostMessage(msg) {
+    switch (msg.t) {
+      case 'state':
+        joined = true;
+        clearTimeout(joinTimer);
+        $('#btnJoin').disabled = false;
+        applyState(msg.state);
+        break;
+      case 'secret':
+        secret = msg;
+        if (ST && ST.round && msg.no === ST.round.no) renderSecret();
+        break;
+      case 'tick':
+        tick = { phase: msg.phase, leftMs: msg.leftMs, totalMs: msg.totalMs, no: msg.no, at: now() };
+        applyTick();
+        break;
+      case 'answer_result':
+        onAnswerResult(msg);
+        break;
+      case 'draw':
+        applyDraw(msg);
+        break;
+      case 'undo':
+        applyUndo(msg.id);
+        break;
+      case 'clear':
+        strokes = [];
+        paint();
+        break;
+      case 'canvas_snapshot':
+        strokes = (msg.strokes || []).map(function (s) {
+          return { id: s.id, color: s.color, size: s.size, pts: (s.pts || []).map(function (p) { return [p[0], p[1]]; }) };
+        });
+        paint();
+        break;
+      case 'room_closed':
+        onRoomClosed(msg.reason);
+        break;
+      case 'room_full':
+        onRoomFull();
+        break;
+    }
+  }
+
+  function resetRoundLocal(newRound) {
+    /* 새 라운드의 secret 이 이미 도착했으면 유지 (secret → state 순서로 올 수 있음) */
+    if (!newRound || !secret || secret.no !== newRound.no) secret = null;
+    myCorrect = null;
+    wrongChoices = {};
+    pendingChoiceIdx = null;
+    strokes = [];
+    tick = null;
+    typed = [];
+    pattern = null;
+    drawing = false;
+    lastPt = null;
+    var inp = $('#inputAnswer');
+    if (inp) { inp.value = ''; inp.disabled = false; }
+    var sb = $('#btnSubmit');
+    if (sb) sb.disabled = false;
+    setAnswerMsg('');
+    $('#answeredBanner').hidden = true;
+    paint();
+  }
+
+  function applyState(state) {
+    var prev = ST;
+    ST = state;
+
+    me.team = 0;
+    (state.players || []).forEach(function (p) {
+      if (p.id === me.id) { me.team = p.team || 0; me.name = p.name; }
+    });
+
+    var r = state.round;
+    var rno = r ? r.no : 0;
+    if (rno !== lastRoundNo) resetRoundLocal(r);
+    lastRoundNo = rno;
+    pattern = (r && r.difficulty !== 'choice' && Array.isArray(r.pattern)) ? r.pattern : null;
+
+    tick = r ? { phase: state.phase, leftMs: r.leftMs || 0, totalMs: r.totalMs || 1, no: r.no, at: now() } : null;
+
+    var chip = $('#meChip');
+    chip.hidden = false;
+    chip.textContent = me.name + (state.settings.mode === 'team' && me.team ? ' · ' + me.team + '팀' : '');
+
+    render();
+
+    if (Bgm) {
+      if (state.bgm && state.bgm.track) Bgm.setTrack(state.bgm.track);
+      /* 게임 진행 중에만 재생, 로비·일시정지·정답 공개·결과에서는 즉시 정지 */
+      if (state.phase === 'playing') Bgm.play();
+      else Bgm.pause();
+    }
+  }
+
+  function onAnswerResult(msg) {
+    if (ST && ST.round && msg.no != null && msg.no !== ST.round.no) return;
+    if (msg.ok) {
+      myCorrect = { pts: msg.pts, first: !!msg.first };
+      pendingChoiceIdx = null;
+      setAnswerMsg(msg.first ? '첫 정답! +' + msg.pts + '점 · 출제자도 +1점!' : '정답! +' + msg.pts + '점', 'ok');
+    } else {
+      if (pendingChoiceIdx != null) { wrongChoices[pendingChoiceIdx] = 1; pendingChoiceIdx = null; }
+      setAnswerMsg('아직 아니에요! 다시 한번 생각해 봐요.', 'bad');
+      shakeEl(ST && ST.round && ST.round.difficulty === 'choice' ? $('#answerChoice') : $('#answerWrite'));
+    }
+    if (ST && ST.phase === 'playing') renderGuess(ST);
+  }
+
+  function applyDraw(msg) {
+    if (!Array.isArray(msg.p) || msg.p.length < 2) return;
+    var st = null;
+    for (var i = strokes.length - 1; i >= 0; i--) if (strokes[i].id === msg.id) { st = strokes[i]; break; }
+    var isNew = false;
+    if (!st) { st = { id: msg.id, color: msg.color, size: msg.size, pts: [] }; strokes.push(st); isNew = true; }
+    var pt = [msg.p[0], msg.p[1]];
+    st.pts.push(pt);
+
+    var ctx2 = null, W = 0, H = 0;
+    if (!$('#subGuess').hidden && mirrorCtx) { ctx2 = mirrorCtx; W = MW; H = MH; }
+    else if (!$('#subScribe').hidden && scribeCtx) { ctx2 = scribeCtx; W = SW; H = SH; }
+    if (ctx2) {
+      if (isNew || st.pts.length === 1) paintSegment(ctx2, W, H, st.color, st.size, pt, null);
+      else paintSegment(ctx2, W, H, st.color, st.size, st.pts[st.pts.length - 2], pt);
+    }
+    updateCanvasHints();
+  }
+
+  function applyUndo(id) {
+    for (var i = strokes.length - 1; i >= 0; i--) {
+      if (strokes[i].id === id) { strokes.splice(i, 1); break; }
+    }
+    paint();
+  }
+
+  /* ---------------- 렌더링 ---------------- */
+  var lastSubKey = '';
+
+  function render() {
+    var state = ST;
+    if (!state) return;
+    var phase = state.phase;
+    var r = state.round;
+    var isScribe = !!(r && r.scribeId === me.id);
+
+    $('#panelJoin').hidden = true;
+    $('#panelRoom').hidden = false;
+
+    var subs = [$('#subLobby'), $('#subScribe'), $('#subGuess'), $('#subReveal'), $('#subResult'), $('#subClosed')];
+    subs.forEach(function (el) { el.hidden = true; });
+    $('#pauseVeil').hidden = phase !== 'paused';
+
+    var subKey = phase + '|' + (isScribe ? 's' : 'g') + '|' + (r ? r.no : 0);
+    if (subKey !== lastSubKey) {
+      lastSubKey = subKey;
+      if (phase !== 'paused') { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+    }
+
+    if (phase === 'lobby') {
+      $('#subLobby').hidden = false;
+      renderLobby();
+    } else if (phase === 'playing' || phase === 'paused') {
+      if (isScribe) { $('#subScribe').hidden = false; renderScribe(); }
+      else { $('#subGuess').hidden = false; renderGuess(state); }
+      paint();
+    } else if (phase === 'reveal') {
+      $('#subReveal').hidden = false;
+      renderReveal(state);
+    } else if (phase === 'result') {
+      $('#subResult').hidden = false;
+      renderResult(state);
+    }
+    updateCanvasHints();
+    applyTick();
+  }
+
+  function renderLobby() {
+    var state = ST;
+    $('#lobbyRoomCode').textContent = state.roomCode || me.roomCode;
+    $('#lobbyMeName').textContent = me.name;
+    var tb = $('#lobbyMeTeam');
+    if (state.settings.mode === 'team' && me.team) {
+      tb.hidden = false;
+      tb.textContent = me.team + '팀';
+      tb.className = 'team-badge t' + me.team;
+    } else tb.hidden = true;
+
+    var conn = (state.players || []).filter(function (p) { return p.connected; });
+    $('#lobbyWaitText').textContent = conn.length < 2
+      ? '다른 친구들이 입장하기를 기다리는 중... (' + conn.length + '명 입장)'
+      : '선생님이 게임을 시작하기를 기다리는 중... (' + conn.length + '명 입장)';
+    $('#lobbyRoster').innerHTML = conn.map(function (p) {
+      var cls = (p.id === me.id ? 'me ' : '') + (state.settings.mode === 'team' && p.team ? 't' + p.team : '');
+      return '<li class="' + cls.trim() + '">' + esc(p.name) +
+        (state.settings.mode === 'team' && p.team ? ' · ' + p.team + '팀' : '') +
+        (p.id === me.id ? ' (나)' : '') + '</li>';
+    }).join('');
+  }
+
+  function renderSecret() {
+    if (!secret) {
+      $('#scribeWord').textContent = '...';
+      $('#scribeHint').hidden = true;
+      $('#scribeChips').innerHTML = '';
+      return;
+    }
+    $('#scribeWord').textContent = secret.word;
+    var hint = $('#scribeHint');
+    if (secret.meaning) {
+      hint.textContent = '뜻: ' + secret.meaning;
+      hint.hidden = false;
+    } else {
+      hint.hidden = true;
+    }
+    var chips = [];
+    if (secret.grp) chips.push('<span class="chip chip-soft">' + esc(secret.grp) + '</span>');
+    if (secret.ipa) chips.push('<span class="chip chip-soft">' + esc(secret.ipa) + '</span>');
+    if (!secret.meaning && !secret.grp && !secret.ipa) chips.push('<span class="chip chip-soft">뜻 힌트 없음</span>');
+    $('#scribeChips').innerHTML = chips.join('');
+  }
+
+  function renderScribe() {
+    renderSecret();
+    paint();
+  }
+
+  function renderGuess(state) {
+    var r = state.round;
+    if (!r) return;
+    $('#guessScribe').textContent = r.scribeName || '?';
+    $('#guessRound').textContent = '라운드 ' + r.no;
+
+    var mine = myCorrect;
+    if (!mine) {
+      (r.correct || []).forEach(function (c) { if (c.id === me.id) mine = { pts: c.pts, first: c.pts === 2 }; });
+    }
+    var answered = !!mine;
+
+    var choiceEl = $('#answerChoice'), writeEl = $('#answerWrite');
+    if (r.difficulty === 'choice' && Array.isArray(r.options)) {
+      choiceEl.hidden = false;
+      writeEl.hidden = true;
+      choiceEl.innerHTML = r.options.map(function (opt, i) {
+        var cls = 'choice-btn' + (wrongChoices[i] ? ' is-wrong' : '');
+        return '<button type="button" class="' + cls + '" data-choice="' + i + '"' +
+          (answered || wrongChoices[i] ? ' disabled' : '') + '>' + esc(opt) + '</button>';
+      }).join('');
+    } else {
+      choiceEl.hidden = true;
+      writeEl.hidden = false;
+      choiceEl.innerHTML = '';
+      if (!pattern) pattern = Array.isArray(r.pattern) ? r.pattern : [];
+      renderWritePad(answered);
+    }
+
+    var banner = $('#answeredBanner');
+    banner.hidden = !answered;
+    if (answered) {
+      $('#answeredText').textContent = '정답! +' + mine.pts + '점' + (mine.first ? ' · 첫 정답!' : '');
+    }
+    paint();
+  }
+
+  function renderReveal(state) {
+    var r = state.round;
+    if (!r) return;
+    $('#pRevealWord').textContent = r.word || '';
+    var mEl = $('#pRevealMeaning');
+    if (r.meaning) { mEl.textContent = r.meaning; mEl.hidden = false; } else mEl.hidden = true;
+    var chips = [];
+    if (r.grp) chips.push('<span class="chip chip-soft">' + esc(r.grp) + '</span>');
+    if (r.ipa) chips.push('<span class="chip chip-soft">' + esc(r.ipa) + '</span>');
+    $('#pRevealChips').innerHTML = chips.join('');
+
+    var mine = null;
+    (r.correct || []).forEach(function (c, i) { if (c.id === me.id) mine = { pts: c.pts, ord: i + 1 }; });
+    var mineEl = $('#pRevealMine');
+    if (mine) {
+      mineEl.className = 'my-result is-ok';
+      mineEl.textContent = (mine.ord === 1 ? '첫 정답! ' : '정답! ') + '+' + mine.pts + '점';
+    } else if (r.scribeId === me.id) {
+      mineEl.className = 'my-result is-scribe';
+      mineEl.textContent = r.scribeBonus ? '출제자 보너스 +' + r.scribeBonus + '점' : '출제자였어요! 다음엔 꼭 맞혀 봐요';
+    } else {
+      mineEl.className = 'my-result is-no';
+      mineEl.textContent = r.reason === 'timeout' ? '아쉬워요! 시간 초과' : '아쉬워요! 다음엔 맞힐 수 있어요';
+    }
+
+    var html = '';
+    (r.correct || []).forEach(function (c, i) {
+      html += '<li><span class="rk ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : 'r3') + '">' + (i === 0 ? '첫 정답' : (i + 1) + '번째') + '</span>' +
+        '<span>' + esc(c.name) + '</span><span class="pts">+' + c.pts + '점</span></li>';
+    });
+    if (r.scribeBonus) {
+      html += '<li><span class="rk scribe">출제자</span><span>' + esc(r.scribeName) + '</span><span class="pts">+' + r.scribeBonus + '점</span></li>';
+    }
+    if (!html) html = '<li class="none">아무도 못 맞혔어요</li>';
+    $('#pRevealList').innerHTML = html;
+  }
+
+  function renderResult(state) {
+    var isTeam = state.settings.mode === 'team';
+    var rows = [];
+    if (isTeam) {
+      var n = Math.max(2, Math.min(4, state.settings.teams || 2));
+      for (var t = 1; t <= n; t++) rows.push({ name: t + '팀', score: 0, members: [], me: false });
+      state.players.forEach(function (p) {
+        if (p.team >= 1 && p.team <= n) {
+          rows[p.team - 1].score += p.score;
+          rows[p.team - 1].members.push(p.name + ' ' + p.score + '점');
+          if (p.id === me.id) rows[p.team - 1].me = true;
+        }
+      });
+      rows.sort(function (a, b) { return b.score - a.score; });
+    } else {
+      rows = state.players.slice()
+        .sort(function (a, b) { return b.score - a.score; })
+        .map(function (p) { return { name: p.name, score: p.score, members: [], me: p.id === me.id }; });
+    }
+    $('#pResultList').innerHTML = rows.map(function (row, i) {
+      return '<li class="result-row' + (i < 3 ? ' r' + (i + 1) : '') + '">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<span class="nm">' + esc(row.name) + (row.me ? ' (나)' : '') +
+          (row.members.length ? '<br><span class="members">' + esc(row.members.join(' · ')) + '</span>' : '') +
+        '</span>' +
+        '<span class="sc">' + row.score + '점</span></li>';
+    }).join('') || '<li class="result-row"><span class="nm">결과가 없어요</span></li>';
+  }
+
+  function applyTick() {
+    if (!ST || !ST.round) return;
+    var left = 0, total = 1;
+    if (tick && tick.no === ST.round.no) {
+      total = tick.totalMs || ST.round.totalMs || 1;
+      if (ST.phase === 'paused' || ST.phase === 'reveal' || ST.phase === 'result') left = tick.leftMs;
+      else left = Math.max(0, tick.leftMs - (now() - tick.at));
+    } else if (tick) {
+      total = tick.totalMs || ST.round.totalMs || 1;
+      left = tick.leftMs;
+    }
+    var sec = Math.max(0, Math.ceil(left / 1000));
+    var warn = sec <= 10 && left > 0 && ST.phase === 'playing';
+
+    ['scribeTimer', 'guessTimer'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = String(sec);
+    });
+    ['scribeTimerPill', 'guessTimerPill'].forEach(function (id) {
+      var pill = document.getElementById(id);
+      if (!pill) return;
+      pill.classList.toggle('is-warn', warn);
+      pill.classList.toggle('is-stopped', ST.phase === 'paused');
+    });
+    var psec = document.getElementById('pRevealSec');
+    if (psec) psec.textContent = String(sec);
+  }
+
+  /* ---------------- 출제자 그림판 ---------------- */
+  function canDraw() {
+    return !!(ST && ST.phase === 'playing' && ST.round && ST.round.scribeId === me.id);
+  }
+
+  function canvasPoint(ev) {
+    var rect = scribeCanvas.getBoundingClientRect();
+    var x = rect.width ? (ev.clientX - rect.left) / rect.width : 0;
+    var y = rect.height ? (ev.clientY - rect.top) / rect.height : 0;
+    return [
+      Math.round(Math.max(0, Math.min(1, x)) * 10000) / 10000,
+      Math.round(Math.max(0, Math.min(1, y)) * 10000) / 10000
+    ];
+  }
+
+  function sendDraw(st, pt) {
+    if (!net) return;
+    net.send({ t: 'draw', id: st.id, color: st.color, size: st.size, p: pt });
+  }
+
+  function onPointerDown(ev) {
+    if (!canDraw()) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
+    try { scribeCanvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    drawing = true;
+    strokeSeq += 1;
+    var id = me.id + '-' + (ST.round ? ST.round.no : 0) + '-' + strokeSeq;
+    lastPt = canvasPoint(ev);
+    var st = { id: id, color: tool.color, size: tool.size, pts: [lastPt] };
+    strokes.push(st);
+    paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, null);
+    sendDraw(st, lastPt);
+    updateCanvasHints();
+  }
+
+  function onPointerMove(ev) {
+    if (!drawing) return;
+    if (!canDraw()) { drawing = false; lastPt = null; return; }
+    ev.preventDefault();
+    var pt = canvasPoint(ev);
+    if (lastPt && Math.abs(pt[0] - lastPt[0]) < 0.0012 && Math.abs(pt[1] - lastPt[1]) < 0.0012) return;
+    var st = strokes[strokes.length - 1];
+    if (!st) return;
+    st.pts.push(pt);
+    paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, pt);
+    lastPt = pt;
+    sendDraw(st, pt);
+  }
+
+  function onPointerUp(ev) {
+    if (!drawing) return;
+    drawing = false;
+    lastPt = null;
+    try { scribeCanvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- 정답 제출 ---------------- */
+  function submitAnswer(text) {
+    if (!ST || ST.phase !== 'playing' || !ST.round || !net) return;
+    if (ST.round.scribeId === me.id) return;
+    var mine = myCorrect || (ST.round.correct || []).some(function (c) { return c.id === me.id; });
+    if (mine) return;
+    net.send({ t: 'answer', text: text, no: ST.round.no });
+  }
+
+  function onChoiceClick(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-choice]') : null;
+    if (!btn || btn.disabled) return;
+    if (!ST || ST.phase !== 'playing' || !ST.round || ST.round.scribeId === me.id) return;
+    var idx = parseInt(btn.getAttribute('data-choice'), 10);
+    if (!ST.round.options || !ST.round.options[idx]) return;
+    pendingChoiceIdx = idx;
+    setAnswerMsg('');
+    submitAnswer(ST.round.options[idx]);
+  }
+
+  /* ---------------- 직접 쓰기: A~Z 알파벳 터치 패드 + 글자 수 빈칸 ---------------- */
+  function letterSlots() {
+    if (!pattern) return 0;
+    var n = 0;
+    for (var i = 0; i < pattern.length; i++) if (pattern[i] === '_') n++;
+    return n;
+  }
+
+  function writeActive() {
+    return !!(ST && ST.phase === 'playing' && ST.round && ST.round.difficulty !== 'choice' && $('#subGuess') && !$('#subGuess').hidden);
+  }
+
+  function isAnswered() {
+    if (!ST || !ST.round) return false;
+    if (myCorrect) return true;
+    return (ST.round.correct || []).some(function (c) { return c.id === me.id; });
+  }
+
+  /* 누른 알파벳을 빈칸 순서대로 채워 완성한 문자열 (예: ['I','C','E','C','R','E','A','M'] → "ICE CREAM") */
+  function displayTyped() {
+    if (!pattern || !pattern.length) return typed.join('');
+    var out = '', k = 0;
+    for (var i = 0; i < pattern.length; i++) {
+      var p = pattern[i];
+      if (p === '_') {
+        if (k < typed.length) out += typed[k];
+        k++;
+      } else {
+        out += p;
+      }
+    }
+    return out.replace(/\s+$/, '');
+  }
+
+  function renderWritePad(answered) {
+    var slots = letterSlots();
+    var row = $('#blankRow');
+    var html = '';
+    var k = 0;
+    if (pattern && pattern.length) {
+      for (var i = 0; i < pattern.length; i++) {
+        var p = pattern[i];
+        if (p === ' ') { html += '<span class="blank-gap" aria-hidden="true"></span>'; continue; }
+        if (p === '-') { html += '<span class="blank-box blank-dash" aria-hidden="true">-</span>'; continue; }
+        var ch = typed[k];
+        html += '<span class="blank-box' + (ch ? ' is-filled' : '') + '">' + (ch ? esc(ch) : '') + '</span>';
+        k++;
+      }
+    } else {
+      html = '<span class="blank-empty">알파벳을 눌러 스펠링을 만들어 보세요</span>';
+    }
+    row.innerHTML = html;
+
+    var inp = $('#inputAnswer');
+    inp.value = displayTyped();
+    inp.disabled = !!answered;
+
+    var complete = slots > 0 && typed.length >= slots;
+    var locked = !!answered || complete;
+    $('#alphaPad').classList.toggle('is-locked', locked);
+    $$('#alphaPad .key').forEach(function (b) { b.disabled = locked; });
+    $('#btnPadBack').disabled = !!answered || typed.length === 0;
+    $('#btnPadClear').disabled = !!answered || typed.length === 0;
+    $('#btnSubmit').disabled = !!answered;
+    $('#btnSubmit').classList.toggle('is-ready', complete && !answered);
+  }
+
+  function pressLetter(ch) {
+    if (!writeActive() || isAnswered()) return;
+    ch = String(ch || '').toUpperCase();
+    if (!/^[A-Z]$/.test(ch)) return;
+    if (typed.length >= letterSlots()) return;
+    typed.push(ch);
+    setAnswerMsg('');
+    renderWritePad(false);
+  }
+
+  function pressBack() {
+    if (!writeActive() || isAnswered()) return;
+    if (!typed.length) return;
+    typed.pop();
+    renderWritePad(false);
+  }
+
+  function pressClear() {
+    if (!writeActive() || isAnswered()) return;
+    typed = [];
+    setAnswerMsg('');
+    renderWritePad(false);
+  }
+
+  function submitWrite() {
+    if (!ST || ST.phase !== 'playing' || !ST.round) return;
+    var slots = letterSlots();
+    if (slots > 0 && typed.length < slots) {
+      setAnswerMsg('빈칸을 모두 채운 뒤 [정답!]을 눌러 주세요.', 'bad');
+      return;
+    }
+    var text = displayTyped();
+    if (!String(text || '').trim()) { setAnswerMsg('알파벳을 눌러 스펠링을 만들어 보세요!', 'bad'); return; }
+    pendingChoiceIdx = null;
+    submitAnswer(text);
+  }
+
+  /* ---------------- BGM 음소거 버튼 (학생 폰 로컬) ---------------- */
+  function updateMuteIcon() {
+    var btn = $('#btnBgmMute');
+    var slot = btn.querySelector('[data-icon]');
+    var want = playerMuted ? 'soundOff' : 'soundOn';
+    if (slot && slot.getAttribute('data-icon') !== want) {
+      slot.setAttribute('data-icon', want);
+      slot.removeAttribute('data-icon-done');
+      Icons.mount(btn);
+    }
+    btn.classList.toggle('is-muted', playerMuted);
+    btn.setAttribute('aria-pressed', playerMuted ? 'true' : 'false');
+  }
+
+  /* ---------------- 초기화 ---------------- */
+  function init() {
+    me.id = getClientId();
+    scribeCanvas = $('#scribeCanvas');
+    scribeCtx = scribeCanvas.getContext('2d');
+    mirrorCanvas = $('#mirrorCanvas');
+    mirrorCtx = mirrorCanvas.getContext('2d');
+
+    var params = new URLSearchParams(location.search);
+    if (params.get('room')) $('#inputRoom').value = cleanCode(params.get('room'));
+    try {
+      var savedName = sessionStorage.getItem('chaeum-sketch-name');
+      if (savedName) $('#inputName').value = savedName;
+    } catch (e) { /* ignore */ }
+
+    $('#btnJoin').addEventListener('click', function () {
+      try { sessionStorage.setItem('chaeum-sketch-name', $('#inputName').value.trim().slice(0, 10)); } catch (e) { /* ignore */ }
+      doJoin();
+    });
+    $('#inputRoom').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('#inputName').focus(); });
+    $('#inputName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('#btnJoin').click(); });
+    $('#inputRoom').addEventListener('input', function () {
+      var el = $('#inputRoom');
+      el.value = cleanCode(el.value);
+    });
+    $('#btnBackToJoin').addEventListener('click', backToJoin);
+
+    /* 출제자 도구 */
+    $$('#palette .swatch').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var c = btn.getAttribute('data-color');
+        tool.color = c;
+        tool.size = c === 'erase' ? ERASER_SIZE : PEN_SIZE;
+        $$('#palette .swatch').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      });
+    });
+    $('#btnUndo').addEventListener('click', function () { if (canDraw() && net) net.send({ t: 'undo_req' }); });
+    $('#btnClear').addEventListener('click', function () { if (canDraw() && net) net.send({ t: 'clear_req' }); });
+
+    scribeCanvas.addEventListener('pointerdown', onPointerDown);
+    scribeCanvas.addEventListener('pointermove', onPointerMove);
+    scribeCanvas.addEventListener('pointerup', onPointerUp);
+    scribeCanvas.addEventListener('pointercancel', onPointerUp);
+    scribeCanvas.addEventListener('lostpointercapture', function () { drawing = false; lastPt = null; });
+
+    /* 정답 맞히기 */
+    $('#answerChoice').addEventListener('click', onChoiceClick);
+    $('#btnSubmit').addEventListener('click', submitWrite);
+
+    /* A~Z 알파벳 터치 패드 (26키) — OS 키보드 없이 탭해서 스펠링 조합 */
+    var pad = $('#alphaPad');
+    var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    pad.innerHTML = letters.map(function (ch, i) {
+      return '<button type="button" class="key key-r' + Math.floor(i / 7) + '" data-letter="' + ch + '" aria-label="' + ch + '">' + ch + '</button>';
+    }).join('');
+    pad.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('.key') : null;
+      if (b && !b.disabled) pressLetter(b.getAttribute('data-letter'));
+    });
+    $('#btnPadBack').addEventListener('click', pressBack);
+    $('#btnPadClear').addEventListener('click', pressClear);
+
+    /* 데스크톱/키보드가 있는 기기에서는 물리 키보드로도 입력 가능 (모바일은 readonly 입력이라 OS 키보드가 뜨지 않음) */
+    document.addEventListener('keydown', function (ev) {
+      if (!writeActive() || isAnswered()) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === 'Backspace') { ev.preventDefault(); pressBack(); return; }
+      if (ev.key === 'Enter') { ev.preventDefault(); submitWrite(); return; }
+      if (/^[a-zA-Z]$/.test(ev.key)) { ev.preventDefault(); pressLetter(ev.key); }
+    });
+
+    /* BGM */
+    $('#btnBgmMute').addEventListener('click', function () {
+      playerMuted = !playerMuted;
+      if (Bgm) { Bgm.unlock(); Bgm.setMuted(playerMuted); }
+      updateMuteIcon();
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (net) { try { net.send({ t: 'leave' }); } catch (e) { /* ignore */ } }
+    });
+
+    setInterval(function () { if (net && joined) net.send({ t: 'ping' }); }, 10000);
+    setInterval(applyTick, 200);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
