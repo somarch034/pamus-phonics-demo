@@ -209,10 +209,6 @@
       pb.classList.toggle('on', !!B.paused);
       pb.disabled = !(B.phase === 'playing' && (B.roundState === 'active' || B.paused));
     }
-    var deck = getDeck(B.deckId);
-    var note = '🎴 ' + deck.short + ' · ' + B.roundsSel + '폭탄 · ' + CORE.fuseLabel(B.fuseSel) + ' · ' +
-      (B.teamCount ? '⚔️ ' + B.teamCount + '팀전' : '👤 개인전') + ' · 폭탄이 덜 터진 친구가 우승!';
-    var mn = $('#modeNote'); if (mn) mn.textContent = note;
     var ts = $('#teamSummary');
     if (ts) ts.textContent = B.teamCount ? ('⚔️ 팀전 · ' + B.teamCount + '팀') : '👤 개인전';
     var tn = $('#teamNote');
@@ -222,10 +218,6 @@
         tn.textContent = CORE.teamDefs(B.teamCount).map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ') + ' 자동 배정';
       } else { tn.hidden = true; tn.textContent = ''; }
     }
-    var sh = $('#startHint');
-    if (sh) sh.textContent = B.players.length
-      ? ('🎟 ' + B.players.length + '명 준비 완료! 게임을 시작해요!')
-      : '학생 폰에서 QR을 찍어 들어오세요!';
     $('#startBtn').disabled = !(B.phase === 'lobby' && B.players.length > 0);
   }
 
@@ -378,7 +370,7 @@
     SFX.blip();
     sendWelcome(p, {});
     broadcastState(); renderAll();
-    toast('🎟 ' + p.name + '님 입장!' + (p.team >= 0 ? ' → ' + CORE.teamLabel(p.team) : ''), 1600);
+    toast('🎉 ' + p.name + '님 입장!' + (p.team >= 0 ? ' → ' + CORE.teamLabel(p.team) : ''), 1600);
   }
   function rebindPlayerId(oldId, newId) {
     if (!oldId || !newId || oldId === newId) return null;

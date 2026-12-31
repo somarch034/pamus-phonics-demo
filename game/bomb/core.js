@@ -62,24 +62,116 @@
     return (CFG.fuseLabel || {})[fuseKey] || '랜덤 12~25초';
   }
 
-  /* ---------- 🎤 발음 매칭 (Web Speech API 결과 → 정답 여부) ---------- */
-  function cleanSpeech(s) {
-    return String(s == null ? '' : s).toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  }
-  /* 대소문자·기호를 무시하고, "apple" 처럼 단어 한 토큰이 정확히 일치할 때만 통과.
-     (maxAlternatives = 3 이라서 엉뚱한 오인식이 섞여도 정답 단어가 정확히 들렸을 때만 패스!
-      iOS Safari 의 interimResults 중간 결과도 그대로 matchAlternatives 로 검사해요.) */
-  function speechMatches(word, transcript) {
-    var w = String(word == null ? '' : word).toLowerCase().replace(/[^a-z']/g, '');
-    if (!w) return false;
-    var t = cleanSpeech(transcript);
-    if (!t) return false;
-    if (t.replace(/ /g, '') === w) return true;
-    var toks = t.split(' ');
-    for (var i = 0; i < toks.length; i++) {
-      var tk = toks[i].replace(/^'+|'+$/g, '');
-      if (tk === w) return true;
+  /* ---------- 🎤 발음 매칭 (Web Speech API 결과 → 정답 여부) ----------
+     iOS Safari 음성인식은 아이가 "ten" 을 또박또박 읽어도 결과를 "10" 으로 돌려주고
+     "sea" 를 "see" 로 돌려줘요. 그래서 철자 그대로 비교하기 전에
+     숫자 ↔ 영어 단어(0~1000 · 서수 1st~20th …) 와 파닉스 동음이의어를 같은 키로 정규화합니다.
+     (오인식 방지: 정답 단어와 같은 '키' 일 때만 통과 — "cat" 과 "dog" 은 여전히 불통과) */
+  var NUM_WORD_ONES = {
+    zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19
+  };
+  var NUM_WORD_TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  var NUM_ORD_WORDS = {
+    first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+    eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17,
+    eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30, fortieth: 40, fiftieth: 50, sixtieth: 60,
+    seventieth: 70, eightieth: 80, ninetieth: 90, hundredth: 100, thousandth: 1000
+  };
+  /* 동음이의어 묶음 — 그룹의 첫 단어가 대표 철자 (아이가 맞게 말해도 iOS 가 다른 철자로 돌려줄 때) */
+  var HOMOPHONE_GROUPS = [
+    ['one', 'won'], ['two', 'to', 'too'], ['four', 'for', 'fore'], ['eight', 'ate'],
+    ['be', 'bee'], ['see', 'sea'], ['hi', 'high'], ['no', 'know'], ['bye', 'by', 'buy'],
+    ['sun', 'son'], ['red', 'read'], ['right', 'write', 'wright'], ['here', 'hear'],
+    ['meet', 'meat'], ['week', 'weak'], ['eye', 'i'], ['pair', 'pear'], ['hour', 'our'],
+    ['night', 'knight'], ['flower', 'flour'], ['bear', 'bare'], ['blue', 'blew'],
+    ['new', 'knew'], ['wear', 'where'], ['there', 'their'], ['dear', 'deer'],
+    ['tail', 'tale'], ['sail', 'sale'], ['mail', 'male'], ['rain', 'reign'],
+    ['way', 'weigh'], ['wait', 'weight'], ['whole', 'hole'], ['wood', 'would'],
+    ['piece', 'peace'], ['break', 'brake'], ['made', 'maid'], ['road', 'rode'],
+    ['toe', 'tow'], ['so', 'sew'], ['ant', 'aunt'], ['hair', 'hare'], ['plane', 'plain'],
+    ['stare', 'stair'], ['main', 'mane'], ['pale', 'pail']
+  ];
+  var HOMOPHONE_ALIAS = (function () {
+    var m = {};
+    for (var i = 0; i < HOMOPHONE_GROUPS.length; i++) {
+      var g = HOMOPHONE_GROUPS[i];
+      for (var j = 1; j < g.length; j++) m[g[j]] = g[0];
     }
+    return m;
+  })();
+  /* 소문자로 · 구두점(마침표·쉼표·하이픈 등)은 공백 · 아포스트로피는 제거 · 숫자는 유지 */
+  function cleanSpeech(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
+      .replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function speechTokens(s) {
+    var c = cleanSpeech(s);
+    return c ? c.split(' ') : [];
+  }
+  function aliasTok(t) { return HOMOPHONE_ALIAS[t] || t; }
+  /* "twenty one" → 21 · "one hundred" → 100 · "thousand" → 1000 · "oh" → 0 (숫자 단어가 아니면 null) */
+  function parseCardinal(toks) {
+    if (!toks.length) return null;
+    var total = 0, cur = 0, used = false;
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t === 'and') { if (!used) return null; continue; }
+      if (t === 'a' && i + 1 < toks.length && (toks[i + 1] === 'hundred' || toks[i + 1] === 'thousand')) { cur += 1; used = true; continue; }
+      if (NUM_WORD_ONES.hasOwnProperty(t)) { cur += NUM_WORD_ONES[t]; used = true; continue; }
+      if (NUM_WORD_TENS.hasOwnProperty(t)) { cur += NUM_WORD_TENS[t]; used = true; continue; }
+      if (t === 'hundred') { cur = (cur || 1) * 100; used = true; continue; }
+      if (t === 'thousand') { total += (cur || 1) * 1000; cur = 0; used = true; continue; }
+      return null;
+    }
+    return used ? total + cur : null;
+  }
+  /* "twenty first" → 21 · "one hundred first" → 101 · "hundredth" → 100 (서수) */
+  function parseOrdinal(toks) {
+    if (!toks.length) return null;
+    var last = toks[toks.length - 1];
+    if (toks.length === 1) return NUM_ORD_WORDS.hasOwnProperty(last) ? NUM_ORD_WORDS[last] : null;
+    if (NUM_ORD_WORDS.hasOwnProperty(last) && NUM_ORD_WORDS[last] < 10) {
+      var c = parseCardinal(toks.slice(0, -1));
+      if (c != null && c > 0 && c % 10 === 0) return c + NUM_ORD_WORDS[last];
+    }
+    return null;
+  }
+  /* 토큰 배열 → 비교용 키: "num:10" · "ord:1" · "w:apple" (동음이의어는 대표 철자로) */
+  function canonicalPhrase(toks) {
+    if (!toks.length) return '';
+    var al = [];
+    for (var i = 0; i < toks.length; i++) al.push(aliasTok(toks[i]));
+    if (al.length === 1) {
+      var t = al[0];
+      var mo = /^(\d+)(st|nd|rd|th)$/.exec(t);
+      if (mo) return 'ord:' + String(parseInt(mo[1], 10));
+      if (/^\d+$/.test(t)) return 'num:' + String(parseInt(t, 10));
+    }
+    var ord = parseOrdinal(al);
+    if (ord != null) return 'ord:' + String(ord);
+    var num = parseCardinal(al);
+    if (num != null) return 'num:' + String(num);
+    return 'w:' + al.join(' ');
+  }
+  function speechMatches(word, transcript) {
+    var wToks = speechTokens(word);
+    if (!wToks.length) return false;
+    var tToks = speechTokens(transcript);
+    if (!tToks.length) return false;
+    var wFlat = wToks.join('');
+    /* 1) 구두점만 지운 철자 그대로(띄어쓰기 무시) — 기존 동작 유지 */
+    if (tToks.join('') === wFlat) return true;
+    /* 2) 정규화 키 비교 — 숫자 ↔ 영어 단어 · 서수 · 동음이의어 */
+    var wKey = canonicalPhrase(wToks);
+    var maxN = Math.min(tToks.length, Math.max(wToks.length, 4));
+    for (var len = 1; len <= maxN; len++) {
+      for (var i = 0; i + len <= tToks.length; i++) {
+        if (canonicalPhrase(tToks.slice(i, i + len)) === wKey) return true;
+      }
+    }
+    /* 3) 띄어쓰기 없이 붙은 토큰 하나 (예: "icecream" ↔ "ice cream") */
+    for (var j = 0; j < tToks.length; j++) if (tToks[j] === wFlat) return true;
     return false;
   }
   /* alts: ['apple', 'apples'] 같은 인식 후보 배열 → { ok, heard } */
