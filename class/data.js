@@ -2,6 +2,7 @@
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
    Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 63/63)
+   Level 3 · Chapter 01 ~ 15 · 65 UNIT (유튜브 연결 16/65 · Ch.01~04 U01~U04)
    English Holic · Basic Structure 9 UNIT (제작 완료 · 유튜브 업로드 대기 = 준비 중)
    English Holic · Bridge Writing Starter 5 UNIT (Part 1~5 · 준비 중)
    ────────────────────────────────────────────────────────────────────
@@ -421,6 +422,221 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["화법", "화법 전환", "간접화법", "직접화법"] },
             { no: 4, title: "강조, 도치", hint: "강조 · 도치", yt: "yVjnUUjBxYE",
               keywords: ["강조", "도치", "특수구문"] }
+          ]
+        }
+      ]
+    },
+    /* Level 3 — Ch.01~04 U01~U04 (16편) = 스텦 검수시트 헤더의 공식 유닛 제목 + 유튜브 연결 완료.
+       Ch.04 U05 ~ Ch.15 (49유닛) = 제작 완료(65/65) · YouTube 업로드 대기를 위해 빈 yt 로 넣었고,
+       유닛 제목은 스텦 납품 파일명(slug)에서 뽑은 잠정 표기입니다 (영상 링크 도착 시 확정 제목으로 교체). */
+    {
+      level: 3,
+      name: "Level 3",
+      series: "채움 Grammar Level 3",
+      chapters: [
+        {
+          no: 1, title: "문장의 형식", status: "ready",
+          units: [
+            { no: 1, title: "SV, SVC", hint: "1형식 · 2형식 · 감각동사", yt: "eRdpVKYfRPk",
+              keywords: ["문장의 형식", "SV", "SVC", "1형식", "2형식", "주어+동사", "주격보어", "보어", "감각동사", "smell", "look", "sound", "taste", "feel", "seem", "appear", "become", "get", "grow", "turn", "remain", "keep", "there is", "구동사"] },
+            { no: 2, title: "SVO, SVOO", hint: "3형식 · 4형식 · 수여동사", yt: "OWEA4GFHG40",
+              keywords: ["문장의 형식", "SVO", "SVOO", "3형식", "4형식", "목적어", "수여동사", "간접목적어", "직접목적어", "give", "send", "show", "teach", "tell", "buy", "make", "to", "for", "of"] },
+            { no: 3, title: "SVOC(명사, 형용사, to부정사 보어)", hint: "5형식 · 목적격보어", yt: "zA7Rw8CmKhg",
+              keywords: ["문장의 형식", "SVOC", "5형식", "목적격보어", "목적격 보어", "명사 보어", "형용사 보어", "to부정사 보어", "make", "keep", "find", "leave", "consider", "call", "name", "ask", "tell", "want", "allow", "advise", "expect", "encourage", "force"] },
+            { no: 4, title: "SVOC(동사원형, 분사 보어)", hint: "5형식 · 사역동사·지각동사", yt: "fK07KQwRUUU",
+              keywords: ["문장의 형식", "SVOC", "5형식", "동사원형", "원형부정사", "사역동사", "지각동사", "make", "let", "have", "help", "see", "hear", "watch", "feel", "분사", "목적격보어", "목적격 보어"] }
+          ]
+        },
+        {
+          no: 2, title: "시제", status: "ready",
+          units: [
+            { no: 1, title: "현재·과거·미래시제", hint: "현재 · 과거 · 미래", yt: "SA700H2XutQ",
+              keywords: ["시제", "현재시제", "과거시제", "미래시제", "현재 시제", "과거 시제", "미래 시제", "현재", "과거", "미래", "will", "be going to", "반복", "습관", "과거형", "불규칙"] },
+            { no: 2, title: "현재완료", hint: "완료 · 경험 · 계속", yt: "6bDiyFKTctA",
+              keywords: ["시제", "현재완료", "현재 완료", "have p.p.", "has p.p.", "경험", "계속", "완료", "for", "since", "ever", "never", "twice"] },
+            { no: 3, title: "현재완료진행", hint: "have been -ing", yt: "d6ymhqv0dY8",
+              keywords: ["시제", "현재완료진행", "현재완료 진행", "현재완료 진행형", "have been", "has been", "have been -ing", "계속", "동작", "상태", "for", "since"] },
+            { no: 4, title: "과거완료", hint: "had + p.p. · 과거보다 더 이전 일", yt: "3lETDEaA36s",
+              keywords: ["시제", "과거완료", "과거 완료", "had p.p.", "had + p.p.", "대과거", "said", "told", "thought", "that", "before", "after", "by the time"] }
+          ]
+        },
+        {
+          no: 3, title: "조동사", status: "ready",
+          units: [
+            { no: 1, title: "can, may, will", hint: "능력 · 허가 · 의지", yt: "jGYT0-yNT9M",
+              keywords: ["조동사", "can", "could", "may", "might", "will", "would", "허가", "금지", "추측", "능력", "가능", "동사원형"] },
+            { no: 2, title: "must, have to, should", hint: "의무 · 조언 · 제안", yt: "FglS1Ja_d4U",
+              keywords: ["조동사", "must", "have to", "should", "must not", "don't have to", "의무", "금지", "충고", "조언", "suggest", "recommend", "제안", "should 생략"] },
+            { no: 3, title: "had better, used to, would", hint: "충고 · 과거의 상태", yt: "jxhV2m1o3b0",
+              keywords: ["조동사", "had better", "used to", "would", "충고", "권고", "과거의 상태", "과거 습관", "과거"] },
+            { no: 4, title: "조동사+have p.p.", hint: "과거에 대한 추측 · 후회", yt: "rIiwl8_Z1h4",
+              keywords: ["조동사", "조동사+have p.p.", "must have p.p.", "may have p.p.", "could have p.p.", "should have p.p.", "shouldn't have p.p.", "추측", "후회", "유감", "과거"] }
+          ]
+        },
+        {
+          no: 4, title: "수동태", status: "ready",
+          units: [
+            { no: 1, title: "수동태의 쓰임 I", hint: "수동태의 기본 구조 · 수동태로 쓸 수 없는 동사", yt: "d2y0CMfz7VY",
+              keywords: ["수동태", "능동태", "수동태의 쓰임", "be p.p.", "be동사 + p.p.", "p.p.", "과거분사", "수동태로 쓸 수 없는 동사", "happen", "occur", "arrive", "appear", "disappear", "remain", "belong to", "resemble", "lack", "fit", "cost"] },
+            { no: 2, title: "수동태의 쓰임 II", hint: "조동사·완료형의 수동태", yt: "Xr5hhOT96PI",
+              keywords: ["수동태", "수동태의 쓰임", "조동사 수동태", "완료형 수동태", "완료형의 수동태", "have been p.p.", "has been p.p.", "had been p.p.", "조동사 + be + p.p.", "being p.p.", "진행형 수동태"] },
+            { no: 3, title: "구동사·SVOO 문형의 수동태", hint: "전치사구를 동반하는 동사 · SVOO", yt: "L_TbcXmym9k",
+              keywords: ["수동태", "구동사 수동태", "SVOO 문형의 수동태", "4형식 수동태", "전치사구", "전치사구를 동반하는 동사의 수동태", "see A as B", "be seen as", "간접목적어", "직접목적어"] },
+            { no: 4, title: "SVOC 문형의 수동태", hint: "사역동사 make → be made + to부정사", yt: "fBWcSzdMghU",
+              keywords: ["수동태", "SVOC 문형의 수동태", "5형식 수동태", "사역동사", "make", "be made to", "to부정사", "지각동사", "목적격보어", "목적격 보어"] },
+            { no: 5, title: "주의해야 할 수동태", hint: "주의해야 할 수동태", yt: "",
+              keywords: ["수동태", "주의해야 할 수동태"] }
+          ]
+        },
+        {
+          no: 5, title: "to부정사", status: "ready",
+          units: [
+            { no: 1, title: "to부정사의 명사적 쓰임 I", hint: "주어 · 보어 · 목적어", yt: "",
+              keywords: ["to부정사", "명사적 쓰임", "명사적 용법"] },
+            { no: 2, title: "to부정사의 명사적 쓰임 II", hint: "목적어로 쓰는 동사 · 의문사+to부정사", yt: "",
+              keywords: ["to부정사", "명사적 쓰임", "의문사+to부정사"] },
+            { no: 3, title: "to부정사의 명사적 쓰임 III", hint: "명사적 쓰임", yt: "",
+              keywords: ["to부정사", "명사적 쓰임"] },
+            { no: 4, title: "to부정사의 형용사적 쓰임", hint: "명사 뒤 수식", yt: "",
+              keywords: ["to부정사", "형용사적 쓰임", "형용사적 용법"] },
+            { no: 5, title: "to부정사의 부사적 쓰임", hint: "목적 · 원인 · 판단", yt: "",
+              keywords: ["to부정사", "부사적 쓰임", "부사적 용법"] },
+            { no: 6, title: "to부정사의 주요 구문", hint: "주요 구문", yt: "",
+              keywords: ["to부정사", "주요 구문"] }
+          ]
+        },
+        {
+          no: 6, title: "동명사", status: "ready",
+          units: [
+            { no: 1, title: "동명사의 쓰임", hint: "주어 · 보어 · 목적어", yt: "",
+              keywords: ["동명사", "동명사의 쓰임", "-ing"] },
+            { no: 2, title: "동명사와 to부정사", hint: "동명사 vs. to부정사", yt: "",
+              keywords: ["동명사", "to부정사", "동명사와 to부정사"] },
+            { no: 3, title: "동명사의 주요 표현", hint: "주요 표현", yt: "",
+              keywords: ["동명사", "동명사 주요 표현"] }
+          ]
+        },
+        {
+          no: 7, title: "분사", status: "ready",
+          units: [
+            { no: 1, title: "현재분사와 과거분사", hint: "-ing · p.p.", yt: "",
+              keywords: ["분사", "현재분사", "과거분사"] },
+            { no: 2, title: "분사의 명사 수식", hint: "명사 앞·뒤 수식", yt: "",
+              keywords: ["분사", "명사 수식"] },
+            { no: 3, title: "분사의 보어 역할", hint: "주격보어 · 목적격보어", yt: "",
+              keywords: ["분사", "보어"] },
+            { no: 4, title: "감정 분사", hint: "-ing · -ed 감정 분사", yt: "",
+              keywords: ["분사", "감정 분사"] },
+            { no: 5, title: "분사구문", hint: "분사구문", yt: "",
+              keywords: ["분사", "분사구문"] }
+          ]
+        },
+        {
+          no: 8, title: "대명사", status: "ready",
+          units: [
+            { no: 1, title: "재귀대명사", hint: "-self · -selves", yt: "",
+              keywords: ["대명사", "재귀대명사"] },
+            { no: 2, title: "지시대명사와 비인칭 it", hint: "this · that · 비인칭 it", yt: "",
+              keywords: ["대명사", "지시대명사", "비인칭 it", "it"] },
+            { no: 3, title: "부정대명사 I (one, some, any)", hint: "one · some · any", yt: "",
+              keywords: ["대명사", "부정대명사", "one", "some", "any"] },
+            { no: 4, title: "부정대명사 II (another, other)", hint: "another · other", yt: "",
+              keywords: ["대명사", "부정대명사", "another", "other"] }
+          ]
+        },
+        {
+          no: 9, title: "형용사와 부사", status: "ready",
+          units: [
+            { no: 1, title: "형용사의 쓰임 I", hint: "명사 수식 · 보어", yt: "",
+              keywords: ["형용사", "형용사의 쓰임"] },
+            { no: 2, title: "형용사의 쓰임 II", hint: "형용사의 여러 쓰임", yt: "",
+              keywords: ["형용사", "형용사의 쓰임"] },
+            { no: 3, title: "부사 vs. 형용사", hint: "형용사와 부사의 구별", yt: "",
+              keywords: ["형용사", "부사", "부사 vs. 형용사"] },
+            { no: 4, title: "부사의 다양한 쓰임", hint: "부사의 여러 쓰임", yt: "",
+              keywords: ["부사", "부사의 쓰임", "빈도부사", "정도부사"] }
+          ]
+        },
+        {
+          no: 10, title: "비교 표현", status: "ready",
+          units: [
+            { no: 1, title: "원급을 이용한 비교 표현", hint: "as ~ as · 원급", yt: "",
+              keywords: ["비교", "원급", "as as"] },
+            { no: 2, title: "비교급을 이용한 비교 표현", hint: "비교급", yt: "",
+              keywords: ["비교", "비교급"] },
+            { no: 3, title: "최상급을 이용한 비교 표현", hint: "최상급", yt: "",
+              keywords: ["비교", "최상급"] }
+          ]
+        },
+        {
+          no: 11, title: "접속사", status: "ready",
+          units: [
+            { no: 1, title: "등위접속사, 상관접속사", hint: "and · but · or · so", yt: "",
+              keywords: ["접속사", "등위접속사", "상관접속사"] },
+            { no: 2, title: "명사절 접속사", hint: "that · whether · if", yt: "",
+              keywords: ["접속사", "명사절 접속사"] },
+            { no: 3, title: "부사절 접속사 I", hint: "시간 · 이유 · 결과", yt: "",
+              keywords: ["접속사", "부사절 접속사"] },
+            { no: 4, title: "부사절 접속사 II", hint: "조건 · 양보 · 목적", yt: "",
+              keywords: ["접속사", "부사절 접속사"] },
+            { no: 5, title: "부사절 접속사 III", hint: "기타 부사절 접속사", yt: "",
+              keywords: ["접속사", "부사절 접속사"] },
+            { no: 6, title: "접속사 주요 구문", hint: "주요 구문", yt: "",
+              keywords: ["접속사", "접속사 구문"] }
+          ]
+        },
+        {
+          no: 12, title: "관계사", status: "ready",
+          units: [
+            { no: 1, title: "주격 관계대명사 who, which, that", hint: "주격 관계대명사", yt: "",
+              keywords: ["관계사", "관계대명사", "who", "which", "that"] },
+            { no: 2, title: "목적격·소유격 관계대명사", hint: "who(m) · which · that · whose", yt: "",
+              keywords: ["관계사", "관계대명사", "목적격", "소유격", "whose"] },
+            { no: 3, title: "what과 that의 쓰임", hint: "what · that", yt: "",
+              keywords: ["관계사", "what", "that"] },
+            { no: 4, title: "전치사+관계대명사", hint: "전치사 + which · whom", yt: "",
+              keywords: ["관계사", "전치사+관계대명사"] },
+            { no: 5, title: "주의해야 할 관계사", hint: "주의해야 할 관계대명사", yt: "",
+              keywords: ["관계사", "관계대명사"] },
+            { no: 6, title: "관계부사", hint: "where · when · why · how", yt: "",
+              keywords: ["관계사", "관계부사"] },
+            { no: 7, title: "복합관계사", hint: "복합관계대명사 · 복합관계부사", yt: "",
+              keywords: ["관계사", "복합관계사"] }
+          ]
+        },
+        {
+          no: 13, title: "가정법", status: "ready",
+          units: [
+            { no: 1, title: "가정법 과거", hint: "If + 과거 · would + 동사원형", yt: "",
+              keywords: ["가정법", "가정법 과거", "if", "would"] },
+            { no: 2, title: "가정법 과거완료", hint: "If + had p.p. · would have p.p.", yt: "",
+              keywords: ["가정법", "가정법 과거완료"] },
+            { no: 3, title: "I wish 가정법·as if 가정법", hint: "I wish · as if", yt: "",
+              keywords: ["가정법", "I wish", "as if"] }
+          ]
+        },
+        {
+          no: 14, title: "일치와 화법", status: "ready",
+          units: [
+            { no: 1, title: "수일치 I", hint: "주어와 동사의 수 일치", yt: "",
+              keywords: ["일치", "수일치"] },
+            { no: 2, title: "수일치 II", hint: "수일치", yt: "",
+              keywords: ["일치", "수일치"] },
+            { no: 3, title: "시제 일치", hint: "시제 일치", yt: "",
+              keywords: ["일치", "시제 일치"] },
+            { no: 4, title: "화법 전환", hint: "직접화법 → 간접화법", yt: "",
+              keywords: ["화법", "화법 전환", "간접화법"] }
+          ]
+        },
+        {
+          no: 15, title: "특수구문", status: "ready",
+          units: [
+            { no: 1, title: "강조", hint: "강조 구문", yt: "",
+              keywords: ["특수구문", "강조"] },
+            { no: 2, title: "도치", hint: "도치 구문", yt: "",
+              keywords: ["특수구문", "도치"] },
+            { no: 3, title: "동격과 생략", hint: "동격 · 생략", yt: "",
+              keywords: ["특수구문", "동격", "생략"] }
           ]
         }
       ]
