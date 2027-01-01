@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
-   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 49/63)
+   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 63/63)
    English Holic · Basic Structure 9 UNIT (제작 완료 · 유튜브 업로드 대기 = 준비 중)
    English Holic · Bridge Writing Starter 5 UNIT (Part 1~5 · 준비 중)
    ────────────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 2, title: "문장의 종류", status: "ready",
           units: [
-            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "QtDWBN3GO10",
+            { no: 1, title: "명령문, 제안문, 감탄문", hint: "명령문 · 제안문 · 감탄문", yt: "yKpf6PlT600",
               keywords: ["문장의 종류", "명령문", "제안문", "감탄문", "명령", "제안", "감탄"] },
             { no: 2, title: "의문사 의문문", hint: "who · what · when · where · why · how", yt: "YfC6YiLGHO4",
               keywords: ["문장의 종류", "의문사 의문문", "의문사", "who", "what", "when", "where", "why", "how"] },
@@ -376,7 +376,7 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["비교", "비교 표현", "비교급", "최상급", "형태", "규칙 변화", "불규칙 변화"] },
             { no: 2, title: "원급·비교·최상급 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "wdDYnLsJlco",
               keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "쓰임", "as ~ as", "than"] },
-            { no: 3, title: "원급·비교·최상급 표현", hint: "배수 · 비교 구문", yt: "",
+            { no: 3, title: "원급·비교·최상급 표현", hint: "배수 · 비교 구문", yt: "TDvKJ3Nx9LU",
               keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "표현", "배수"] }
           ]
         },
@@ -385,41 +385,41 @@ window.CHAEUM_CLASS_DATA = {
           units: [
             { no: 1, title: "등위접속사 and, but, or", hint: "and · but · or", yt: "VPf3BOTuHJY",
               keywords: ["접속사", "등위접속사", "등위 접속사", "and", "but", "or"] },
-            { no: 2, title: "상관접속사", hint: "both A and B · either A or B", yt: "",
+            { no: 2, title: "상관접속사", hint: "both A and B · either A or B", yt: "0D3p_mvNLkg",
               keywords: ["접속사", "상관접속사", "상관 접속사", "both", "either", "neither", "not only"] },
-            { no: 3, title: "시간·이유·결과 접속사", hint: "when · because · so", yt: "",
+            { no: 3, title: "시간·이유·결과 접속사", hint: "when · because · so", yt: "CWXYmWA9dNA",
               keywords: ["접속사", "종속접속사", "종속 접속사", "시간", "이유", "결과", "when", "because", "so"] },
-            { no: 4, title: "조건·양보와 그 외", hint: "if · although", yt: "",
+            { no: 4, title: "조건·양보와 그 외", hint: "if · although", yt: "ICy5hLBvLbs",
               keywords: ["접속사", "종속접속사", "종속 접속사", "조건", "양보", "if", "although"] },
-            { no: 5, title: "접속사 that", hint: "명사절 접속사 that", yt: "",
+            { no: 5, title: "접속사 that", hint: "명사절 접속사 that", yt: "chfNeD1nKeE",
               keywords: ["접속사", "that", "접속사 that", "명사절"] },
-            { no: 6, title: "간접의문문", hint: "의문사 + 주어 + 동사", yt: "",
+            { no: 6, title: "간접의문문", hint: "의문사 + 주어 + 동사", yt: "sY2THuX60w0",
               keywords: ["접속사", "간접의문문", "간접 의문문", "의문사", "어순"] }
           ]
         },
         {
           no: 14, title: "관계사", status: "ready",
           units: [
-            { no: 1, title: "who, which, that", hint: "주격 관계대명사", yt: "",
+            { no: 1, title: "who, which, that", hint: "주격 관계대명사", yt: "9dP3d6dM2Ag",
               keywords: ["관계사", "관계대명사", "who", "which", "that", "주격"] },
-            { no: 2, title: "who(m), which, that, whose", hint: "목적격 · 소유격 관계대명사", yt: "",
+            { no: 2, title: "who(m), which, that, whose", hint: "목적격 · 소유격 관계대명사", yt: "WqxDeYDMne8",
               keywords: ["관계사", "관계대명사", "who(m)", "whom", "which", "that", "whose", "목적격", "소유격"] },
-            { no: 3, title: "what과 that의 다양한 쓰임", hint: "what · that", yt: "",
+            { no: 3, title: "what과 that의 다양한 쓰임", hint: "what · that", yt: "gbZT16mnEf4",
               keywords: ["관계사", "관계대명사", "what", "that"] },
-            { no: 4, title: "전치사+관계대명사, 관계부사", hint: "전치사 + which · 관계부사", yt: "",
+            { no: 4, title: "전치사+관계대명사, 관계부사", hint: "전치사 + which · 관계부사", yt: "pAEKl3X-pBA",
               keywords: ["관계사", "전치사+관계대명사", "관계부사", "where", "when", "why", "how"] }
           ]
         },
         {
           no: 15, title: "가정법/일치·화법/특수구문", status: "ready",
           units: [
-            { no: 1, title: "가정법 과거", hint: "If + 과거 · would + 동사원형", yt: "",
+            { no: 1, title: "가정법 과거", hint: "If + 과거 · would + 동사원형", yt: "rM0QWKDz6nQ",
               keywords: ["가정법", "가정법 과거", "if", "would"] },
-            { no: 2, title: "시제 일치", hint: "시제 일치", yt: "",
+            { no: 2, title: "시제 일치", hint: "시제 일치", yt: "Hm2FeFM268k",
               keywords: ["시제 일치", "일치", "시제"] },
-            { no: 3, title: "화법 전환", hint: "직접화법 → 간접화법", yt: "",
+            { no: 3, title: "화법 전환", hint: "직접화법 → 간접화법", yt: "pe4ZoKjJsJw",
               keywords: ["화법", "화법 전환", "간접화법", "직접화법"] },
-            { no: 4, title: "강조, 도치", hint: "강조 · 도치", yt: "",
+            { no: 4, title: "강조, 도치", hint: "강조 · 도치", yt: "yVjnUUjBxYE",
               keywords: ["강조", "도치", "특수구문"] }
           ]
         }
