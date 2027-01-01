@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="O/X 퀴즈 서바이벌 칠판 보드 — 수업용 영어 단어 O/X 퀴즈 게임">
+  <title>O/X 퀴즈 서바이벌 · 칠판 보드</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="page-board" data-bgm="stopped">
+<div class="sky" aria-hidden="true">
+  <span class="cloud cloud-1" data-icon="cloud"></span>
+  <span class="cloud cloud-2" data-icon="cloud"></span>
+  <span class="cloud cloud-3" data-icon="cloud"></span>
+  <span class="cloud cloud-4" data-icon="cloud"></span>
+</div>
+<div class="app board-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>O/X 퀴즈 서바이벌</strong>
+        <span>칠판 보드</span>
+      </div>
+    </div>
+    <div class="topbar-mid">
+      <span class="chip chip-phase" id="phaseChip" hidden></span>
+      <span class="chip chip-round" id="roundChip" hidden></span>
+      <span class="chip chip-net" id="netChip" hidden></span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm btn-butter" id="btnReveal" type="button" hidden><span data-icon="eye"></span>정답 공개</button>
+      <button class="btn btn-sm btn-soft" id="btnEndGame" type="button" hidden><span data-icon="trophy"></span>게임 끝내기</button>
+      <button class="btn btn-sm btn-ghost" id="btnNewRoom" type="button" hidden><span data-icon="refresh"></span>새 방</button>
+      <button class="btn btn-sm btn-ghost" id="btnBackSettings" type="button" hidden><span data-icon="back"></span>설정</button>
+    </div>
+  </header>
+
+  <main class="board-main">
+
+    <!-- ===== 1. 방 만들기 전 설정 ===== -->
+    <section class="view view-setup" id="viewSetup">
+      <div class="setup-hero card">
+        <div class="setup-logo" data-icon="logo"></div>
+        <div class="setup-title">
+          <h1>O/X 퀴즈 서바이벌</h1>
+          <p class="subtitle">영어 단어 + 한글 뜻, 맞으면 <span style="color:#1c9d92">O</span> 틀리면 <span style="color:#e9496a">X</span>!</p>
+        </div>
+        <p class="setup-desc">칠판에 뜬 <b>영어 단어와 한글 뜻</b>이 짝이 맞으면 <span class="o">O</span>, 틀리면 <span class="x">X</span>를 누르세요. <b>서바이벌</b>은 틀리거나 시간을 넘기면 바로 탈락(다음 문제는 관전!), <b>다득점</b>은 탈락 없이 정답 수와 빨리 누른 보너스로 겨루는 모드예요.</p>
+      </div>
+
+      <div class="card settings-card">
+        <h2 class="card-title"><span data-icon="bulb"></span>게임 설정</h2>
+        <div id="setupSettings" class="settings-grid"></div>
+        <p class="pool-info" id="setupPoolInfo"></p>
+      </div>
+
+      <div class="setup-start">
+        <button class="btn btn-primary btn-xl" id="btnCreateRoom" type="button"><span data-icon="flag"></span>방 만들기</button>
+        <p class="setup-note">학생들은 같은 주소의 <code>../</code> (학생 폰 화면)에서 QR을 찍거나 방 코드로 입장해요. · 개인정보·DB 저장 없음</p>
+      </div>
+    </section>
+
+    <!-- ===== 2. 로비 ===== -->
+    <section class="view view-lobby" id="viewLobby" hidden>
+      <div class="lobby-grid">
+        <div class="card room-card">
+          <div class="room-inner">
+            <div class="room-left">
+              <div class="card-title"><span data-icon="door"></span>방 코드</div>
+              <div class="room-code" id="roomCodeText">ABCDE</div>
+              <div class="join-url-row">
+                <span class="join-url-icon" data-icon="link"></span>
+                <code class="join-url" id="joinUrl"></code>
+                <button class="btn btn-sm btn-soft" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
+              </div>
+              <p class="room-note">학생 폰으로 QR을 찍거나 위 주소를 열면 방 코드가 자동으로 들어가요. (같은 와이파이에서 자동 P2P 연결)</p>
+            </div>
+            <div class="qr-box" id="qrBox" aria-label="학생 입장 QR 코드"></div>
+          </div>
+        </div>
+
+        <div class="card roster-card">
+          <div class="roster-head">
+            <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
+            <span class="roster-hint" id="rosterHint">학생 1명 이상 입장하면 시작할 수 있어요</span>
+          </div>
+          <ul class="roster-list" id="rosterList"></ul>
+        </div>
+
+        <div class="card settings-card lobby-settings">
+          <h2 class="card-title"><span data-icon="bulb"></span>게임 설정</h2>
+          <div id="lobbySettings" class="settings-grid"></div>
+          <p class="pool-info" id="poolInfo"></p>
+        </div>
+
+        <div class="lobby-start">
+          <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+          <span class="pool-info" id="startHint">학생을 기다리는 중...</span>
+        </div>
+
+        <div class="card bgm-card" id="lobbyBgm"></div>
+      </div>
+    </section>
+
+    <!-- ===== 3. 게임 진행 ===== -->
+    <section class="view view-game" id="viewGame" hidden>
+      <div class="game-grid">
+        <div class="stage" id="stage">
+          <div class="stage-head">
+            <div class="stage-chips">
+              <span class="chip chip-mode" id="modeChip">서바이벌</span>
+              <span class="chip chip-soft" id="deckChip">전체 덱</span>
+              <span class="chip chip-soft" id="aliveChip">생존 0</span>
+            </div>
+            <div class="timer-pill" id="timerPill"><span id="timerSec">5</span><small>초</small></div>
+          </div>
+
+          <div class="question-card" id="questionCard">
+            <div class="q-kicker" id="qKicker">이 짝이 맞을까요?</div>
+            <div class="q-word" id="qWord">apple</div>
+            <div class="q-plus" aria-hidden="true">+</div>
+            <div class="q-meaning" id="qMeaning">사과</div>
+            <div class="q-ask"><span class="o">O</span> 맞아요 <span class="ico-slot" data-icon="sparkle"></span> <span class="x">X</span> 아니에요</div>
+          </div>
+
+          <div class="count-bar"><div class="count-fill" id="countFill"></div></div>
+
+          <div class="answer-summary" id="answerSummary">
+            <div class="sum-box sum-o"><span class="ico-slot" data-icon="markO"></span><span id="sumO">0</span><small>O</small></div>
+            <div class="sum-box sum-x"><span class="ico-slot" data-icon="markX"></span><span id="sumX">0</span><small>X</small></div>
+            <div class="sum-box sum-wait"><span id="sumWait">0</span><small>아직 안 눌렀어요</small></div>
+          </div>
+
+          <!-- 정답 공개 오버레이 -->
+          <div class="overlay" id="revealOverlay" hidden>
+            <div class="reveal-card">
+              <div class="reveal-label"><span data-icon="sparkle"></span>정답 공개!</div>
+              <div class="reveal-answer">
+                <div class="reveal-mark is-o" id="revealMark">O</div>
+                <div class="reveal-big" id="revealBig">정답은 O!</div>
+              </div>
+              <div class="reveal-pair">
+                <span class="rw" id="revealWord">apple</span>
+                <span class="req">=</span>
+                <span class="rm" id="revealMeaning">사과</span>
+              </div>
+              <div class="reveal-wrong-note" id="revealNote" hidden></div>
+              <ul class="reveal-list" id="revealList"></ul>
+              <div class="reveal-foot">
+                <span class="reveal-next">다음 문제까지 <b id="revealSec">3</b>초</span>
+                <button class="btn btn-primary" id="btnNextRound" type="button"><span data-icon="play"></span>다음 문제</button>
+                <button class="btn btn-ghost" id="btnToPodium" type="button"><span data-icon="trophy"></span>시상대 보기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="card score-card">
+            <h3 class="card-title"><span data-icon="trophy"></span>점수판</h3>
+            <ol class="score-list" id="scoreList"></ol>
+            <div class="score-foot"><span>생존 <b id="footAlive">0</b></span><span>탈락 <b id="footOut" style="color:#e9496a">0</b></span><span id="footRound">라운드 0/0</span></div>
+          </div>
+
+          <div class="card round-card">
+            <h3 class="card-title"><span data-icon="heart"></span>이번 라운드</h3>
+            <div class="round-meta" id="roundMeta"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 4. 최종 시상대 ===== -->
+    <section class="view view-podium" id="viewPodium" hidden>
+      <div class="card podium-card">
+        <div class="podium-crown" data-icon="crown"></div>
+        <h1 class="podium-title" id="podiumTitle">오늘의 챔피언!</h1>
+        <p class="podium-sub" id="podiumSub"></p>
+        <div class="podium-stage" id="podiumStage"></div>
+        <div class="podium-rest" id="podiumRest"></div>
+        <div class="podium-actions">
+          <button class="btn btn-primary btn-lg" id="btnPlayAgain" type="button"><span data-icon="refresh"></span>같은 방으로 다시 하기</button>
+          <button class="btn btn-soft btn-lg" id="btnPodiumNewRoom" type="button"><span data-icon="door"></span>새 방</button>
+          <a class="btn btn-ghost btn-lg" id="btnPlayground" href="../../hall/"><span data-icon="home"></span>플레이그라운드</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/icons.js"></script>
+<script src="../js/qr.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/net.js"></script>
+<script src="../js/board.js"></script>
+</body>
+</html>

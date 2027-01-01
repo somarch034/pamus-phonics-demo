@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="단어 퍼즐 조립 (Word Puzzle) — 뜻을 보고 빈칸을 채워 영단어를 완성해 보세요">
+  <title>단어 퍼즐 조립 · 빈칸을 채워요!</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-player" data-bgm="stopped">
+
+<div class="sky-clouds" aria-hidden="true">
+  <span class="cloud cloud-1"><span data-icon="cloud"></span></span>
+  <span class="cloud cloud-2"><span data-icon="cloud"></span></span>
+  <span class="cloud cloud-3"><span data-icon="cloud"></span></span>
+  <span class="cloud cloud-4"><span data-icon="cloud"></span></span>
+</div>
+
+<div class="app player-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>단어 퍼즐 조립</strong>
+        <span>빈칸을 채워요!</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="chip chip-me" id="meChip" hidden></span>
+      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
+    </div>
+  </header>
+
+  <div class="reconnect-badge" id="reconnectBadge" hidden role="status">
+    <span data-icon="wifiOff"></span>다시 연결 중...
+  </div>
+
+  <main class="player-main">
+
+    <!-- ===== 입장 ===== -->
+    <section class="panel join-panel" id="panelJoin">
+      <div class="join-art">
+        <span class="join-art-1" data-icon="puzzle"></span>
+        <span class="join-art-2" data-icon="tiles"></span>
+        <span class="join-art-3" data-icon="star"></span>
+      </div>
+      <h1 class="join-title">단어 퍼즐 조립</h1>
+      <p class="join-sub">뜻 힌트를 보고<br>빈칸에 알파벳을 채워 단어를 완성해 보세요!</p>
+
+      <div class="field">
+        <label for="inputRoom">방 코드</label>
+        <input id="inputRoom" class="input input-code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+      </div>
+      <div class="field">
+        <label for="inputName">이름 (별명)</label>
+        <input id="inputName" class="input" type="text" maxlength="10" autocomplete="off" placeholder="예: 민준">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btnJoin" type="button"><span data-icon="door"></span>방 입장</button>
+      <p class="join-msg" id="joinMsg" role="alert"></p>
+    </section>
+
+    <!-- ===== 방 안 ===== -->
+    <section class="panel room-panel" id="panelRoom" hidden>
+
+      <!-- 대기(로비) -->
+      <div class="subpanel" id="subLobby" hidden>
+        <div class="card lobby-wait-card">
+          <div class="wait-ico" data-icon="timer"></div>
+          <h2>곧 게임이 시작돼요!</h2>
+          <p class="wait-room">방 코드 <b id="lobbyRoomCode">ABCDE</b></p>
+          <p class="wait-sub">칠판 보드 선생님이 시작하기를 기다리는 중...</p>
+          <div class="wait-me">내 이름 <b id="lobbyMeName">-</b></div>
+          <ul class="mini-roster" id="lobbyRoster"></ul>
+          <div class="mini-bgm">
+            <span class="mini-bgm-label"><span data-icon="music"></span>배경음악</span>
+            <b id="bgmTrackName">-</b>
+            <button type="button" class="btn btn-sm btn-butter" id="btnBgmRandom"><span data-icon="refresh"></span>다른 곡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 퍼즐 풀기 -->
+      <div class="subpanel" id="subPlay" hidden>
+        <div class="play-head">
+          <span class="badge badge-round" id="stRoundBadge"><span data-icon="puzzle"></span>라운드 1</span>
+          <div class="timer-pill" id="stTimerPill"><span data-icon="timer"></span><span id="stTimer">15</span><small>초</small></div>
+        </div>
+
+        <div class="hint-card">
+          <div class="hint-label"><span data-icon="bulb"></span>뜻 힌트</div>
+          <div class="hint-text" id="stHint">-</div>
+          <div class="puzzle-pattern player-pattern" id="stPattern" aria-label="빈칸 뚫린 영어 단어"></div>
+          <div class="hint-meta"><span class="chip chip-soft" id="stScoreChip" hidden>내 점수 0점</span></div>
+        </div>
+
+        <div class="st-progress" id="stProgress" hidden></div>
+
+        <div class="input-card">
+          <div class="mode-switch" role="tablist" aria-label="입력 방식">
+            <button type="button" class="mode-btn is-active" id="modeTiles" data-mode="tiles" role="tab" aria-selected="true"><span data-icon="tiles"></span>보기 타일</button>
+            <button type="button" class="mode-btn" id="modePad" data-mode="pad" role="tab" aria-selected="false"><span data-icon="alphabet"></span>A~Z 패드</button>
+          </div>
+          <div class="tile-grid" id="tileGrid" aria-label="알파벳 보기 타일"></div>
+          <div class="alpha-pad" id="alphaPad" aria-label="A~Z 알파벳 패드" hidden></div>
+          <div class="pad-actions">
+            <button type="button" class="btn btn-ghost pad-btn" id="btnBack"><span data-icon="backspace"></span>지우기</button>
+            <button type="button" class="btn btn-ghost pad-btn" id="btnClear"><span data-icon="clear"></span>전체 지우기</button>
+          </div>
+        </div>
+
+        <p class="st-msg" id="stMsg" role="status"></p>
+
+        <div class="done-banner" id="stDone" hidden>
+          <span class="done-ico" data-icon="check"></span>
+          <div class="done-main">
+            <b id="stDoneTitle">정답! 1등 · +128점</b>
+            <small id="stDoneSub">다른 친구들이 완성할 때까지 기다려 주세요</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- 라운드 공개 -->
+      <div class="subpanel" id="subReveal" hidden>
+        <div class="reveal-card player-reveal">
+          <div class="reveal-label"><span data-icon="sparkle"></span>정답은!</div>
+          <div class="reveal-word" id="pRevealWord">-</div>
+          <div class="reveal-meaning" id="pRevealMeaning" hidden></div>
+          <div class="reveal-fastest" id="pRevealFastest" hidden></div>
+          <div class="my-result" id="pRevealMine">-</div>
+          <ul class="reveal-points" id="pRevealList"></ul>
+          <div class="reveal-next">선생님이 다음 라운드를 시작해요</div>
+        </div>
+      </div>
+
+      <!-- 최종 결과 -->
+      <div class="subpanel" id="subPodium" hidden>
+        <div class="card result-card">
+          <div class="result-crown" data-icon="crown"></div>
+          <h2>최종 결과</h2>
+          <p class="my-result" id="pPodiumMine">-</p>
+          <ol class="result-list" id="pPodiumList"></ol>
+          <p class="result-note">선생님이 새 방을 만들거나 다시 시작할 때까지 기다려 주세요.</p>
+        </div>
+      </div>
+
+      <!-- 방 닫힘 -->
+      <div class="subpanel" id="subClosed" hidden>
+        <div class="card closed-card">
+          <div class="closed-ico" data-icon="door"></div>
+          <h2 id="closedTitle">선생님이 방을 종료했어요</h2>
+          <p id="closedText">방이 정리됐어요. 새 방 코드를 받아 다시 입장해 주세요.</p>
+          <button type="button" class="btn btn-primary btn-block" id="btnClosedAction"><span data-icon="back"></span>처음으로</button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/student.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF6EC">
 <title>Chaeum Playground · 채움 플레이그라운드</title>
-<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기 · 스피드 스케치.">
+<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기 · 스피드 스케치 · 듣고 잡기 · O/X 퀴즈 서바이벌 · 단어 퍼즐 조립.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -111,21 +111,19 @@
     text-shadow: 0 2px 0 #FFFFFF, 0 12px 24px rgba(255,145,115,.26);
   }
   .hall-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-  /* 5종 카드 균형 배치 — 좁은 화면 1열 · 태블릿 2+2+1(마지막 가운데) · 데스크톱 3+2(아래 두 장 가운데 정렬) */
+  /* 8종 카드 4×2 대칭 — 좁은 화면 1열 · 태블릿 2열(4줄) · 데스크톱 4×2 */
   @media (min-width: 600px) {
-    .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
-    .hall-grid .hall-card { grid-column: span 2; }
-    .hall-grid .hall-card:nth-child(5) { grid-column: 2 / span 2; }
+    .hall-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
   }
   @media (min-width: 1120px) {
-    .hall-grid { grid-template-columns: repeat(6, 1fr); gap: 18px; }
-    .hall-grid .hall-card:nth-child(4) { grid-column: 2 / span 2; }
-    .hall-grid .hall-card:nth-child(5) { grid-column: span 2; }
-    /* 3+2 두 줄이 1366×800 한 화면에 들어오도록 살짝 압축 (제목은 1줄) */
-    .hall-grid .hall-card { padding: 20px 18px 20px; gap: 11px; }
-    .hall-grid .hall-card .art { width: 110px; height: 110px; }
-    .hall-grid .hall-card h2 { min-height: 1.2em; font-size: 26px; }
-    .hall-grid .hall-card .go { min-height: 54px; }
+    .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  }
+  @media (min-width: 1120px) {
+    /* 4×2 두 줄이 1366×800 한 화면에 들어오도록 살짝 압축 (카드 4장 폭) */
+    .hall-grid .hall-card { padding: 18px 14px 20px; gap: 10px; }
+    .hall-grid .hall-card .art { width: 100px; height: 100px; }
+    .hall-grid .hall-card h2 { min-height: 2.3em; font-size: 22px; }
+    .hall-grid .hall-card .go { min-height: 52px; font-size: 19px; }
   }
 
   /* 마시멜로 카드 (부드러운 파스텔 · 몽글몽글한 그림자) */
@@ -163,11 +161,17 @@
   .hall-card.c3 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(240,248,255,.88) 100%); }
   .hall-card.c4 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,244,226,.90) 100%); }
   .hall-card.c5 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(246,240,255,.90) 100%); }
+  .hall-card.c6 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(238,232,255,.90) 100%); }
+  .hall-card.c7 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,236,240,.90) 100%); }
+  .hall-card.c8 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,247,222,.92) 100%); }
   .hall-card.c1 .art { background: radial-gradient(circle at 32% 28%, #F3FFF9 0%, #C4F1DC 72%); }
   .hall-card.c2 .art { background: radial-gradient(circle at 32% 28%, #FFF7EE 0%, #FFD8BC 72%); }
   .hall-card.c3 .art { background: radial-gradient(circle at 32% 28%, #F3FAFF 0%, #C7E5FF 72%); }
   .hall-card.c4 .art { background: radial-gradient(circle at 32% 28%, #FFFAF0 0%, #FFE0A6 72%); }
   .hall-card.c5 .art { background: radial-gradient(circle at 32% 28%, #FBF7FF 0%, #D6C4FA 72%); }
+  .hall-card.c6 .art { background: radial-gradient(circle at 32% 28%, #F7F3FF 0%, #CFC0FB 72%); }
+  .hall-card.c7 .art { background: radial-gradient(circle at 32% 28%, #FFF7F8 0%, #FFC2CD 72%); }
+  .hall-card.c8 .art { background: radial-gradient(circle at 32% 28%, #FFFDF4 0%, #FFE1A3 72%); }
 
   .hall-card h2 {
     margin: 0; font-weight: 400; font-size: clamp(23px, 5.4vw, 28px); line-height: 1.2;
@@ -192,6 +196,9 @@
   .hall-card.c3 .go { background: linear-gradient(180deg, #D9EEFF 0%, #B4DAFF 100%); color: #365F94; }
   .hall-card.c4 .go { background: linear-gradient(180deg, #FFE2CC 0%, #FFB99C 100%); color: #7A4732; }
   .hall-card.c5 .go { background: linear-gradient(180deg, #EFE6FF 0%, #D2BDFB 100%); color: #5A4296; }
+  .hall-card.c6 .go { background: linear-gradient(180deg, #EDE4FF 0%, #C6B2FA 100%); color: #4F3E92; }
+  .hall-card.c7 .go { background: linear-gradient(180deg, #FFE0E6 0%, #FFB8C5 100%); color: #8E3B4E; }
+  .hall-card.c8 .go { background: linear-gradient(180deg, #FFF0C9 0%, #FFD98A 100%); color: #7E5418; }
 
   .hall-foot {
     text-align: center; font-size: 12px; color: var(--ink-faint);
@@ -438,6 +445,107 @@
       </div>
       <h2>스피드 스케치</h2>
       <a class="go" href="../sketch/board/">선생님 모드 시작</a>
+    </section>
+
+    <!-- 6호 · 듣고 잡기 -->
+    <section class="hall-card c6">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="듣고 잡기">
+          <!-- 구름 쿠션 -->
+          <path d="M20 104c-8 0-14-5.6-14-12.4 0-5.8 4.4-10.4 10.4-10.9 .8-7.6 8.2-12.4 15.8-11.2 4.8-7 16.6-7.8 22.4-1.2 7.4-3.6 16.4 .6 18.6 8.4 7.8 .2 14.4 6 14.4 13.2 0 8-6.8 14.1-15.6 14.1z"
+                fill="#F1EBFF" stroke="#8A6E5B" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- 머리띠 헤드폰 -->
+          <path d="M30 58C30 31 43 15 60 15s30 16 30 43" fill="none" stroke="#8A6E5B" stroke-width="7" stroke-linecap="round"/>
+          <path d="M30 58C30 31 43 15 60 15s30 16 30 43" fill="none" stroke="#B7A2F5" stroke-width="3.4" stroke-linecap="round"/>
+          <!-- 이어캡 -->
+          <rect x="18" y="50" width="21" height="32" rx="10.5" fill="#D9C9FF" stroke="#8A6E5B" stroke-width="4"/>
+          <rect x="81" y="50" width="21" height="32" rx="10.5" fill="#D9C9FF" stroke="#8A6E5B" stroke-width="4"/>
+          <path d="M24 57q3-2 6-1" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M87 57q3-2 6-1" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- 동그란 얼굴 -->
+          <circle cx="60" cy="63" r="24" fill="#FFF4E2" stroke="#8A6E5B" stroke-width="4"/>
+          <circle cx="51" cy="61" r="2.6" fill="#5E4A3C"/>
+          <circle cx="69" cy="61" r="2.6" fill="#5E4A3C"/>
+          <circle cx="52" cy="60" r=".9" fill="#FFFFFF"/>
+          <circle cx="70" cy="60" r=".9" fill="#FFFFFF"/>
+          <ellipse cx="46" cy="68" rx="3.4" ry="2" fill="#FFB7C5" opacity=".9"/>
+          <ellipse cx="74" cy="68" rx="3.4" ry="2" fill="#FFB7C5" opacity=".9"/>
+          <path d="M55 71q5 4.6 10 0" fill="none" stroke="#5E4A3C" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- 소리 파동 -->
+          <path d="M94 38q6 6 0 13" fill="none" stroke="#A98EF5" stroke-width="3" stroke-linecap="round"/>
+          <path d="M102 32q11 11 0 24" fill="none" stroke="#C9B8FA" stroke-width="3" stroke-linecap="round"/>
+          <path d="M15 38q-6 6 0 13" fill="none" stroke="#A98EF5" stroke-width="3" stroke-linecap="round"/>
+          <!-- 반짝이 -->
+          <path d="M106 92l2.2 4.8 4.8 2.2-4.8 2.2-2.2 4.8-2.2-4.8-4.8-2.2 4.8-2.2z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="14" cy="92" r="2.8" fill="#FFC9D8"/>
+        </svg>
+      </div>
+      <h2>듣고 잡기</h2>
+      <a class="go" href="../listen/board/">선생님 모드 시작</a>
+    </section>
+
+    <!-- 7호 · O/X 퀴즈 서바이벌 -->
+    <section class="hall-card c7">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="O/X 퀴즈 서바이벌">
+          <!-- 구름 쿠션 -->
+          <path d="M20 104c-8 0-14-5.6-14-12.4 0-5.8 4.4-10.4 10.4-10.9 .8-7.6 8.2-12.4 15.8-11.2 4.8-7 16.6-7.8 22.4-1.2 7.4-3.6 16.4 .6 18.6 8.4 7.8 .2 14.4 6 14.4 13.2 0 8-6.8 14.1-15.6 14.1z"
+                fill="#FFE7EC" stroke="#8A6E5B" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- O 민트 카드 -->
+          <g transform="rotate(-8 39 55)">
+            <rect x="12" y="26" width="52" height="58" rx="15" fill="#CFF5EC" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="18" y="32" width="40" height="46" rx="10" fill="#EAFFF9"/>
+            <path d="M21 33q5-3 10-2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="38" cy="55" r="13" fill="none" stroke="#2EC4B6" stroke-width="7"/>
+            <circle cx="34" cy="51" r="2.6" fill="#FFFFFF" opacity=".7"/>
+          </g>
+          <!-- X 코랄 카드 -->
+          <g transform="rotate(8 81 60)">
+            <rect x="56" y="32" width="52" height="58" rx="15" fill="#FFC6CF" stroke="#8A6E5B" stroke-width="4"/>
+            <rect x="62" y="38" width="40" height="46" rx="10" fill="#FFF0F2"/>
+            <path d="M65 39q5-3 10-2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <path d="M71 49l20 22M91 49l-20 22" fill="none" stroke="#F0576F" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <!-- 반짝이 -->
+          <path d="M101 16l2.4 5.2 5.2 2.4-5.2 2.4-2.4 5.2-2.4-5.2-5.2-2.4 5.2-2.4z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="15" cy="92" r="2.8" fill="#9FE0D4"/>
+          <circle cx="104" cy="98" r="2.6" fill="#FFC9D8"/>
+        </svg>
+      </div>
+      <h2>O/X 퀴즈 서바이벌</h2>
+      <a class="go" href="../ox/board/">선생님 모드 시작</a>
+    </section>
+
+    <!-- 8호 · 단어 퍼즐 조립 -->
+    <section class="hall-card c8">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="단어 퍼즐 조립">
+          <!-- 구름 쿠션 -->
+          <path d="M20 104c-8 0-14-5.6-14-12.4 0-5.8 4.4-10.4 10.4-10.9 .8-7.6 8.2-12.4 15.8-11.2 4.8-7 16.6-7.8 22.4-1.2 7.4-3.6 16.4 .6 18.6 8.4 7.8 .2 14.4 6 14.4 13.2 0 8-6.8 14.1-15.6 14.1z"
+                fill="#FFF0CE" stroke="#8A6E5B" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- A 퍼즐 타일 -->
+          <g transform="rotate(-7 27 66)">
+            <path d="M10 48h13a5 5 0 0 1 10 0h12v13a5 5 0 0 1 0 10v12H33a5 5 0 0 0-10 0H10V70a5 5 0 0 0 0-10z" fill="#FFE2A6" stroke="#8A6E5B" stroke-width="4" stroke-linejoin="round"/>
+            <text x="27" y="75" text-anchor="middle" font-family="Jua, sans-serif" font-size="25" fill="#8A6E5B">A</text>
+          </g>
+          <!-- 빈칸 퍼즐 타일 -->
+          <g transform="rotate(4 60 46)">
+            <rect x="41" y="22" width="38" height="42" rx="12" fill="#FFF8E8" stroke="#8A6E5B" stroke-width="4" stroke-dasharray="7 5"/>
+            <text x="60" y="52" text-anchor="middle" font-family="Jua, sans-serif" font-size="25" fill="#D9B878">?</text>
+          </g>
+          <!-- P 퍼즐 타일 -->
+          <g transform="rotate(8 88 66)">
+            <path d="M70 48h12a5 5 0 0 1 10 0h13v12a5 5 0 0 1 0 10v13H92a5 5 0 0 0-10 0H70V70a5 5 0 0 0 0-10z" fill="#FFD08A" stroke="#8A6E5B" stroke-width="4" stroke-linejoin="round"/>
+            <text x="88" y="75" text-anchor="middle" font-family="Jua, sans-serif" font-size="25" fill="#8A6E5B">P</text>
+          </g>
+          <!-- 반짝이 -->
+          <path d="M18 16l2.4 5.2 5.2 2.4-5.2 2.4-2.4 5.2-2.4-5.2-5.2-2.4 5.2-2.4z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="104" cy="24" r="3" fill="#FFC9D8"/>
+          <circle cx="105" cy="98" r="2.6" fill="#C9E8FF"/>
+        </svg>
+      </div>
+      <h2>단어 퍼즐 조립</h2>
+      <a class="go" href="../puzzle/board/">선생님 모드 시작</a>
     </section>
   </div>
 

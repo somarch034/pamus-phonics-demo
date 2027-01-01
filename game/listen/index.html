@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="듣고 잡기 (Listen &amp; Tap 스피드 퀴즈) — 들려주는 영어 단어를 4장의 카드 중에서 잡아 보세요">
+  <title>듣고 잡기 · Listen &amp; Tap</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-player" data-bgm="stopped">
+<div class="clouds" aria-hidden="true">
+  <span class="cloud cloud-1" data-icon="cloud"></span>
+  <span class="cloud cloud-2" data-icon="cloud"></span>
+  <span class="cloud cloud-3" data-icon="cloud"></span>
+</div>
+
+<div class="app player-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>듣고 잡기</strong>
+        <span>Listen &amp; Tap</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="chip chip-reconnect" id="reconnectBadge" hidden><span data-icon="refresh"></span>다시 연결 중...</span>
+      <span class="chip chip-me" id="meChip" hidden></span>
+      <button class="icon-btn" id="btnMute" type="button" aria-label="효과음 음소거"><span data-icon="soundOn"></span></button>
+    </div>
+  </header>
+
+  <main class="player-main">
+
+    <!-- ===== 입장 ===== -->
+    <section class="panel join-panel" id="panelJoin">
+      <div class="join-art">
+        <span class="join-art-1" data-icon="headphone"></span>
+        <span class="join-art-2" data-icon="speaker"></span>
+        <span class="join-art-3" data-icon="star"></span>
+      </div>
+      <h1 class="join-title">듣고 잡기</h1>
+      <p class="join-sub">들려주는 영어 단어를<br>4장의 카드 중에서 잡아 보세요!</p>
+
+      <div class="field">
+        <label for="inputRoom">방 코드</label>
+        <input id="inputRoom" class="input input-code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+      </div>
+      <div class="field">
+        <label for="inputName">이름 (별명)</label>
+        <input id="inputName" class="input" type="text" maxlength="10" autocomplete="off" placeholder="예: 민준">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btnJoin" type="button"><span data-icon="door"></span>방 입장</button>
+      <p class="join-msg" id="joinMsg" role="alert"></p>
+      <p class="join-note">개인정보는 수집하지 않아요. 이 탭을 새로고침해도 자동으로 다시 들어가요.</p>
+    </section>
+
+    <!-- ===== 방 안 ===== -->
+    <section class="panel room-panel" id="panelRoom" hidden>
+
+      <!-- 대기(로비) -->
+      <div class="subpanel" id="subLobby" hidden>
+        <div class="card lobby-wait-card">
+          <div class="wait-ico" data-icon="headphone"></div>
+          <h2>곧 게임이 시작돼요!</h2>
+          <p class="wait-room">방 코드 <b id="lobbyRoomCode">ABCDE</b></p>
+          <p class="wait-sub" id="lobbyWaitText">선생님이 시작하기를 기다리는 중...</p>
+          <div class="wait-me">내 이름 <b id="lobbyMeName">-</b></div>
+          <ul class="mini-roster" id="lobbyRoster"></ul>
+        </div>
+      </div>
+
+      <!-- 듣고 잡기 -->
+      <div class="subpanel" id="subPlay" hidden>
+        <div class="play-head">
+          <span class="badge badge-listen"><span data-icon="headphone"></span>잘 듣고 잡아!</span>
+          <span class="chip chip-round" id="playRoundChip">라운드 1</span>
+        </div>
+        <div class="play-timer-row">
+          <div class="timer-bar timer-bar-slim" id="playBar" role="progressbar" aria-label="남은 시간">
+            <div class="timer-bar-fill" id="playBarFill"></div>
+          </div>
+          <span class="play-timer" id="playTimer">8.0초</span>
+        </div>
+        <p class="play-status" id="playStatus">들려주는 단어를 빨리 잡아 보세요!</p>
+
+        <div class="card-grid" id="cardGrid"></div>
+
+        <div class="lock-badge" id="lockBadge" hidden><span data-icon="lock"></span><span id="lockText">잠깐! 1.5초</span></div>
+        <div class="feedback-banner" id="feedback" hidden role="status"></div>
+      </div>
+
+      <!-- 정답 공개 -->
+      <div class="subpanel" id="subReveal" hidden>
+        <div class="reveal-card player-reveal">
+          <div class="reveal-label"><span data-icon="sparkle"></span>정답은!</div>
+          <div class="reveal-word" id="pRevealWord">-</div>
+          <div class="reveal-meaning" id="pRevealMeaning" hidden></div>
+          <div class="my-result" id="pRevealMine">-</div>
+          <div class="fastest-banner" id="pRevealFastest" hidden>
+            <span class="fastest-medal" data-icon="medal1"></span>
+            <span class="fastest-text" id="pRevealFastestText">-</span>
+          </div>
+          <div class="reveal-next">다음 라운드까지 <b id="pRevealSec">5</b>초</div>
+        </div>
+      </div>
+
+      <!-- 최종 결과 -->
+      <div class="subpanel" id="subResult" hidden>
+        <div class="card result-card">
+          <div class="result-crown" data-icon="trophy"></div>
+          <h2 id="pResultTitle">내 순위</h2>
+          <ol class="result-list" id="pResultList"></ol>
+          <p class="result-note">선생님이 같은 방으로 다시 시작하거나 새 방을 열 때까지 기다려 주세요.</p>
+        </div>
+      </div>
+
+      <!-- 방 닫힘 -->
+      <div class="subpanel" id="subClosed" hidden>
+        <div class="card closed-card">
+          <div class="closed-ico" data-icon="door"></div>
+          <h2 id="closedTitle">선생님이 방을 종료했어요</h2>
+          <p id="closedText">선생님이 방을 정리했어요. 새 방 코드를 받아 다시 입장해 주세요.</p>
+          <button type="button" class="btn btn-primary btn-block" id="btnBackToJoin"><span data-icon="back"></span>처음으로</button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/student.js"></script>
+</body>
+</html>

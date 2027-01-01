@@ -204,7 +204,8 @@
       setFn(8, size - 1 - k2, 0);
       setFn(size - 1 - k2, 8, 0);
     }
-    setFn(8, 6, 0); setFn(6, 8, 0);
+    // (6,8)·(8,6) 은 형식 정보 자리가 아니라 타이밍 패턴(짝수 → 검정) 자리라 건드리지 않는다
+    // — 예전에 여기를 0으로 덮어 v5(37×37) QR 이 복호화에 실패했음
     // reserve version info
     if (v >= 7) {
       for (var vi = 0; vi < 6; vi++) for (var vj = 0; vj < 3; vj++) {

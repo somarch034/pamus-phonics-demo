@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="듣고 잡기 (Listen &amp; Tap 스피드 퀴즈) 칠판 보드 — 수업용 영어 듣기 게임">
+  <title>듣고 잡기 · 칠판 보드</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="page-board" data-bgm="stopped">
+<div class="clouds" aria-hidden="true">
+  <span class="cloud cloud-1" data-icon="cloud"></span>
+  <span class="cloud cloud-2" data-icon="cloud"></span>
+  <span class="cloud cloud-3" data-icon="cloud"></span>
+  <span class="cloud cloud-4" data-icon="cloud"></span>
+</div>
+
+<div class="app board-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>듣고 잡기</strong>
+        <span>칠판 보드</span>
+      </div>
+    </div>
+    <div class="topbar-mid">
+      <span class="chip chip-phase" id="phaseChip" hidden></span>
+      <span class="chip chip-round" id="roundChip" hidden></span>
+      <span class="chip chip-net" id="netChip" hidden></span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm btn-butter" id="btnReveal" type="button" hidden><span data-icon="eye"></span>정답 공개</button>
+      <button class="btn btn-sm btn-ghost" id="btnNewRoom" type="button" hidden><span data-icon="refresh"></span>새 방</button>
+      <button class="btn btn-sm btn-ghost" id="btnBackSettings" type="button" hidden aria-label="설정으로"><span data-icon="back"></span>설정</button>
+    </div>
+  </header>
+
+  <main class="board-main">
+
+    <!-- ===== 1. 방 만들기 전 설정 ===== -->
+    <section class="view view-setup" id="viewSetup">
+      <div class="setup-hero card">
+        <div class="setup-logo" data-icon="headphone"></div>
+        <div class="setup-title">
+          <h1>듣고 잡기</h1>
+          <p class="subtitle">Listen &amp; Tap 스피드 퀴즈 · 귀로 듣고 내 폰에서 잡아요!</p>
+        </div>
+        <p class="setup-desc">칠판에서 영어 단어를 <b>한 번 들려주면</b>, 학생 폰에 뜬 <b>4장의 단어 카드</b> 중에서 그 단어를 찾아 누릅니다. <b>8초</b> 안에 <b>빠르게 잡을수록 점수가 높아요!</b></p>
+      </div>
+
+      <div class="card settings-card">
+        <h2 class="card-title"><span data-icon="bulb"></span>게임 설정</h2>
+        <div id="setupSettings" class="settings-grid"></div>
+      </div>
+
+      <div class="setup-start">
+        <button class="btn btn-primary btn-xl" id="btnCreateRoom" type="button"><span data-icon="flag"></span>방 만들기</button>
+        <p class="setup-note">학생들은 같은 주소의 <code>../</code> (듣고 잡기 첫 화면)에서 방 코드를 입력하거나 QR 코드를 찍어 입장해요. · 개인정보·DB 저장 없음</p>
+      </div>
+    </section>
+
+    <!-- ===== 2. 로비 ===== -->
+    <section class="view view-lobby" id="viewLobby" hidden>
+      <div class="lobby-grid">
+        <div class="card room-card">
+          <div class="card-title"><span data-icon="door"></span>방 코드</div>
+          <div class="room-code" id="roomCodeText">ABCDE</div>
+          <div class="qr-wrap">
+            <div class="qr-box" id="qrBox" aria-label="학생 입장 QR 코드"></div>
+            <div class="qr-side">
+              <p class="qr-cap"><span data-icon="qr"></span>폰 카메라로 QR 코드를 찍으면 방 코드가 자동으로 채워져요!</p>
+              <div class="join-url-row">
+                <span class="join-url-icon" data-icon="link"></span>
+                <code class="join-url" id="joinUrl"></code>
+                <button class="btn btn-sm btn-butter" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card roster-card">
+          <div class="roster-head">
+            <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
+            <span class="roster-hint" id="rosterHint">학생이 1명 이상 입장하면 시작할 수 있어요</span>
+          </div>
+          <ul class="roster-list" id="rosterList"></ul>
+        </div>
+
+        <div class="card settings-card lobby-settings">
+          <h2 class="card-title"><span data-icon="headphone"></span>게임 설정</h2>
+          <div id="lobbySettings" class="settings-grid"></div>
+          <p class="pool-info" id="poolInfo"></p>
+        </div>
+
+        <div class="lobby-start">
+          <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+        </div>
+
+        <div class="card bgm-card" id="lobbyBgm"></div>
+      </div>
+    </section>
+
+    <!-- ===== 3. 게임 진행 ===== -->
+    <section class="view view-game" id="viewGame" hidden>
+      <div class="game-grid">
+        <div class="stage">
+          <div class="stage-head">
+            <div class="stage-info">
+              <span class="round-label" id="roundLabel">라운드 1 / 10</span>
+              <span class="chip chip-soft" id="difficultyChip">쉬움</span>
+            </div>
+            <div class="timer-num"><span id="timerText">8.0</span><small>초</small></div>
+          </div>
+
+          <div class="listen-stage" id="listenStage">
+            <div class="speaker-art" id="speakerArt">
+              <span class="speaker-ico" data-icon="headphone"></span>
+              <span class="wave wave-1" data-icon="wave"></span>
+              <span class="wave wave-2" data-icon="wave"></span>
+              <span class="wave wave-3" data-icon="wave"></span>
+            </div>
+            <p class="listen-status" id="listenStatus">영어 단어를 들려줄게요. 잘 듣고 폰에서 잡아 보세요!</p>
+            <button class="btn btn-lav btn-lg" id="btnReplay" type="button"><span data-icon="speaker"></span>다시 듣기</button>
+
+            <div class="timer-bar" id="timerBar" role="progressbar" aria-label="8초 카운트다운">
+              <div class="timer-bar-fill" id="timerBarFill"></div>
+            </div>
+
+            <div class="live-box">
+              <div class="live-title"><span data-icon="medal1"></span>누가 먼저 잡았나요?</div>
+              <ul class="live-list" id="liveList"><li class="live-empty">아직 아무도 못 잡았어요</li></ul>
+            </div>
+
+            <div class="overlay reveal-overlay" id="revealOverlay" hidden>
+              <div class="reveal-card">
+                <div class="reveal-label"><span data-icon="sparkle"></span>정답 공개!</div>
+                <div class="reveal-word" id="revealWord">-</div>
+                <div class="reveal-meaning" id="revealMeaning" hidden></div>
+                <div class="reveal-chips" id="revealChips"></div>
+                <div class="fastest-banner" id="fastestBanner" hidden>
+                  <span class="fastest-medal" data-icon="medal1"></span>
+                  <span class="fastest-text" id="fastestText">-</span>
+                </div>
+                <ul class="reveal-points" id="revealPoints"></ul>
+                <div class="reveal-foot">
+                  <span class="reveal-next">다음 라운드까지 <b id="revealSec">5</b>초</span>
+                  <button class="btn btn-primary" id="btnNextRound" type="button"><span data-icon="play"></span>다음 라운드</button>
+                  <button class="btn btn-ghost" id="btnEndFromReveal" type="button"><span data-icon="trophy"></span>결과 보기</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="card score-card">
+            <h3 class="card-title" id="scoreTitle"><span data-icon="trophy"></span>점수판</h3>
+            <ol class="score-list" id="scoreList"></ol>
+          </div>
+
+          <div class="card round-card">
+            <h3 class="card-title"><span data-icon="bulb"></span>이번 라운드</h3>
+            <div class="round-meta" id="roundMeta"></div>
+          </div>
+
+          <div class="card bgm-card" id="gameBgm"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 4. 최종 시상대 ===== -->
+    <section class="view view-result" id="viewResult" hidden>
+      <div class="card result-card board-result">
+        <div class="result-head">
+          <div class="result-crown" data-icon="trophy"></div>
+          <h1 id="resultTitle">시상식</h1>
+          <p class="result-sub" id="resultSub"></p>
+        </div>
+        <div class="podium" id="podium"></div>
+        <ol class="result-list" id="resultList"></ol>
+        <div class="result-actions">
+          <button class="btn btn-primary btn-lg" id="btnPlayAgain" type="button"><span data-icon="refresh"></span>같은 방으로 다시 하기</button>
+          <button class="btn btn-butter btn-lg" id="btnResultNewRoom" type="button"><span data-icon="flag"></span>새 방</button>
+          <button class="btn btn-ghost btn-lg" id="btnResultPlayground" type="button"><span data-icon="home"></span>플레이그라운드</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/qr.js"></script>
+<script src="../js/icons.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/net.js"></script>
+<script src="../js/board.js"></script>
+</body>
+</html>

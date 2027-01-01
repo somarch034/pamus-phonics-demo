@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="O/X 퀴즈 서바이벌 — 영어 단어와 한글 뜻, 맞으면 O 틀리면 X!">
+  <title>O/X 퀴즈 서바이벌</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-player" data-bgm="stopped">
+<div class="sky" aria-hidden="true">
+  <span class="cloud cloud-1" data-icon="cloud"></span>
+  <span class="cloud cloud-2" data-icon="cloud"></span>
+  <span class="cloud cloud-4" data-icon="cloud"></span>
+</div>
+
+<div class="reconnect-badge" id="reconnectBadge" hidden role="status" aria-live="polite">
+  <span data-icon="refresh"></span>다시 연결 중...
+</div>
+
+<div class="app player-app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" data-icon="logo"></span>
+      <div class="brand-text">
+        <strong>O/X 퀴즈 서바이벌</strong>
+        <span>영어 단어 · O / X</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="chip chip-me" id="meChip" hidden></span>
+      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
+    </div>
+  </header>
+
+  <main class="player-main">
+
+    <!-- ===== 입장 ===== -->
+    <section class="panel join-panel" id="panelJoin">
+      <div class="join-art">
+        <span class="art-logo" data-icon="logo"></span>
+        <span class="art-o" data-icon="markO"></span>
+        <span class="art-x" data-icon="markX"></span>
+        <span class="art-cloud" data-icon="cloud"></span>
+      </div>
+      <h1 class="join-title">O/X 퀴즈 서바이벌</h1>
+      <p class="join-sub">칠판에 뜬 <b>영어 단어</b>와 <b>한글 뜻</b>이<br>맞으면 <b style="color:#1c9d92">O</b>, 틀리면 <b style="color:#e9496a">X</b>를 눌러요!</p>
+
+      <div class="field">
+        <label for="inputRoom">방 코드</label>
+        <input id="inputRoom" class="input input-code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+      </div>
+      <div class="field">
+        <label for="inputName">이름 (별명)</label>
+        <input id="inputName" class="input" type="text" maxlength="10" autocomplete="off" placeholder="예: 민준">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="btnJoin" type="button"><span data-icon="door"></span>방 입장</button>
+      <p class="join-msg" id="joinMsg" role="alert"></p>
+    </section>
+
+    <!-- ===== 방 안 ===== -->
+    <section class="panel room-panel" id="panelRoom" hidden>
+
+      <!-- 대기(로비) -->
+      <div class="subpanel" id="subLobby" hidden>
+        <div class="card lobby-wait-card">
+          <div class="wait-ico" data-icon="cloud"></div>
+          <h2>곧 게임이 시작돼요!</h2>
+          <p class="wait-room">방 코드 <b id="lobbyRoomCode">ABCDE</b></p>
+          <p class="wait-sub" id="lobbyWaitText">칠판 보드의 선생님이 시작하기를 기다리는 중...</p>
+          <div class="wait-me">내 이름 <b id="lobbyMeName">-</b><span class="chip chip-soft" id="lobbyModeChip">서바이벌</span></div>
+          <ul class="mini-roster" id="lobbyRoster"></ul>
+        </div>
+      </div>
+
+      <!-- 문제 풀기 / 관전 -->
+      <div class="subpanel" id="subPlay" hidden>
+        <div class="play-head">
+          <div class="play-head-chips">
+            <span class="chip chip-mode" id="playModeChip">서바이벌</span>
+            <span class="chip chip-round" id="playRoundChip">라운드 1 / 10</span>
+          </div>
+          <div class="my-timer" id="myTimer"><span id="myTimerSec">5</span><small>초</small></div>
+        </div>
+
+        <div class="spectator-card" id="spectatorCard" hidden>
+          <span class="spectator-badge"><span data-icon="eye"></span>관전 중</span>
+          <h2>탈락했어요!</h2>
+          <p>다음 문제부터는 이 화면에서 친구들을 실시간으로 지켜볼 수 있어요.</p>
+        </div>
+
+        <div class="p-question">
+          <div class="p-q-kicker" id="playKicker">이 짝이 맞을까요?</div>
+          <div class="p-q-word" id="playWord">apple</div>
+          <div class="p-q-meaning" id="playMeaning">사과</div>
+        </div>
+
+        <div class="p-count-bar"><div class="p-count-fill" id="playCountFill"></div></div>
+
+        <div class="ox-buttons" id="answerArea">
+          <button class="ox-btn btn-o" id="btnO" type="button" aria-label="O 맞아요">
+            <span class="ox-letter">O</span>
+            <span class="ox-sub">맞아요</span>
+          </button>
+          <button class="ox-btn btn-x" id="btnX" type="button" aria-label="X 아니에요">
+            <span class="ox-letter">X</span>
+            <span class="ox-sub">아니에요</span>
+          </button>
+        </div>
+        <p class="p-status" id="playStatus" role="status"></p>
+
+        <div class="live-summary" id="liveSummary" hidden>
+          <div class="live-box sum-o"><b id="liveO">0</b><small>O 눌렀어요</small></div>
+          <div class="live-box sum-x"><b id="liveX">0</b><small>X 눌렀어요</small></div>
+          <div class="live-box sum-wait"><b id="liveWait">0</b><small>아직이에요</small></div>
+        </div>
+      </div>
+
+      <!-- 라운드 공개 -->
+      <div class="subpanel reveal-panel" id="subReveal" hidden>
+        <div class="my-result-card" id="myResultCard">
+          <div class="my-result-ico" id="myResultIco" data-icon="check"></div>
+          <div class="my-result-title" id="myResultTitle">정답!</div>
+          <div class="my-result-sub" id="myResultSub">-</div>
+          <div class="my-result-pts" id="myResultPts">내 점수 0점</div>
+        </div>
+
+        <div class="reveal-pair-card">
+          <div class="rp-label">올바른 짝</div>
+          <div class="rp-line">
+            <span class="rp-word" id="rpWord">apple</span>
+            <span class="rp-eq">=</span>
+            <span class="rp-meaning" id="rpMeaning">사과</span>
+          </div>
+          <div class="rp-answer" id="rpAnswer">정답은 <b>O</b> 였어요!</div>
+          <div class="rp-answer" id="rpWrongNote" hidden></div>
+        </div>
+
+        <div class="mini-board" id="miniBoard"></div>
+        <div class="reveal-next-line" id="revealNextLine">다음 문제까지 <b id="pRevealSec">4</b>초</div>
+      </div>
+
+      <!-- 최종 결과 -->
+      <div class="subpanel" id="subResult" hidden>
+        <div class="card result-card">
+          <div class="result-crown" data-icon="crown"></div>
+          <h2 id="pResultTitle">게임 결과</h2>
+          <p class="result-my-rank" id="pResultMine">내 순위 -</p>
+          <ol class="result-list" id="pResultList"></ol>
+          <p class="result-note">선생님이 <b>같은 방으로 다시 하기</b>를 누르면 이어서 다시 시작해요.</p>
+        </div>
+      </div>
+
+      <!-- 방 닫힘 -->
+      <div class="subpanel" id="subClosed" hidden>
+        <div class="card closed-card">
+          <div class="closed-ico" data-icon="door"></div>
+          <h2 id="closedTitle">선생님이 방을 종료했어요</h2>
+          <p id="closedText">새 방이 열렸어요! 선생님이 알려 준 새 방 코드를 입력해 입장해 주세요.</p>
+          <button type="button" class="btn btn-primary btn-block" id="btnBackToJoin"><span data-icon="back"></span>처음으로</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 리더스채움학원 · CHAEUM STUDIOS</footer>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/student.js"></script>
+</body>
+</html>
