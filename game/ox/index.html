@@ -31,7 +31,6 @@
     </div>
     <div class="topbar-actions">
       <span class="chip chip-me" id="meChip" hidden></span>
-      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
     </div>
   </header>
 
@@ -171,6 +170,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/icons.js"></script>
+<script>window.OX_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 효과음만 */</script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
 <script src="js/student.js"></script>

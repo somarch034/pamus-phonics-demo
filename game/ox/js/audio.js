@@ -365,6 +365,7 @@
   }
 
   function play() {
+    if (global.OX_NO_BGM) return;   /* 학생 폰: 노래(BGM) 금지 — 효과음만 */
     wantPlayWhileHidden = false;
     if (typeof document !== 'undefined' && document.hidden) { wantPlayWhileHidden = true; hiddenPaused = true; return; }
     if (!ensureCtx()) return;
@@ -425,6 +426,7 @@
 
   function unlock() {
     /* 사용자 제스처 때 호출: 음소거가 아니고 재생 의도가 있으면 깨우기 */
+    if (global.OX_NO_BGM) return;
     if (muted) return;
     if (ensureCtx() && playing && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
       resume();

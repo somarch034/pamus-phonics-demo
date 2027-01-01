@@ -58,6 +58,8 @@
     timerHandle: null,
     hbHandle: null,
     badgeHandle: null,
+    helloHandle: null,
+    helloLeft: 0,
     lastScore: 0
   };
 
@@ -78,13 +80,32 @@
   function markHeard() {
     S.lastHostMsgAt = now();
     S.everHeardHost = true;
+    stopHelloRetry();
     show($('#reconnectBadge'), false);
+  }
+  /* hello 재전송: P2P 데이터 채널이 열리기 전에 보낸 hello 가 사라져도
+     보드가 우리를 알 수 있게, 첫 응답을 받을 때까지 hello 를 다시 보냅니다. */
+  function stopHelloRetry() {
+    if (S.helloHandle) { clearInterval(S.helloHandle); S.helloHandle = null; }
+  }
+  function sendHello(resume) {
+    if (!S.net || !S.inRoom) return;
+    S.net.send({ type: 'hello', name: S.name, resume: !!resume });
+  }
+  function startHelloRetry(resume) {
+    stopHelloRetry();
+    S.helloLeft = 30;
+    S.helloHandle = setInterval(function () {
+      if (!S.net || !S.inRoom || S.everHeardHost || S.helloLeft <= 0) { stopHelloRetry(); return; }
+      S.helloLeft--;
+      sendHello(true);
+    }, 600);
   }
   function startHeartbeat() {
     clearInterval(S.hbHandle);
     S.hbHandle = setInterval(function () {
       if (!S.net || !S.inRoom) return;
-      S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase });
+      S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase, name: S.name });
     }, HEARTBEAT_MS);
     clearInterval(S.badgeHandle);
     S.badgeHandle = setInterval(function () {
@@ -123,6 +144,7 @@
     S.joinedAt = now();
     S.lastHostMsgAt = now();
     S.everHeardHost = false;
+    S.lastTickSec = 0;
     S.roundId = null; S.revealShownId = null; S.podiumShown = false;
     S.pendingClosed = null;
 
@@ -137,14 +159,14 @@
     if (S.net) { try { S.net.close(); } catch (e) { /* ignore */ } }
     S.net = Net.join(code, S.playerId, {
       onMessage: onMessage,
-      onTransport: function () { /* 전송 상태는 하트비트 배지로 판단 */ }
+      onTransport: function () { /* 전송 상태는 하트비트 배지로 판단 */ },
+      /* P2P 데이터 채널이 열린 바로 그 순간 hello 를 다시 보냅니다 (실제 폰은 BroadcastChannel 이 닿지 않음) */
+      onPeerOpen: function () { sendHello(true); }
     });
-    S.net.send({ type: 'hello', name: name, resume: !!isRejoin });
+    sendHello(isRejoin);
+    startHelloRetry(isRejoin);
     Net.saveSession({ roomCode: code, playerId: S.playerId, name: name });
     startHeartbeat();
-    Audio.unlock();
-    Audio.play();
-    updateBgmLabel();
   }
 
   function onJoinClick() {
@@ -153,13 +175,12 @@
     if (code.length < 3) { setJoinMsg('방 코드를 정확히 입력해 주세요. (예: ABCDE)', 'error'); return; }
     if (!name) { setJoinMsg('이름(별명)을 입력해 주세요.', 'error'); return; }
     setJoinMsg('');
-    Audio.unlock();
     joinRoom(code, name, null, false);
-    Audio.play();
   }
 
   function leaveRoom(keepSession) {
     stopHeartbeat();
+    stopHelloRetry();
     clearInterval(S.timerHandle); S.timerHandle = null;
     if (S.net) { try { S.net.close(); } catch (e) { /* ignore */ } S.net = null; }
     S.inRoom = false;
@@ -175,7 +196,6 @@
     $('#inputRoom').value = prefillCode || '';
     if (prefillName) $('#inputName').value = prefillName;
     setJoinMsg('');
-    Audio.pause();
   }
 
   /* ---------------- 메시지 ---------------- */
@@ -199,7 +219,6 @@
     if (!st) return;
     S.phase = st.phase;
     if (st.players) updateScoreChip(st.players);
-    if (st.bgmTrack && st.bgmTrack !== Audio.getTrack()) { Audio.setTrack(st.bgmTrack); updateBgmLabel(); }
     if (st.phase === 'lobby') {
       S.roundId = null; S.round = null;
       clearInterval(S.timerHandle); S.timerHandle = null;
@@ -244,12 +263,6 @@
     }
     var waitSub = $('.wait-sub');
     if (waitSub) waitSub.textContent = '칠판 보드 선생님이 시작하기를 기다리는 중...';
-    updateBgmLabel();
-  }
-
-  function updateBgmLabel() {
-    var el = $('#bgmTrackName');
-    if (el) el.textContent = Audio.isMuted() ? '음소거' : '랜덤 재생 중';
   }
 
   /* ---------------- 라운드 시작 ---------------- */
@@ -274,7 +287,6 @@
     show($('#stDone'), false);
     renderPlay();
     startLocalTimer();
-    Audio.play();
     Audio.sfx('pop');
   }
 
@@ -618,7 +630,6 @@
     clearInterval(S.timerHandle); S.timerHandle = null;
     $('#pRevealWord').textContent = '-';
     subpanel('subLobby');
-    Audio.play();
   }
 
   function onRoomClosed(msg) {
@@ -626,6 +637,7 @@
     var newCode = msg && msg.newRoomCode;
     clearInterval(S.timerHandle); S.timerHandle = null;
     stopHeartbeat();
+    stopHelloRetry();
     if (S.net) { try { S.net.close(); } catch (e) { /* ignore */ } S.net = null; }
     S.inRoom = false;
     Net.clearSession();
@@ -637,7 +649,6 @@
     var btn = $('#btnClosedAction');
     btn.innerHTML = reason === 'new_room' ? Icons.svg('door', 20) + '새 방 입장' : Icons.svg('back', 20) + '처음으로';
     subpanel('subClosed');
-    Audio.pause();
   }
 
   function onClosedAction() {
@@ -656,18 +667,6 @@
     $('#inputName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') onJoinClick(); });
     $('#inputRoom').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('#inputName').focus(); });
     $('#inputRoom').addEventListener('input', function () { this.value = normalizeCode(this.value); });
-
-    $('#btnBgmMute').addEventListener('click', function () {
-      Audio.unlock();
-      Audio.toggleMute();
-      refreshMuteIcon();
-      updateBgmLabel();
-    });
-    $('#btnBgmRandom').addEventListener('click', function () {
-      Audio.unlock();
-      Audio.randomTrack();
-      updateBgmLabel();
-    });
 
     $('#tileGrid').addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.letter-tile') : null;
@@ -714,31 +713,16 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && S.net && S.inRoom) S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase });
+      if (!document.hidden && S.net && S.inRoom) S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase, name: S.name });
     });
     window.addEventListener('pagehide', function () {
       // 세션은 유지(새로고침·탭 복귀 대비). 방 종료는 선생님 몫.
     });
   }
 
-  function refreshMuteIcon() {
-    var slot = $('#btnBgmMute [data-icon]');
-    if (!slot) return;
-    var want = Audio.isMuted() ? 'soundOff' : 'soundOn';
-    if (slot.getAttribute('data-icon') !== want) {
-      slot.setAttribute('data-icon', want);
-      slot.removeAttribute('data-icon-done');
-      Icons.mount($('#btnBgmMute'));
-    }
-    $('#btnBgmMute').classList.toggle('is-muted', Audio.isMuted());
-  }
-
   function init() {
     bind();
     if (Icons) Icons.mount();
-    if (Audio && Audio.onChange) {
-      Audio.onChange(function () { refreshMuteIcon(); updateBgmLabel(); });
-    }
     var params = new URLSearchParams(window.location.search);
     var queryRoom = normalizeCode(params.get('room') || '');
     if (queryRoom) $('#inputRoom').value = queryRoom;

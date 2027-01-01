@@ -131,6 +131,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
 .icon-btn.is-muted { background: #f6ecf0; opacity: .85; }
+.icon-btn-sm { width: 38px; height: 38px; font-size: 18px; box-shadow: 0 3px 0 var(--line), var(--shadow-sm); }
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -270,26 +271,56 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* ================= 7. 보드: 로비 ================= */
 .view-lobby { max-width: 1460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+/* 8종 공통 표준: 왼쪽 = 방 코드 + QR 크게 / 오른쪽 위 = 입장 학생 / 오른쪽 아래 = 설정 + BGM + 게임 시작 */
 .lobby-grid {
-  display: grid; gap: 14px 18px;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  grid-template-areas: "room roster" "settings roster" "start bgm";
+  display: grid; gap: 12px 16px;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-areas: "room roster" "room settings" "room bottom";
   align-items: stretch;
 }
-.lobby-grid > .card { padding: 16px 20px; }
-.lobby-grid .room-card { grid-area: room; }
+.lobby-grid > .card { padding: 14px 18px; }
+.lobby-grid .room-card {
+  grid-area: room; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px;
+  padding: 16px 20px 14px;
+}
+.lobby-grid .room-card .card-title { margin-bottom: 0; justify-content: center; }
 .lobby-grid .roster-card { grid-area: roster; display: flex; flex-direction: column; min-height: 0; }
 .lobby-grid .lobby-settings { grid-area: settings; }
-.lobby-grid .lobby-start { grid-area: start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-.lobby-grid .bgm-card { grid-area: bgm; }
-.lobby-settings .settings-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 18px; }
+.lobby-grid .lobby-bottom {
+  grid-area: bottom; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; align-items: stretch;
+}
+.lobby-bottom .bgm-card { padding: 12px 16px; }
+.lobby-bottom .lobby-start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 168px; }
+.lobby-start .btn-xl { font-size: 21px; padding: 16px 24px; box-shadow: 0 6px 0 #e9496a, var(--shadow-pop); }
+.lobby-start .pool-info { margin-top: 0; text-align: center; font-size: 12.5px; }
+
+/* 오른쪽 설정 조밀하게 */
+.lobby-settings .card-title { margin-bottom: 6px; font-size: 15px; }
+.lobby-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.lobby-settings .setting { gap: 4px; }
+.lobby-settings .setting-label { font-size: 12.5px; }
+.lobby-settings .seg { padding: 3px; gap: 4px; }
+.lobby-settings .seg-btn { padding: 6px 12px; font-size: 13px; }
+.lobby-settings .select { padding: 7px 30px 7px 12px; font-size: 13.5px; box-shadow: 0 3px 0 var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-settings .pool-info { margin-top: 6px; font-size: 12px; }
+.lobby-grid .roster-head .card-title { margin-bottom: 4px; font-size: 15px; }
+.lobby-grid .roster-list { max-height: 132px; gap: 7px; margin-top: 2px; padding: 2px 2px 4px; }
+.lobby-grid .roster-empty { padding: 16px 10px; }
+/* 로비 BGM 카드 컴팩트 */
+.lobby-grid .bgm-panel { gap: 6px; }
+.lobby-grid .bgm-title { font-size: 14px; }
+.lobby-grid .bgm-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.lobby-grid .bgm-track { padding: 5px 8px; font-size: 12px; border-radius: 12px; gap: 1px; }
+.lobby-grid .bgm-track-bpm { display: none; }
+.lobby-grid .bgm-row { gap: 8px; }
+.lobby-grid .bgm-mute { width: 34px; height: 34px; font-size: 16px; }
+.lobby-grid .bgm-hint { display: none; }
 
 .room-card { background: linear-gradient(160deg, #ffffff 0%, #fff4f6 100%); }
-.room-inner { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.room-left { flex: 1 1 240px; min-width: 0; }
 .room-code {
-  font-size: 62px; font-weight: 900; letter-spacing: .14em;
-  line-height: 1; text-align: left; padding: 4px 0 8px;
+  font-size: clamp(52px, 5.4vw, 84px); font-weight: 900; letter-spacing: .14em;
+  line-height: 1; text-align: center; padding: 0 0 2px .14em;
   color: var(--ink);
   text-shadow: 4px 4px 0 var(--coral-soft);
   user-select: all;
@@ -299,15 +330,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .join-url {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   background: #fff; border: 2px dashed var(--line); border-radius: 12px;
-  padding: 8px 11px; font-size: 12.5px; color: var(--ink-soft);
+  padding: 7px 10px; font-size: 12px; color: var(--ink-soft);
 }
-.room-note { margin-top: 9px; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+.room-note { margin-top: 0; font-size: 12px; color: var(--ink-soft); font-weight: 600; text-align: center; }
 .qr-box {
-  flex: none; width: 168px; height: 168px; border-radius: 22px; background: #fff;
+  flex: 1 1 auto; align-self: center; width: min(360px, 42vh); height: min(360px, 42vh);
+  min-width: 200px; min-height: 200px; border-radius: 24px; background: #fff;
   box-shadow: 0 6px 18px rgba(255, 107, 129, .14), inset 0 0 0 2px var(--coral-soft);
-  display: flex; align-items: center; justify-content: center; padding: 8px;
+  display: flex; align-items: center; justify-content: center; padding: 10px;
 }
-.qr-box .qr-svg { width: 100%; height: 100%; display: block; border-radius: 12px; }
+.qr-box .qr-svg { width: 100%; height: 100%; display: block; border-radius: 10px; }
 
 .roster-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .roster-head .card-title { margin-bottom: 8px; }
@@ -378,9 +410,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .bgm-hint { font-size: 12px; color: var(--ink-faint); font-weight: 700; white-space: nowrap; }
 
 /* ================= 9. 보드: 게임 진행 ================= */
-.view-game { max-width: 1460px; margin: 0 auto; min-height: calc(100vh - 112px); display: flex; flex-direction: column; }
+.view-game { max-width: 1780px; margin: 0 auto; min-height: calc(100vh - 132px); display: flex; flex-direction: column; }
+/* 게임 중: 오른쪽 = 실시간 등수판만 / 왼쪽 = 무대 크게 */
 .game-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px 18px; align-items: stretch;
+  display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 14px 14px; align-items: stretch;
   flex: 1;
 }
 .stage {
@@ -777,10 +810,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .topbar { padding: 8px 12px 6px; }
   .lobby-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "room" "start" "roster" "settings" "bgm";
+    grid-template-areas: "room" "roster" "settings" "bottom";
   }
+  .lobby-bottom { grid-template-columns: minmax(0, 1fr); }
   .room-code { font-size: 46px; }
-  .qr-box { width: 132px; height: 132px; }
+  .qr-box { width: 220px; height: 220px; min-width: 0; min-height: 0; }
   .view-setup .setup-title h1 { font-size: 32px; }
   .setup-logo { width: 84px; height: 84px; font-size: 60px; border-radius: 26px; }
   .q-word { font-size: clamp(44px, 13vw, 84px); }

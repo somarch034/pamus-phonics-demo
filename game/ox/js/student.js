@@ -119,25 +119,9 @@
     return null;
   }
 
-  /* ---------------- 오디오 규칙 ---------------- */
-  function applyAudioRule(phase) {
-    if (!Audio) return;
-    if (phase === 'lobby' || phase === 'playing') Audio.play();
-    else Audio.pause();
-  }
-  function updateMuteIcon() {
-    var btn = $('#btnBgmMute');
-    if (!btn) return;
-    var slot = btn.querySelector('[data-icon]');
-    if (!slot) return;
-    var want = Audio.isMuted() ? 'soundOff' : 'soundOn';
-    if (slot.getAttribute('data-icon') !== want) {
-      slot.setAttribute('data-icon', want);
-      slot.removeAttribute('data-icon-done');
-      Icons.mount(btn);
-    }
-    btn.classList.toggle('is-muted', Audio.isMuted());
-  }
+  /* ---------------- 오디오 규칙 ----------------
+   * 학생 폰은 노래(BGM)를 절대 재생하지 않습니다 — 효과음(sfx)만 냅니다.
+   * 배경음악은 선생님 칠판 보드에서만 나옵니다. */
 
   /* ---------------- 입장 / 재입장 ---------------- */
   function sendJoin() {
@@ -220,7 +204,6 @@
     $('#meChip').hidden = true;
     showScreen('join');
     $('#joinMsg').textContent = msg || '';
-    if (Audio) Audio.pause();
   }
 
   /* ---------------- 통신 이벤트 ---------------- */
@@ -274,7 +257,6 @@
     if (st.roomCode) S.roomCode = st.roomCode;
     S.me = findMe(st);
 
-    if (st.bgm && st.bgm.track && Audio && Audio.getTrack() !== st.bgm.track) Audio.setTrack(st.bgm.track);
     if (S.me) {
       S.name = S.me.name;
       $('#meChip').textContent = S.name;
@@ -294,8 +276,6 @@
     } else if (st.phase === 'podium') {
       handleResult(st);
     }
-    applyAudioRule(st.phase);
-    updateMuteIcon();
   }
 
   function renderLobby(st) {
@@ -565,7 +545,6 @@
       title.textContent = '선생님이 방을 종료했어요';
       text.textContent = '선생님이 방을 정리했어요. 다시 하려면 새 방 코드를 입력해 주세요.';
     }
-    if (Audio) Audio.pause();
     showScreen('closed');
   }
 
@@ -589,7 +568,6 @@
   /* ---------------- 초기화 ---------------- */
   function init() {
     Icons.mount();
-    updateMuteIcon();
 
     /* URL ?room=CODE 자동 입력 + sessionStorage 자동 재입장 */
     var params = new URLSearchParams(location.search);
@@ -624,14 +602,6 @@
       $('#inputName').value = S.name || $('#inputName').value;
       showScreen('join');
     });
-
-    $('#btnBgmMute').addEventListener('click', function () {
-      Audio.toggleMute();
-      updateMuteIcon();
-    });
-
-    document.addEventListener('pointerdown', function () { if (Audio) Audio.unlock(); }, { passive: true });
-    if (Audio && Audio.onChange) Audio.onChange(updateMuteIcon);
 
     setInterval(tickLoop, 100);
 

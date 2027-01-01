@@ -31,6 +31,7 @@
       <span class="chip chip-net" id="netChip" hidden></span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn icon-btn-sm" id="btnBoardMute" type="button" aria-label="배경음악 음소거" title="배경음악 음소거"><span data-icon="soundOn"></span></button>
       <button class="btn btn-sm btn-butter" id="btnReveal" type="button" hidden><span data-icon="eye"></span>정답 공개</button>
       <button class="btn btn-sm btn-soft" id="btnEndGame" type="button" hidden><span data-icon="trophy"></span>게임 끝내기</button>
       <button class="btn btn-sm btn-ghost" id="btnNewRoom" type="button" hidden><span data-icon="refresh"></span>새 방</button>
@@ -67,19 +68,15 @@
     <section class="view view-lobby" id="viewLobby" hidden>
       <div class="lobby-grid">
         <div class="card room-card">
-          <div class="room-inner">
-            <div class="room-left">
-              <div class="card-title"><span data-icon="door"></span>방 코드</div>
-              <div class="room-code" id="roomCodeText">ABCDE</div>
-              <div class="join-url-row">
-                <span class="join-url-icon" data-icon="link"></span>
-                <code class="join-url" id="joinUrl"></code>
-                <button class="btn btn-sm btn-soft" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
-              </div>
-              <p class="room-note">학생 폰으로 QR을 찍거나 위 주소를 열면 방 코드가 자동으로 들어가요. (같은 와이파이에서 자동 P2P 연결)</p>
-            </div>
-            <div class="qr-box" id="qrBox" aria-label="학생 입장 QR 코드"></div>
+          <div class="card-title"><span data-icon="door"></span>방 코드</div>
+          <div class="room-code" id="roomCodeText">ABCDE</div>
+          <div class="qr-box" id="qrBox" aria-label="학생 입장 QR 코드"></div>
+          <div class="join-url-row">
+            <span class="join-url-icon" data-icon="link"></span>
+            <code class="join-url" id="joinUrl"></code>
+            <button class="btn btn-sm btn-soft" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
           </div>
+          <p class="room-note">학생 폰으로 QR을 찍거나 위 주소를 열면 방 코드가 자동으로 들어가요. (같은 와이파이에서 자동 P2P 연결)</p>
         </div>
 
         <div class="card roster-card">
@@ -96,12 +93,13 @@
           <p class="pool-info" id="poolInfo"></p>
         </div>
 
-        <div class="lobby-start">
-          <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
-          <span class="pool-info" id="startHint">학생을 기다리는 중...</span>
+        <div class="lobby-bottom">
+          <div class="card bgm-card" id="lobbyBgm"></div>
+          <div class="lobby-start">
+            <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+            <span class="pool-info" id="startHint">학생을 기다리는 중...</span>
+          </div>
         </div>
-
-        <div class="card bgm-card" id="lobbyBgm"></div>
       </div>
     </section>
 
@@ -160,14 +158,9 @@
 
         <aside class="side">
           <div class="card score-card">
-            <h3 class="card-title"><span data-icon="trophy"></span>점수판</h3>
+            <h3 class="card-title"><span data-icon="trophy"></span>실시간 등수판</h3>
             <ol class="score-list" id="scoreList"></ol>
             <div class="score-foot"><span>생존 <b id="footAlive">0</b></span><span>탈락 <b id="footOut" style="color:#e9496a">0</b></span><span id="footRound">라운드 0/0</span></div>
-          </div>
-
-          <div class="card round-card">
-            <h3 class="card-title"><span data-icon="heart"></span>이번 라운드</h3>
-            <div class="round-meta" id="roundMeta"></div>
           </div>
         </aside>
       </div>

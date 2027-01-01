@@ -106,7 +106,7 @@
 
   /* ---------------- 상수 & 상태 ---------------- */
   var PHASE = { SETUP: 'setup', LOBBY: 'lobby', PLAYING: 'playing', REVEAL: 'reveal', PODIUM: 'podium' };
-  var REVEAL_MS = 6000;
+  var REVEAL_MS = 1500;
   var HEARTBEAT_TIMEOUT = 11000;
   var MAX_PLAYERS = 40;
   var DIFF_LABEL = { easy: '쉬움 · 빈칸 1~2칸', normal: '보통 · 빈칸 2~3칸', hard: '어려움 · 절반 이상' };
@@ -434,6 +434,8 @@
   function onSyncReq(pid, msg) {
     if (!pid || !G.host) return;
     var p = findPlayer(pid);
+    /* 아직 hello 를 못 받은 학생이 상태를 물어오면 이름으로 새로 등록 (P2P 첫 hello 유실 자가 회복) */
+    if (!p && msg.name) { onHello(pid, { name: msg.name, resume: true }); return; }
     if (p && !p.connected) { p.connected = true; renderAll(); broadcastState(); }
     G.host.send(pid, { type: 'state', state: buildState() });
     if (msg.needRound !== false && G.phase === PHASE.PLAYING && G.round && (!msg.roundId || msg.roundId !== G.round.id)) sendRoundTo(pid);
@@ -605,7 +607,7 @@
     $('#joinUrl').textContent = url;
     var canvas = $('#qrCanvas');
     try {
-      QR.drawToCanvas(canvas, url, { size: 196, quiet: 4, dark: '#3d2c12', light: '#ffffff' });
+      QR.drawToCanvas(canvas, url, { size: 320, quiet: 4, dark: '#3d2c12', light: '#ffffff' });
       $('#qrNote').textContent = '카메라로 찍으면 방 코드가 자동으로 들어가요';
     } catch (e) {
       var ctx = canvas.getContext && canvas.getContext('2d');
@@ -671,6 +673,7 @@
       }).join('');
     }
     var list = $('#correctList');
+    if (!list) return;   /* 게임 화면에는 등수판만 (완성 현황은 무대 위 finishedStrip 으로 충분) */
     var done = {};
     r.completed.forEach(function (c) { done[c.playerId] = c; });
     var pending = G.players.filter(function (p) { return !done[p.id]; });
@@ -854,6 +857,21 @@
   }
 
   /* ---------------- 초기화 ---------------- */
+  function syncBoardMuteIcon() {
+    var btn = $('#btnBoardMute');
+    if (!btn || !Audio) return;
+    var slot = btn.querySelector('[data-icon]');
+    if (!slot) return;
+    var want = Audio.isMuted() ? 'soundOff' : 'soundOn';
+    if (slot.getAttribute('data-icon') !== want) {
+      slot.setAttribute('data-icon', want);
+      slot.removeAttribute('data-icon-done');
+      if (window.ChaeumPuzzleIcons) window.ChaeumPuzzleIcons.mount(btn);
+    }
+    btn.classList.toggle('is-muted', Audio.isMuted());
+    btn.setAttribute('aria-pressed', Audio.isMuted() ? 'true' : 'false');
+  }
+
   function bind() {
     document.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('[data-setting]') : null;
@@ -907,13 +925,22 @@
     bind();
     if (Audio && Audio.mount) {
       Audio.mount($('#lobbyBgm'));
-      Audio.mount($('#gameBgm'));
     }
     if (Audio && Audio.onChange) {
       Audio.onChange(function (st) {
+        syncBoardMuteIcon();
         if (G.host && st.trackId !== G.lastBgmTrack) broadcastState();
       });
     }
+    var boardMute = $('#btnBoardMute');
+    if (boardMute) {
+      boardMute.addEventListener('click', function () {
+        if (!Audio) return;
+        Audio.toggleMute();
+        syncBoardMuteIcon();
+      });
+    }
+    syncBoardMuteIcon();
     if (window.ChaeumPuzzleIcons) window.ChaeumPuzzleIcons.mount();
     renderSettingsForms();
     renderScoreboard();

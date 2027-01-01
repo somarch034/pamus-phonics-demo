@@ -29,7 +29,6 @@
     </div>
     <div class="topbar-actions">
       <span class="chip chip-me" id="meChip" hidden></span>
-      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
     </div>
   </header>
 
@@ -73,11 +72,6 @@
           <p class="wait-sub">칠판 보드 선생님이 시작하기를 기다리는 중...</p>
           <div class="wait-me">내 이름 <b id="lobbyMeName">-</b></div>
           <ul class="mini-roster" id="lobbyRoster"></ul>
-          <div class="mini-bgm">
-            <span class="mini-bgm-label"><span data-icon="music"></span>배경음악</span>
-            <b id="bgmTrackName">-</b>
-            <button type="button" class="btn btn-sm btn-butter" id="btnBgmRandom"><span data-icon="refresh"></span>다른 곡</button>
-          </div>
         </div>
       </div>
 
@@ -164,6 +158,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/icons.js"></script>
+<script>window.CHAEUM_PUZZLE_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 효과음만 */</script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
 <script src="js/student.js"></script>

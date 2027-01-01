@@ -403,7 +403,9 @@
   }
   function onChange(fn) { if (typeof fn === 'function') changeListeners.push(fn); }
 
+  function bgmDisabled() { return !!global.CHAEUM_PUZZLE_NO_BGM; }
   function play() {
+    if (bgmDisabled()) return;   /* 학생 폰: 노래(BGM) 금지 — 효과음만 */
     wantPlayWhileHidden = false;
     if (document.hidden) { wantPlayWhileHidden = true; hiddenPaused = true; return; }
     if (!ensureCtx()) return;
@@ -459,6 +461,7 @@
   }
 
   function unlock() {
+    if (bgmDisabled()) return;
     if (!ensureCtx()) return;
     if (playing) resumeCtx();
   }

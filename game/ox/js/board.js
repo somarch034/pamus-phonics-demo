@@ -123,7 +123,7 @@
 
   /* ---------------- 상수 & 상태 ---------------- */
   var PHASE = { SETUP: 'setup', LOBBY: 'lobby', PLAYING: 'playing', REVEAL: 'reveal', PODIUM: 'podium' };
-  var REVEAL_MS = 4000;
+  var REVEAL_MS = 1500;
   var MAX_PLAYERS = 40;
   var MAX_ROUNDS = 20;
 
@@ -570,8 +570,10 @@
 
   function applyBgmRule() {
     if (!Audio) return;
-    if (G.phase === PHASE.LOBBY || G.phase === PHASE.PLAYING) Audio.play();
-    else Audio.pause();
+    /* BGM 은 방을 만든 뒤부터는 끊기지 않는다 — 답을 고르거나 정답 공개·다음 라운드로 넘어가도 계속 재생.
+       (예전에는 REVEAL/PODIUM 에서 pause() → 답을 고르는 순간 음악이 멈췄음) */
+    if (G.phase === PHASE.SETUP) Audio.pause();
+    else Audio.play();
   }
 
   /* ---------------- 상태 전송 ---------------- */
@@ -713,7 +715,7 @@
     if (!box || !G.roomCode) return;
     var url = studentUrl(G.roomCode);
     try {
-      box.innerHTML = Qr.toSvg(url, { size: 152, margin: 2, dark: '#4a3540', light: '#ffffff' });
+      box.innerHTML = Qr.toSvg(url, { size: 300, margin: 3, dark: '#4a3540', light: '#ffffff' });
       box.setAttribute('data-qr-url', url);
     } catch (e) {
       box.innerHTML = '<span class="pool-info">QR을 만들 수 없어요</span>';
@@ -803,13 +805,14 @@
     $('#footOut').textContent = String(G.players.filter(function (p) { return !p.alive; }).length);
     $('#footRound').textContent = '라운드 ' + r.no + '/' + G.questions.length;
 
-    $('#roundMeta').innerHTML =
+    var meta = $('#roundMeta');
+    if (meta) meta.innerHTML =
       '<span>모드 <b>' + modeLabel + '</b></span>' +
       '<span>제한 시간 <b>' + r.timeLimit + '초</b></span>' +
       '<span>정답하면 <b>10점 + 속도 보너스</b></span>' +
       (G.settings.mode === 'survival'
         ? '<span>오답·시간 초과는 <b>바로 탈락</b> (다음 문제는 관전)</span>'
-        : '<span>탈락 없이 <b>점수</b>로 겨뤄요</span>');
+        : '<span>탈락 없이 <b>점수</b>로 겨룹니다</span>');
 
     /* 오버레이 */
     var overlay = $('#revealOverlay');
@@ -901,6 +904,21 @@
   }
 
   /* ---------------- 이벤트 바인딩 ---------------- */
+  function syncBoardMuteIcon() {
+    var btn = $('#btnBoardMute');
+    if (!btn || !Audio) return;
+    var slot = btn.querySelector('[data-icon]');
+    if (!slot) return;
+    var want = Audio.isMuted() ? 'soundOff' : 'soundOn';
+    if (slot.getAttribute('data-icon') !== want) {
+      slot.setAttribute('data-icon', want);
+      slot.removeAttribute('data-icon-done');
+      if (window.OXIcon) window.OXIcon.mount(btn);
+    }
+    btn.classList.toggle('is-muted', Audio.isMuted());
+    btn.setAttribute('aria-pressed', Audio.isMuted() ? 'true' : 'false');
+  }
+
   function bind() {
     document.addEventListener('click', function (ev) {
       var seg = ev.target.closest ? ev.target.closest('.seg-btn') : null;
@@ -988,6 +1006,17 @@
     /* 사용자 제스처 때 오디오 깨우기 */
     document.addEventListener('pointerdown', function () { if (Audio) Audio.unlock(); }, { passive: true });
 
+    /* 상단 작은 음소거 아이콘 (로비·게임 어느 화면에서도 항상 보임) */
+    var boardMute = $('#btnBoardMute');
+    if (boardMute) {
+      boardMute.addEventListener('click', function () {
+        if (!Audio) return;
+        Audio.toggleMute();
+        syncBoardMuteIcon();
+      });
+    }
+    if (Audio && Audio.onChange) Audio.onChange(syncBoardMuteIcon);
+
     /* 다른 탭과 합이 맞도록 로컬 테스트 안내 */
     if (Net.localOnly()) {
       var note = $('#phaseChip');
@@ -1018,6 +1047,7 @@
     bind();
     renderSettingsForms();
     render();
+    syncBoardMuteIcon();
     if (Audio) Audio.onChange(function () { render(); });
   }
 })();
