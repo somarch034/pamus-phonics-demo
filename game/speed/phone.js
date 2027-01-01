@@ -219,52 +219,7 @@
       var b = e.target.closest('[data-slot]'); if (!b) return;
       soloRemoveSlot(+b.dataset.slot);
     });
-    // BGM 4트랙 + 🔀 랜덤 기본 (게임 중에만 들려요)
-    if (SFX && SFX.bgmEnable) {
-      var saved = '1'; try { saved = localStorage.getItem(BGM_LS) || '1'; } catch (e) { }
-      SFX.bgmEnable(saved !== '0');
-      try { SFX.bgmPause(true); } catch (e) { }
-      // 🔀 랜덤이 기본값 — 저장된 값(구체 트랙 id 또는 'random')이 있으면 그대로 존중
-      var savedTrack = BGM_RANDOM;
-      try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || BGM_RANDOM; } catch (e) { }
-      var ids = bgmTrackList().map(function (t) { return t.id; });
-      bgmChoice = (savedTrack === BGM_RANDOM || ids.indexOf(savedTrack) >= 0) ? savedTrack : BGM_RANDOM;
-      if (bgmChoice !== BGM_RANDOM) SFX.bgmTrack(bgmChoice);
-      fillBgmTrackOptions();
-      var sel = $('#bgmTrackSel');
-      var updateBtn = function () {
-        var on = SFX.bgmIsOn();
-        $('#bgmBtn').textContent = on ? '🎵' : '🔇';
-        $('#bgmBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
-        $('#bgmBtn').classList.toggle('on', on);
-      };
-      updateBtn();
-      $('#bgmBtn').addEventListener('click', function () {
-        var now = SFX.bgmEnable(!SFX.bgmIsOn());
-        try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
-        try { SFX.warm(); } catch (e) { }
-        updateBtn(); soloBgmSync();
-      });
-      sel.addEventListener('change', function () {
-        var v = sel.value;
-        if (v === BGM_RANDOM) {
-          bgmChoice = BGM_RANDOM;
-          try { localStorage.setItem(BGM_TRACK_LS, BGM_RANDOM); } catch (e) { }
-          var cur = SFX.bgmGetTrack ? SFX.bgmGetTrack() : '';
-          var pick = bgmPickRandom(cur);
-          if (pick) SFX.bgmTrack(pick);
-          sel.value = BGM_RANDOM;
-          try { SFX.warm(); } catch (e) { }
-          try { toast('🔀 랜덤! 게임을 시작할 때마다 4곡 중 하나가 무작위로 나와요 (이번엔 ' + bgmTrackName(pick) + ')', 1700); } catch (e) { }
-          return;
-        }
-        bgmChoice = v;
-        var picked = SFX.bgmTrack(v);
-        try { localStorage.setItem(BGM_TRACK_LS, picked); } catch (e) { }
-        try { SFX.warm(); } catch (e) { }
-      });
-      window.addEventListener('pointerdown', function once() { try { SFX.warm(); } catch (e) { } window.removeEventListener('pointerdown', once); });
-    }
+    /* 📱 학생 폰은 BGM 을 재생하지 않습니다 — 배경음악은 선생님 칠판 전용 (#98763) */
     soloShow('join');
     window.__phone = { S: S };
   }

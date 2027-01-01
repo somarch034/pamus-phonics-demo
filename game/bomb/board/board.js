@@ -38,7 +38,7 @@
   var BGM_LS = 'chaeum_bomb_bgm';
   var BGM_TRACK_LS = 'chaeum_bomb_bgm_track';
   var MAX_PLAYERS = CFG.maxPlayers || 16;
-  var BOOM_HOLD = 2500;
+  var BOOM_HOLD = 1500;   /* 펑! → 다음 폭탄 자동 전환 1.5초 (#98763 · 8게임 표준) */
   var TICK_GAP = [1000, 650, 400, 220];   // 도화선 박자 간격 (ms) — level 0~3
 
   /* ---------- state -------------------------------------------------------- */
@@ -283,7 +283,9 @@
   }
   /* 🎵 BGM 규칙: 게임 진행 중(playing)에만 재생 — 로비·일시정지·우승 화면에서는 자동 음소거 */
   function syncBgm() {
-    try { if (SFX && SFX.bgmPause) SFX.bgmPause(!(B.phase === 'playing' && !B.paused)); } catch (e) { }
+    /* BGM 은 페이지를 연 뒤부터 끊기지 않는다 — 정답·펑!·다음 폭탄·일시정지·우승 화면에서도 계속 재생 (#98750 · #98763).
+       (예전에는 playing 이 아니거나 일시정지일 때 pause() 해서 음악이 끊겼음) */
+    try { if (SFX && SFX.bgmPause) SFX.bgmPause(false); } catch (e) { }
   }
   /* 🔉 iOS Safari: 배경·잠금을 갔다 돌아오면 AudioContext 가 멈춰 음악이 꺼져요.
      → 돌아오자마자(visibilitychange·pageshow·focus) + 다음 터치(pointerdown·touchstart)에 resume + BGM 재개.
@@ -945,38 +947,51 @@
     for (var i = 0; i < xs.length; i++) xs[i].addEventListener('click', function () { askKick(this.dataset.kick); });
   }
 
+  /* 오른쪽 실시간 등수판 — 폭탄이 덜 터진 순(1등) 세로 순위 리스트 (#98802) */
   function updateScoreUI() {
     var bar = $('#scoreBar');
     if (!bar) return;
     bar.innerHTML = '';
     var boomId = (B.boomInfo && B.roundState === 'boom') ? B.boomInfo.id : null;
     var boomTeam = (B.boomInfo && B.roundState === 'boom' && B.boomInfo.team >= 0) ? B.boomInfo.team : -1;
+    if (!B.players.length) {
+      var empty = document.createElement('div');
+      empty.className = 'b-rank-empty';
+      empty.textContent = '학생을 기다리는 중...';
+      bar.appendChild(empty);
+      return;
+    }
     if (B.teamCount) {
-      var ts = CORE.teamStats(B.players, B.teamCount);
-      ts.forEach(function (t) {
+      CORE.rankTeams(B.players, B.teamCount).forEach(function (t, i) {
         var td = CORE.teamDef(t.team);
         if (!td) return;
-        var el = document.createElement('span');
-        el.className = 'team-chip' + (t.team === boomTeam ? ' active-team' : '');
-        el.style.setProperty('--team-bg', td.bg);
-        el.title = (t.members || []).join(', ') || '팀원 없음';
-        el.innerHTML = td.emoji + ' ' + td.name + ' 💥<b>' + t.booms + '</b> <small>💨' + t.passes + '</small>';
-        bar.appendChild(el);
+        var row = document.createElement('div');
+        row.className = 'b-rank-row team' + (i === 0 ? ' lead' : '') + (t.team === boomTeam ? ' boom' : '');
+        row.style.setProperty('--team-bg', td.bg);
+        row.title = (t.members || []).join(', ') || '팀원 없음';
+        row.innerHTML = '<span class="rk">' + (i + 1) + '</span>' +
+          '<span class="rk-dot" style="background:' + td.color + '"></span>' +
+          '<span class="rk-name"><b>' + td.emoji + ' ' + td.name + '</b><small>' + esc((t.members || []).join(', ') || '팀원 없음') + '</small></span>' +
+          '<span class="rk-score"><span class="bc-booms">💥<b>' + t.booms + '</b></span><span>💨' + t.passes + '</span></span>';
+        bar.appendChild(row);
       });
-      if (B.players.length) bar.appendChild(document.createElement('span')).className = 'b-score-divider';
+      return;
     }
-    B.players.forEach(function (p) {
+    CORE.rankPlayers(B.players).forEach(function (p, i) {
       var c = connyById(p.conny);
       var td = p.team >= 0 ? CORE.teamDef(p.team) : null;
-      var el = document.createElement('span');
-      el.className = 'b-score-chip' + (p.id === boomId ? ' boom' : '') +
+      var row = document.createElement('div');
+      row.className = 'b-rank-row' + (i === 0 ? ' lead' : '') +
+        (p.id === boomId ? ' boom' : '') +
         (p.id === B.holderId && B.roundState === 'active' ? ' holding' : '') +
         (p.connected === false ? ' offline' : '');
-      if (td) el.style.borderColor = td.color;
-      el.innerHTML = (td ? '<span class="team-dot" style="background:' + td.color + '"></span>' : '') +
-        '<img src="' + connyImg(c.id) + '" alt="">' + esc(p.name) +
-        ' <span class="bc-booms">💥<b>' + (p.booms || 0) + '</b></span> <span>💨' + (p.passes || 0) + '</span>';
-      bar.appendChild(el);
+      if (td) row.style.borderColor = td.color;
+      row.innerHTML = '<span class="rk">' + (i + 1) + '</span>' +
+        '<img class="rk-av" src="' + connyImg(c.id) + '" alt="">' +
+        '<span class="rk-name">' + esc(p.name) +
+        (p.id === B.holderId && B.roundState === 'active' ? ' 🧨' : '') + '</span>' +
+        '<span class="rk-score"><span class="bc-booms">💥<b>' + (p.booms || 0) + '</b></span><span>💨' + (p.passes || 0) + '</span></span>';
+      bar.appendChild(row);
     });
   }
 
@@ -1139,7 +1154,7 @@
     var saved = '1';
     try { saved = localStorage.getItem(BGM_LS) || '1'; } catch (e) { }
     SFX.bgmEnable(saved !== '0');
-    try { SFX.bgmPause(true); } catch (e) { }
+    try { SFX.bgmPause(false); } catch (e) { }
     // 🔀 랜덤이 기본값 — 저장된 값(구체 트랙 id 또는 'random')이 있으면 그대로 존중
     var savedTrack = BGM_RANDOM;
     try { savedTrack = localStorage.getItem(BGM_TRACK_LS) || BGM_RANDOM; } catch (e) { }
@@ -1156,8 +1171,7 @@
       try { localStorage.setItem(BGM_LS, now ? '1' : '0'); } catch (e) { }
       try { SFX.warm(); } catch (e) { }
       updateBgmBtn();
-      if (now && B.phase !== 'playing') toast('🎵 ' + bgmChoiceLabel() + ' 음악 준비 완료! 게임을 시작하면 나와요.', 1600);
-      else toast(now ? ('🎵 ' + bgmChoiceLabel() + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
+      toast(now ? ('🎵 ' + bgmChoiceLabel() + ' 음악을 켰어요!') : '🔇 배경음악을 껐어요.', 1400);
     });
   }
 

@@ -166,6 +166,17 @@
   }
   var bgm = { on: false, started: false, paused: false, ducked: false, softDucked: false, step: 0, nextTime: 0, timer: null, gainNode: null, trackId: 'marimba' };
 
+  /* 📱 학생 폰 페이지(#98763): BGM 을 절대 재생하지 않는다 — 배경음악은 선생님 칠판 보드 전용.
+     window.CHAEUM_NO_BGM = true 이거나 body.page-phone / body.page-join(학생 폰·컨트롤러)이면 BGM API 전부 차단. */
+  function bgmBlocked() {
+    if (global.CHAEUM_NO_BGM) return true;
+    try {
+      var b = typeof document !== 'undefined' && document.body;
+      if (b && b.classList && (b.classList.contains('page-phone') || b.classList.contains('page-join') || b.classList.contains('page-player'))) return true;
+    } catch (e) { }
+    return false;
+  }
+
   function bgmApplyGain() {
     if (!bgm.gainNode || !ctx) return;
     var hidden = (typeof document !== 'undefined') && document.hidden;
@@ -210,6 +221,7 @@
     }
   }
   function bgmStart() {
+    if (bgmBlocked()) { bgm.on = false; bgmStop(); return; }
     if (!bgm.on) return;
     var c = getCtx(); if (!c) return;
     if (!bgm.gainNode) {
@@ -234,6 +246,7 @@
     if (bgm.gainNode && ctx) { try { bgm.gainNode.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } catch (e) { } }
   }
   function bgmEnable(on) {
+    if (bgmBlocked()) { bgm.on = false; bgmStop(); return false; }
     bgm.on = !!on;
     if (bgm.on) { if (ctx) bgmStart(); }
     else bgmStop();
@@ -275,6 +288,7 @@
      (음소거(bgm.on=false) · 일시정지(bgm.paused) · 탭 숨김 · 마이크 듣는 중 상태는 기존 규칙이 그대로 막아 줌) */
   function audioResume() {
     try {
+      if (bgmBlocked()) return 'blocked';
       var c = getCtx();
       if (!c) return 'noctx';
       if (c.state !== 'running') {
@@ -314,7 +328,7 @@
     } catch (e) { }
   }
   var sfx = {
-    warm: function () { ctx = getCtx(); if (bgm.on && !bgm.started) bgmStart(); else if (bgm.on) bgmApplyGain(); },
+    warm: function () { ctx = getCtx(); if (bgmBlocked()) return; if (bgm.on && !bgm.started) bgmStart(); else if (bgm.on) bgmApplyGain(); },
     /* ---- 게임관 5호 (시한폭탄 돌리기) 전용 효과음 ---- */
     /* 도화선 타는 소리 — level 0(여유) → 3(임박) 일수록 높아지고 빨라져요 */
     fuseTick: function (level) {

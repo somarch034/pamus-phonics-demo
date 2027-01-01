@@ -1026,7 +1026,7 @@
     var pvSkip = $('#pvSkip');
     if (pvSkip) pvSkip.addEventListener('click', skipPreview);
 
-    initBgm();
+    if (!window.CHAEUM_NO_BGM) initBgm();   /* 📱 학생 폰 페이지(#98763): BGM 초기화 안 함 — 배경음악은 선생님 칠판 전용 */
     window.addEventListener('pointerdown', function once() {
       try { SFX.warm(); } catch (e) { }
       window.removeEventListener('pointerdown', once);

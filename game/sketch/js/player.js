@@ -23,7 +23,7 @@
   function now() { return Date.now(); }
 
   var Icons = window.SketchIcons;
-  var Bgm = window.SketchBgm;
+  /* 학생 폰은 BGM 을 재생하지 않습니다 — 배경음악은 선생님 칠판 전용 (#98763) */
   var Net = window.SketchNet;
 
   var PEN_SIZE = 0.014;
@@ -77,7 +77,6 @@
   var lastPt = null;
   var strokeSeq = 0;
 
-  var playerMuted = false;
 
   /* ---------------- 유틸 ---------------- */
   function cleanCode(v) {
@@ -177,7 +176,6 @@
     me.roomCode = code;
     joined = false;
     closedFlag = false;
-    if (Bgm) Bgm.unlock();
     $('#btnJoin').disabled = true;
 
     net = Net.join(code, me.id, {
@@ -229,7 +227,6 @@
     $('#inputName').value = me.name || '';
     $('#btnJoin').disabled = false;
     setJoinMsg('');
-    if (Bgm) Bgm.pause();
   }
 
   function onRoomClosed(reason) {
@@ -239,7 +236,6 @@
     clearSession();
     teardownNet(false);
     ST = null; tick = null; secret = null;
-    if (Bgm) Bgm.pause();
     $('#panelJoin').hidden = true;
     $('#panelRoom').hidden = false;
     ['subLobby', 'subScribe', 'subGuess', 'subReveal', 'subResult'].forEach(function (id) { $('#' + id).hidden = true; });
@@ -404,12 +400,6 @@
 
     render();
 
-    if (Bgm) {
-      if (state.bgm && state.bgm.track) Bgm.setTrack(state.bgm.track);
-      /* 게임 진행 중에만 재생, 로비·일시정지·정답 공개·결과에서는 즉시 정지 */
-      if (state.phase === 'playing') Bgm.play();
-      else Bgm.pause();
-    }
   }
 
   function onAnswerResult(msg) {
@@ -857,20 +847,6 @@
     submitAnswer(text);
   }
 
-  /* ---------------- BGM 음소거 버튼 (학생 폰 로컬) ---------------- */
-  function updateMuteIcon() {
-    var btn = $('#btnBgmMute');
-    var slot = btn.querySelector('[data-icon]');
-    var want = playerMuted ? 'soundOff' : 'soundOn';
-    if (slot && slot.getAttribute('data-icon') !== want) {
-      slot.setAttribute('data-icon', want);
-      slot.removeAttribute('data-icon-done');
-      Icons.mount(btn);
-    }
-    btn.classList.toggle('is-muted', playerMuted);
-    btn.setAttribute('aria-pressed', playerMuted ? 'true' : 'false');
-  }
-
   /* ---------------- 초기화 ---------------- */
   function init() {
     me.id = getClientId();
@@ -955,13 +931,6 @@
       if (ev.key === 'Backspace') { ev.preventDefault(); pressBack(); return; }
       if (ev.key === 'Enter') { ev.preventDefault(); submitWrite(); return; }
       if (/^[a-zA-Z]$/.test(ev.key)) { ev.preventDefault(); pressLetter(ev.key); }
-    });
-
-    /* BGM */
-    $('#btnBgmMute').addEventListener('click', function () {
-      playerMuted = !playerMuted;
-      if (Bgm) { Bgm.unlock(); Bgm.setMuted(playerMuted); }
-      updateMuteIcon();
     });
 
     window.addEventListener('pagehide', function () {

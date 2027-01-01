@@ -63,17 +63,19 @@
 .b-foot { margin: 6px 0; }
 
 /* ---------- LOBBY -------------------------------------------------------- */
+/* 8게임 표준 3존 로비(#98802 · #98959): 왼쪽 QR 크게 / 오른쪽 위 입장 학생(넓게) / 오른쪽 아래 컴팩트 설정·BGM·시작 */
 .b-lobby {
-  flex: 1; width: 100%; max-width: 1440px; margin: 0 auto;
-  display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
-  gap: 16px; padding: 14px 18px 6px; align-items: start;
+  flex: 1; min-height: 0; width: 100%; max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(320px, 0.86fr) minmax(0, 1.14fr);
+  gap: 12px 16px; padding: 10px 18px 4px; align-items: stretch;
 }
-@media (max-width: 900px) { .b-lobby { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .b-lobby { grid-template-columns: 1fr; flex: none; } }
 .b-qr-card {
   background: var(--cream); border: 4px solid var(--brick); border-radius: 20px;
   box-shadow: 0 8px 0 var(--sand), inset 0 0 0 4px #FFF3D9;
-  padding: 12px 14px 14px; text-align: center;
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 14px 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px;
+  min-height: 0;
 }
 .b-qr-card h2 { margin: 0; font-family: var(--f-ko); font-weight: 400; font-size: clamp(19px, 1.8vw, 25px); color: var(--ink); }
 .b-qr-frame {
@@ -81,7 +83,7 @@
   padding: 10px; box-shadow: 0 5px 0 var(--sand); line-height: 0;
 }
 .b-qr-frame canvas {
-  display: block; width: clamp(210px, 25vw, 330px); height: auto; aspect-ratio: 1 / 1;
+  display: block; width: min(330px, 38vh); height: auto; aspect-ratio: 1 / 1;
   image-rendering: pixelated; image-rendering: crisp-edges;
 }
 .b-room { font-family: var(--f-ko); font-size: clamp(18px, 1.8vw, 24px); color: var(--ink); line-height: 1; display: flex; align-items: baseline; gap: 9px; }
@@ -100,7 +102,9 @@
 .b-hint { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.35; }
 .b-hint b { color: var(--coral-deep); }
 
-.b-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.b-side { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 0; }
+.b-roster-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.b-roster-panel .b-roster { flex: 1 1 auto; min-height: 0; overflow: auto; align-content: start; padding: 2px; }
 .b-panel {
   background: var(--cream); border: 4px solid var(--brick); border-radius: 18px;
   box-shadow: 0 8px 0 var(--sand), inset 0 0 0 4px #FFF3D9;
@@ -145,14 +149,53 @@
 }
 .b-empty { margin: 8px 0 2px; text-align: center; font-size: 16px; color: var(--ink-faint); line-height: 1.5; }
 
-.b-start-panel { display: flex; flex-direction: column; gap: 9px; }
-.b-mode-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.b-mode-label { font-size: 14.5px; color: var(--ink-soft); }
-.b-start-btn { width: 100%; min-height: 78px; font-size: clamp(27px, 2.8vw, 38px); }
-.b-start-panel .b-hint { text-align: center; }
+/* 오른쪽 아래: 컴팩트 게임 설정 + BGM + [게임 시작] */
+.b-setup-panel { flex: 0 0 auto; padding: 8px 12px 9px; border-radius: 20px; }
+.b-setup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.b-setup-head h2 { margin: 0; font-size: 15px; }
+.b-mode-label { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.b-setup-panel .b-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 6px; }
+.b-setup-panel .b-set select { max-width: none; min-height: 34px; font-size: 12.5px; padding: 3px 6px; border-radius: 10px; }
+.b-setup-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.b-setup-row .bgm-group { flex: 1 1 auto; min-width: 0; gap: 5px; }
+.bgm-label { font-size: 12px; color: var(--ink-soft); white-space: nowrap; flex: none; }
+.b-setup-row .bgm-pick { flex: 1 1 auto; max-width: none; min-width: 0; min-height: 36px; font-size: 12.5px; }
+.b-start-btn { width: auto; flex: none; min-height: 44px; padding: 0 22px; font-size: clamp(20px, 1.9vw, 26px); }
+.b-setup-panel .b-hint { text-align: center; font-size: 12px; margin-top: 4px; }
+.b-setup-panel .b-hint:empty { display: none; }
 
 /* ---------- GAME --------------------------------------------------------- */
-.b-game { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 9px 14px 0; min-height: 0; }
+/* 게임 중: 왼쪽 무대 크게 / 오른쪽 실시간 등수판만 (#98802) */
+.b-game { flex: 1; display: flex; flex-direction: column; padding: 8px 14px 0; min-height: 0; }
+.b-game-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 10px; align-items: stretch; }
+.b-game-left { display: flex; flex-direction: column; gap: 7px; min-width: 0; min-height: 0; }
+.b-rank-side { display: flex; min-width: 0; min-height: 0; }
+.b-rank-panel { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 11px 10px 9px; border-radius: 20px; }
+.b-rank-panel h2 { margin: 0 0 7px; font-size: 16px; gap: 5px; flex-wrap: wrap; }
+.b-rank-note { font-size: 10.5px; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+.b-rank-list { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 5px; padding: 1px; }
+.b-rank-row {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 6px 8px 6px 6px; border-radius: 13px; background: var(--paper, #FFFBF0);
+  border: 2.5px solid var(--brick); box-shadow: 0 2px 0 var(--sand);
+  font-family: var(--f-ko); font-size: 15px; color: var(--ink); min-width: 0;
+}
+.b-rank-row .rk {
+  width: 24px; height: 24px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gold-2); border: 2px solid var(--brick); font-family: var(--f-en); font-size: 12px;
+}
+.b-rank-row.lead .rk { background: var(--gold); }
+.b-rank-row .rk-av { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--brick); object-fit: cover; flex: none; }
+.b-rank-row .rk-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--brick); flex: none; }
+.b-rank-row .rk-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+.b-rank-row .rk-name b { font-weight: 400; display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.b-rank-row .rk-name small { display: block; font-size: 10px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
+.b-rank-row .rk-score { flex: none; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.b-rank-row .rk-score b { font-family: var(--f-en); font-size: 20px; color: var(--coral-deep, var(--coral)); }
+.b-rank-row.won { background: var(--gold-2); border-color: var(--coral); box-shadow: 0 0 0 2px var(--gold), 0 2px 0 var(--coral-deep); }
+.b-rank-row.offline { opacity: .55; }
+.b-rank-empty { text-align: center; font-size: 13px; color: var(--ink-faint); padding: 18px 6px; }
 .b-gamebar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   background: var(--paper); border: 3px solid var(--brick); border-radius: 18px;
@@ -267,5 +310,6 @@
 @media (max-width: 1100px) {
   .b-top { gap: 6px; }
   .b-brand h1 { font-size: 20px; }
-  #selDeck { max-width: 170px; }
+  .bgm-label { display: none; }
+  .b-game-grid { grid-template-columns: minmax(0, 1fr) 224px; }
 }

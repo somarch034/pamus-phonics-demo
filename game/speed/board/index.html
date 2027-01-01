@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
 <link rel="stylesheet" href="../speed.css?v=2">
-<link rel="stylesheet" href="board.css?v=1">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body class="board-page theme-speed">
 
@@ -55,16 +55,7 @@
     <h1>스피드 단어 만들기 <small>BOARD</small></h1>
   </div>
   <div class="b-top-right">
-    <div class="b-set" id="setWrap">
-      <select id="selDeck" aria-label="덱 선택"></select>
-      <select id="selRounds" aria-label="라운드 수 선택"></select>
-      <select id="selTime" aria-label="한 단어 제한 시간 선택"></select>
-      <select id="selTeam" aria-label="개인전·팀전 선택"></select>
-    </div>
-    <span class="bgm-group">
-      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
-      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
-    </span>
+    <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
     <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
     <button type="button" class="btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방</button>
   </div>
@@ -86,6 +77,7 @@
     </div>
 
     <div class="b-side">
+      <!-- 오른쪽 위: 입장한 학생 (넓게) -->
       <div class="b-panel b-roster-panel">
         <h2>🎟 참가 학생 <span class="b-count" id="rosterCount">0/16</span>
           <span class="b-team-note" id="teamNote" hidden></span>
@@ -94,12 +86,25 @@
         <p class="b-empty" id="rosterEmpty">아직 아무도 없어요.<br>학생 폰으로 왼쪽 QR을 찍어 들어오세요!</p>
       </div>
 
-      <div class="b-panel b-start-panel">
-        <div class="b-mode-row">
-          <span class="b-mode-label">지금 설정</span>
+      <!-- 오른쪽 아래: 컴팩트 게임 설정 + BGM + [게임 시작] -->
+      <div class="b-panel b-setup-panel">
+        <div class="b-setup-head">
+          <h2>게임 설정</h2>
           <span class="b-mode-label" id="teamSummary">👤 개인전</span>
         </div>
-        <button type="button" class="btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
+        <div class="b-set" id="setWrap">
+          <select id="selDeck" aria-label="덱 선택"></select>
+          <select id="selRounds" aria-label="라운드 수 선택"></select>
+          <select id="selTime" aria-label="한 단어 제한 시간 선택"></select>
+          <select id="selTeam" aria-label="개인전·팀전 선택"></select>
+        </div>
+        <div class="b-setup-row">
+          <span class="bgm-group">
+            <span class="bgm-label">🎵 배경음악</span>
+            <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+          </span>
+          <button type="button" class="btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
+        </div>
         <p class="b-hint" id="startHint">학생 폰에서 QR을 찍어 들어오세요!</p>
         <p class="b-hint b-mode-note" id="modeNote"></p>
       </div>
@@ -108,28 +113,40 @@
 
   <!-- ================================================================ GAME -->
   <section id="gameView" class="b-game" hidden>
-    <div class="b-gamebar">
-      <span class="round-pill b-round" id="bRound">ROUND 1 / 10</span>
-      <span class="b-timer" id="bTimer"><b>15</b>초</span>
-      <div class="b-turn-btns">
-        <button type="button" class="chip-btn b-ctrl-btn" id="skipBtn">⏭ 다음 단어</button>
-        <button type="button" class="chip-btn b-ctrl-btn" id="pauseBtn">⏸ 정지</button>
-        <button type="button" class="chip-btn b-ctrl-btn" id="toLobbyBtn">🏠 로비로</button>
-      </div>
-    </div>
+    <div class="b-game-grid">
+      <!-- 왼쪽: 무대 크게 -->
+      <div class="b-game-left">
+        <div class="b-gamebar">
+          <span class="round-pill b-round" id="bRound">ROUND 1 / 10</span>
+          <span class="b-timer" id="bTimer"><b>15</b>초</span>
+          <div class="b-turn-btns">
+            <button type="button" class="chip-btn b-ctrl-btn" id="skipBtn">⏭ 다음 단어</button>
+            <button type="button" class="chip-btn b-ctrl-btn" id="pauseBtn">⏸ 정지</button>
+            <button type="button" class="chip-btn b-ctrl-btn" id="toLobbyBtn">🏠 로비로</button>
+          </div>
+        </div>
 
-    <div class="b-scorebar" id="scoreBar" aria-label="점수판"></div>
-    <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
+        <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
 
-    <div class="b-stage">
-      <div class="b-stage-top">
-        <span class="b-stage-hint" id="bStageHint">🔊 단어를 듣고 알파벳을 모아요!</span>
+        <div class="b-stage">
+          <div class="b-stage-top">
+            <span class="b-stage-hint" id="bStageHint">🔊 단어를 듣고 알파벳을 모아요!</span>
+          </div>
+          <button type="button" class="b-listen-btn" id="bListenBtn">🔊 <span>다시 듣기</span></button>
+          <div class="slots b-slots" id="bSlots" aria-label="단어 칸"></div>
+          <div class="b-timebar" id="bTimeBar"><i id="bTimeFill"></i></div>
+          <div class="b-stage-foot" id="bStageFoot"></div>
+          <div class="cheer-banner" id="cheerBanner" hidden></div>
+        </div>
       </div>
-      <button type="button" class="b-listen-btn" id="bListenBtn">🔊 <span>다시 듣기</span></button>
-      <div class="slots b-slots" id="bSlots" aria-label="단어 칸"></div>
-      <div class="b-timebar" id="bTimeBar"><i id="bTimeFill"></i></div>
-      <div class="b-stage-foot" id="bStageFoot"></div>
-      <div class="cheer-banner" id="cheerBanner" hidden></div>
+
+      <!-- 오른쪽: 실시간 등수판만 -->
+      <aside class="b-rank-side">
+        <div class="b-panel b-rank-panel">
+          <h2>🏆 실시간 등수판 <span class="b-rank-note">점수가 높을수록 1등!</span></h2>
+          <div class="b-rank-list" id="scoreBar" aria-label="실시간 등수판"></div>
+        </div>
+      </aside>
     </div>
   </section>
 </main>
@@ -173,6 +190,6 @@
 <script src="../qr.js?v=3"></script>
 <script src="../sfx.js?v=2"></script>
 <script src="../realtime.js?v=2"></script>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=4"></script>
 </body>
 </html>

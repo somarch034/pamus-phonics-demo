@@ -26,10 +26,10 @@
   'use strict';
 
   var TRACKS = [
-    { id: 'marimba', name: '뚱땅 마림바', bpm: 108 },
-    { id: 'chiptune', name: '오락실 칩튠', bpm: 138 },
-    { id: 'circus', name: '서커스 바운스', bpm: 126 },
-    { id: 'ukulele', name: '우쿨렐레 팡', bpm: 104 }
+    { id: 'marimba', name: '뚱땅 마림바', short: '마림바', bpm: 108 },
+    { id: 'chiptune', name: '오락실 칩튠', short: '칩튠', bpm: 138 },
+    { id: 'circus', name: '서커스 바운스', short: '서커스', bpm: 126 },
+    { id: 'ukulele', name: '우쿨렐레 팡', short: '우쿨렐레', bpm: 104 }
   ];
   var RANDOM = 'random';         // 🔀 랜덤(기본) — 실제 트랙 id 가 아니라 '매 게임 시작마다 무작위' 선택 모드
 
@@ -355,7 +355,15 @@
     if (typeof fn === 'function') changeListeners.push(fn);
   }
 
+  /* 📱 학생 폰에서는 BGM 을 절대 재생하지 않는다 (#98763 — 배경음악은 선생님 칠판 전용) */
+  function bgmAllowed() {
+    if (global.SKETCH_NO_BGM) return false;
+    if (document.body && document.body.classList && document.body.classList.contains('page-player')) return false;
+    return true;
+  }
+
   function play() {
+    if (!bgmAllowed()) return;
     wantPlayWhileHidden = false;
     if (document.hidden) { wantPlayWhileHidden = true; hiddenPaused = true; return; }
     if (!resumeCtx()) return;
@@ -369,6 +377,7 @@
   }
 
   function pause() {
+    if (!bgmAllowed()) return;
     wantPlayWhileHidden = false;
     hiddenPaused = false;
     if (!playing) { emit(); return; }
@@ -387,6 +396,7 @@
   }
 
   function setTrack(id) {
+    if (!bgmAllowed()) return;
     if (id === RANDOM) {
       choice = RANDOM;
       switchTrack(pickRandom(trackId));
@@ -401,6 +411,7 @@
 
   /* 게임 시작 때 호출: 랜덤 모드면 직전 곡과 다른 곡을 골라 첫 음부터 재생 */
   function pickForStart() {
+    if (!bgmAllowed()) return trackId;
     if (choice !== RANDOM) return trackId;
     switchTrack(pickRandom(trackId));
     emit();
@@ -424,6 +435,7 @@
   }
 
   function unlock() {
+    if (!bgmAllowed()) return;
     if (!ensureCtx()) return;
     /* iOS Safari 는 'suspended' 뿐 아니라 'interrupted' 상태도 있어요 — running 이 아니면 무조건 재개 */
     try { if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ }
@@ -483,7 +495,7 @@
   }
 
   function mount(container) {
-    if (!container) return null;
+    if (!container || !bgmAllowed()) return null;
     container.innerHTML = '';
     container.classList.add('bgm-panel');
 
@@ -507,7 +519,8 @@
       b.type = 'button';
       b.className = 'bgm-track';
       b.setAttribute('data-track', t.id);
-      b.innerHTML = '<span class="bgm-track-name">' + t.name + '</span><span class="bgm-track-bpm">' + t.bpm + ' BPM</span>';
+      b.title = t.name + ' · ' + t.bpm + ' BPM';
+      b.innerHTML = '<span class="bgm-track-name">' + (t.short || t.name) + '</span><span class="bgm-track-bpm">' + t.bpm + ' BPM</span>';
       b.addEventListener('click', function () { setTrack(t.id); });
       list.appendChild(b);
     });
@@ -535,6 +548,7 @@
 
   /* 탭 숨김 시 즉시 정지, 돌아오면 직전 재생 의도에 따라 복귀 */
   document.addEventListener('visibilitychange', function () {
+    if (!bgmAllowed()) return;
     if (document.hidden) {
       if (playing && ctx) {
         hiddenPaused = true;
@@ -551,6 +565,7 @@
   /* 📱 iPhone Safari: 다른 앱에 갔다 돌아오면 AudioContext 가 'interrupted' 로 잠들어 음악이 꺼져요.
      화면 복귀·다시 보기·첫 손가락 터치마다 다시 깨우고, 게임 중(play 상태)이면 BGM 을 자동으로 이어서 재생해요. */
   function wake() {
+    if (!bgmAllowed()) return;
     if (document.hidden) return;
     if (hiddenPaused || wantPlayWhileHidden) {
       hiddenPaused = false; wantPlayWhileHidden = false;

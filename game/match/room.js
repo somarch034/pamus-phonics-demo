@@ -35,6 +35,7 @@
     if (el) el.hidden = true;
   });
   document.body.classList.add('room-mode');
+  try { if (SFX && SFX.bgmEnable) SFX.bgmEnable(false); } catch (e) { }   // 📱 학생 폰 BGM OFF 고정 (#98763)
   try { document.title = '📱 짝 맞추기 컨트롤러 · 채움 플레이그라운드 2호'; } catch (e) { }
 
   var RM_LEAVE = '<button type="button" class="rm-leave" data-leave="1" aria-label="방에서 나가기">🚪 나가기</button>';
@@ -288,7 +289,8 @@
     render();
   }
   function stopBgm() {
-    try { if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }
+    /* 📱 학생 폰은 BGM 을 재생하지 않는다 (#98763) */
+    try { if (SFX && SFX.bgmEnable) SFX.bgmEnable(false); else if (SFX && SFX.bgmPause) SFX.bgmPause(true); } catch (e) { }
   }
   function roomGone() {
     // 선생님 화면이 사라졌어요(닫힘·꺼짐·무응답) → 깔끔한 '방 종료' 안내 + 자동 재입장 정보 삭제

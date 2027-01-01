@@ -77,7 +77,6 @@
     <div class="topbar-actions">
       <a class="hall-link" href="../hall/" aria-label="플레이그라운드로 가기" title="플레이그라운드로 가기"><svg class="ico" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#3d3a4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 31L32 11l23 20"/><path d="M16 28v24a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V28"/><path d="M27 55V40h10v15"/></g></svg><span class="hl-text">플레이그라운드</span></a>
       <span class="chip chip-me" id="meChip" hidden></span>
-      <button class="icon-btn" id="btnBgmMute" type="button" aria-label="배경음악 음소거"><span data-icon="soundOn"></span></button>
     </div>
   </header>
 
@@ -231,8 +230,9 @@
 
 <script src="js/data.js"></script>
 <script src="js/icons.js?v=2"></script>
-<script src="js/bgm.js?v=3"></script>
+<script>window.SKETCH_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 배경음악은 선생님 칠판 전용 (#98763) */</script>
+<script src="js/bgm.js?v=4"></script>
 <script src="js/net.js?v=3"></script>
-<script src="js/player.js?v=3"></script>
+<script src="js/player.js?v=4"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
 <link rel="stylesheet" href="../match.css?v=5">
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="board.css?v=5">
 </head>
 <body class="board-page">
 
@@ -59,16 +59,7 @@
     <h1>단어·그림 짝 맞추기 <small>BOARD</small></h1>
   </div>
   <div class="b-top-right">
-    <div class="b-set" id="setWrap">
-      <select id="selDeck" aria-label="덱 선택"></select>
-      <select id="selPairs" aria-label="쌍 수 선택"></select>
-      <select id="selDiff" aria-label="난이도 선택"></select>
-      <select id="selTeam" aria-label="개인전·팀전 선택"></select>
-    </div>
-    <span class="bgm-group">
-      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
-      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
-    </span>
+    <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
     <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
     <button type="button" class="btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방</button>
   </div>
@@ -90,6 +81,7 @@
     </div>
 
     <div class="b-side">
+      <!-- 오른쪽 위: 입장한 학생 (넓게) -->
       <div class="b-panel b-roster-panel">
         <h2>🎟 참가 학생 <span class="b-count" id="rosterCount">0/10</span>
           <span class="b-team-note" id="teamNote" hidden></span>
@@ -98,16 +90,32 @@
         <p class="b-empty" id="rosterEmpty">아직 아무도 없어요.<br>학생 폰으로 왼쪽 QR을 찍어 들어오세요!</p>
       </div>
 
-      <div class="b-panel b-start-panel">
+      <!-- 오른쪽 아래: 컴팩트 게임 설정 + BGM + [게임 시작] -->
+      <div class="b-panel b-setup-panel">
+        <div class="b-setup-head">
+          <h2>게임 설정</h2>
+          <span class="b-mode-label" id="teamSummary">👤 개인전</span>
+        </div>
+        <div class="b-set" id="setWrap">
+          <select id="selDeck" aria-label="덱 선택"></select>
+          <select id="selPairs" aria-label="쌍 수 선택"></select>
+          <select id="selDiff" aria-label="난이도 선택"></select>
+          <select id="selTeam" aria-label="개인전·팀전 선택"></select>
+        </div>
         <div class="b-mode-row">
           <span class="b-mode-label">차례 정하기</span>
           <div class="b-mode-btns" id="modeWrap" role="group" aria-label="차례 정하기">
             <button type="button" class="chip-btn b-mode-btn" data-mode="random">🎲 랜덤</button>
             <button type="button" class="chip-btn b-mode-btn" data-mode="seq">1·2·3 순서</button>
           </div>
-          <span class="b-mode-label" id="teamSummary">👤 개인전</span>
         </div>
-        <button type="button" class="btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
+        <div class="b-setup-row">
+          <span class="bgm-group">
+            <span class="bgm-label">🎵 배경음악</span>
+            <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+          </span>
+          <button type="button" class="btn primary big b-start-btn" id="startBtn" disabled>🚀 게임 시작!</button>
+        </div>
         <p class="b-hint" id="startHint">학생 폰에서 QR을 찍어 들어오세요!</p>
         <p class="b-hint b-mode-note" id="modeNote"></p>
       </div>
@@ -116,25 +124,37 @@
 
   <!-- ================================================================ GAME -->
   <section id="gameView" class="b-game" hidden>
-    <div class="turn-bar b-turnbar" id="turnBar">
-      <div class="turn-avatar" id="turnAvatar"><img id="turnImg" alt=""></div>
-      <div class="turn-text">
-        <strong id="turnWho">차례를 정하는 중...</strong>
-        <span id="turnSub">카드를 두 장 뒤집어 짝을 맞춰요!</span>
-      </div>
-      <div class="b-turn-btns">
-        <button type="button" class="chip-btn b-ctrl-btn" id="skipBtn">⏭ 차례 넘기기</button>
-        <button type="button" class="chip-btn b-ctrl-btn" id="pauseBtn">⏸ 정지</button>
-        <button type="button" class="chip-btn b-ctrl-btn" id="toLobbyBtn">🏠 로비로</button>
-      </div>
-    </div>
+    <div class="b-game-grid">
+      <!-- 왼쪽: 무대 크게 -->
+      <div class="b-game-left">
+        <div class="turn-bar b-turnbar" id="turnBar">
+          <div class="turn-avatar" id="turnAvatar"><img id="turnImg" alt=""></div>
+          <div class="turn-text">
+            <strong id="turnWho">차례를 정하는 중...</strong>
+            <span id="turnSub">카드를 두 장 뒤집어 짝을 맞춰요!</span>
+          </div>
+          <div class="b-turn-btns">
+            <button type="button" class="chip-btn b-ctrl-btn" id="skipBtn">⏭ 차례 넘기기</button>
+            <button type="button" class="chip-btn b-ctrl-btn" id="pauseBtn">⏸ 정지</button>
+            <button type="button" class="chip-btn b-ctrl-btn" id="toLobbyBtn">🏠 로비로</button>
+          </div>
+        </div>
 
-    <div class="b-scorebar" id="scoreBar" aria-label="점수판"></div>
-    <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
+        <div class="b-live-bar" id="liveBar" hidden aria-label="참가 학생 — 선생님 전용 (✕ 로 게임에서 빼기)"></div>
 
-    <div class="b-board-wrap">
-      <div class="mgrid grid-board" id="board" aria-label="단어·그림 짝 맞추기 실시간 카드판"></div>
-      <div class="cheer-banner" id="cheerBanner" hidden></div>
+        <div class="b-board-wrap">
+          <div class="mgrid grid-board" id="board" aria-label="단어·그림 짝 맞추기 실시간 카드판"></div>
+          <div class="cheer-banner" id="cheerBanner" hidden></div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 실시간 등수판만 -->
+      <aside class="b-rank-side">
+        <div class="b-panel b-rank-panel">
+          <h2>🏆 실시간 등수판 <span class="b-rank-note">점수가 높을수록 1등!</span></h2>
+          <div class="b-rank-list" id="scoreBar" aria-label="실시간 등수판"></div>
+        </div>
+      </aside>
     </div>
   </section>
 </main>
@@ -187,6 +207,6 @@
 <script src="../qr.js?v=3"></script>
 <script src="../sfx.js?v=10"></script>
 <script src="../realtime.js?v=4"></script>
-<script src="board.js?v=6"></script>
+<script src="board.js?v=7"></script>
 </body>
 </html>

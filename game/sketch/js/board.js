@@ -109,7 +109,7 @@
 
   /* ---------------- 상수 & 상태 ---------------- */
   var PHASE = { SETUP: 'setup', LOBBY: 'lobby', PLAYING: 'playing', REVEAL: 'reveal', PAUSED: 'paused', RESULT: 'result' };
-  var REVEAL_MS = 5000;
+  var REVEAL_MS = 1500;   /* 정답 공개 → 다음 라운드 자동 전환 1.5초 (#98763 · 8게임 표준) */
   var COLORS = ['#2b2b33', '#e5484d', '#2f6fed', '#f5b301', '#2fa84f', 'erase'];
   var PEN_SIZE = 0.014;
   var MAX_PLAYERS = 40;
@@ -768,10 +768,12 @@
 
   function applyBgmRule() {
     if (!Bgm) return;
-    /* 게임 진행 중(playing)에만 재생. 로비·일시정지·정답 공개·결과·설정에서는 즉시 정지.
+    /* BGM 은 방을 만든 뒤부터는 끊기지 않는다 — 답을 말하거나 정답 공개·다음 라운드·일시정지·결과로
+       넘어가도 계속 재생. (예전에는 PLAYING 에서만 재생하고 REVEAL·LOBBY·PAUSED·RESULT 에서 pause() 해서
+       정답이 나오는 순간 음악이 멈췄음 · #98750 · #98763)
        탭 숨김(document.hidden)은 bgm.js 가 직접 감시해 즉시 정지합니다. */
-    if (G.phase === PHASE.PLAYING) Bgm.play();   /* 탭이 숨겨져 있으면 bgm.js 내부에서 대기 → 보이면 재생 */
-    else Bgm.pause();
+    if (G.phase === PHASE.SETUP) Bgm.pause();
+    else Bgm.play();
   }
 
   /* ---------------- 상태 전송 ---------------- */
@@ -991,7 +993,9 @@
   }
 
   function renderRoundCard() {
+    /* 게임 중 오른쪽은 실시간 점수판만 — '이번 라운드' 카드는 화면에서 제거됨(#98802) */
     var meta = $('#roundMeta'), cl = $('#correctList');
+    if (!meta || !cl) return;
     var r = G.round;
     if (!r) { meta.textContent = '-'; cl.innerHTML = ''; return; }
     var diff = r.difficulty === 'write' ? '직접 쓰기' : '객관식 4지선다';
@@ -1173,6 +1177,21 @@
     } catch (e) { done(false); }
   }
 
+  function syncBoardMuteIcon() {
+    var btn = $('#btnBoardMute');
+    if (!btn || !Bgm) return;
+    var slot = btn.querySelector('[data-icon]');
+    if (!slot) return;
+    var want = Bgm.isMuted() ? 'soundOff' : 'soundOn';
+    if (slot.getAttribute('data-icon') !== want) {
+      slot.setAttribute('data-icon', want);
+      slot.removeAttribute('data-icon-done');
+      if (window.SketchIcons) window.SketchIcons.mount(btn);
+    }
+    btn.classList.toggle('is-muted', Bgm.isMuted());
+    btn.setAttribute('aria-pressed', Bgm.isMuted() ? 'true' : 'false');
+  }
+
   function bind() {
     $('#btnCreateRoom').addEventListener('click', function () {
       if (Bgm) Bgm.unlock();
@@ -1211,8 +1230,20 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && G.phase === PHASE.PLAYING && Bgm) Bgm.play();
+      if (!document.hidden && G.phase !== PHASE.SETUP && Bgm) Bgm.play();
     });
+
+    /* 상단 작은 음소거 아이콘 (로비·게임 어느 화면에서도 항상 보임 · 1탭 음소거) */
+    var boardMute = $('#btnBoardMute');
+    if (boardMute) {
+      boardMute.addEventListener('click', function () {
+        if (!Bgm) return;
+        Bgm.unlock();
+        Bgm.toggleMute();
+        syncBoardMuteIcon();
+      });
+    }
+    if (Bgm && Bgm.onChange) Bgm.onChange(syncBoardMuteIcon);
 
     /* 🏠 플레이그라운드로 나가기 → 학생 폰 전부 room_closed 로 정리 */
     var hallLink = document.querySelector('.topbar .hall-link');
@@ -1261,10 +1292,11 @@
     renderSettingsForms();
     if (Bgm) {
       Bgm.mount($('#lobbyBgm'));
-      Bgm.mount($('#gameBgm'));
     }
     bind();
     render();
+    syncBoardMuteIcon();
+    applyBgmRule();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

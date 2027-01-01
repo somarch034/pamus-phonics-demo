@@ -8,7 +8,7 @@
 <meta name="description" content="채움 플레이그라운드 스피드 단어 만들기 — 단어 발음을 듣고, 알파벳 카드를 넘기며 톡톡 눌러 단어를 완성해요! 가장 먼저 제출하면 +1점! SD 1~6 · VOCA Basic 1·2, 개인전·팀전, 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="speed.css?v=2">
+<link rel="stylesheet" href="speed.css?v=3">
 </head>
 <body class="page-phone theme-speed">
 
@@ -66,10 +66,6 @@
       <button type="button" class="btn primary big" id="soloStartBtn">🎧 듣고 단어 만들기!</button>
     </div>
     <p class="hint" style="text-align:center">10문제 · 한 단어 15초 · 혼자 연습하는 모드예요</p>
-    <div class="bgm-row" style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px">
-      <button type="button" class="chip-btn" id="bgmBtn" aria-pressed="true" title="배경음악 켜기/끄기">🎵</button>
-      <select id="bgmTrackSel" class="t-select" style="width:auto;min-height:40px;font-size:14px;padding:5px 8px" aria-label="배경음악 고르기"></select>
-    </div>
   </main>
   <p class="foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
 </section>
@@ -214,8 +210,9 @@
 <script src="config.js?v=1"></script>
 <script src="core.js?v=1"></script>
 <script src="qr.js?v=3"></script>
-<script src="sfx.js?v=2"></script>
+<script>window.CHAEUM_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 배경음악은 선생님 칠판 전용 (#98763) */</script>
+<script src="sfx.js?v=3"></script>
 <script src="realtime.js?v=2"></script>
-<script src="phone.js?v=4"></script>
+<script src="phone.js?v=5"></script>
 </body>
 </html>

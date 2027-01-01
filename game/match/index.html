@@ -108,10 +108,6 @@
 <section id="gameScreen" class="screen game-screen" hidden>
   <header class="game-head">
     <span class="deck-tag" id="deckTag">이디엄 · 001~010</span>
-    <span class="bgm-group">
-      <button type="button" class="chip-btn bgm-chip on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
-      <select class="bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
-    </span>
   </header>
 
   <div class="turn-bar" id="turnBar">
@@ -178,9 +174,10 @@
 <script src="config.js?v=4"></script>
 <script src="core.js?v=1"></script>
 <script src="qr.js?v=3"></script>
-<script src="sfx.js?v=10"></script>
+<script>window.CHAEUM_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 배경음악은 선생님 칠판 전용 (#98763) */</script>
+<script src="sfx.js?v=11"></script>
 <script src="realtime.js?v=4"></script>
-<script src="match.js?v=5"></script>
-<script src="room.js?v=7"></script>
+<script src="match.js?v=6"></script>
+<script src="room.js?v=8"></script>
 </body>
 </html>
