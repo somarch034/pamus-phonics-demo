@@ -220,7 +220,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ================= 5. 보드: 설정 ================= */
-.board-main { flex: 1; width: 100%; padding: 6px 22px 40px; max-width: 100%; }
+.board-main { flex: 1; width: 100%; padding: 6px 22px 40px; max-width: 100%; display: flex; flex-direction: column; min-width: 0; }
+.board-main > .view { width: 100%; }
 
 .view-setup { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .setup-hero {
@@ -241,45 +242,67 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .setup-note { font-size: 13px; color: var(--ink-soft); font-weight: 600; text-align: center; }
 
 /* ================= 6. 보드: 로비 ================= */
-.view-lobby { max-width: 1460px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-/* 8종 공통 표준: 왼쪽 = 방 코드 + QR 크게 / 오른쪽 위 = 입장 학생 / 오른쪽 아래 = 설정 + BGM + 게임 시작 */
+.view-lobby { max-width: 1460px; width: 100%; margin: 0 auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+/* 8종 공통 표준: 왼쪽 = 방 코드 + QR 크게 / 오른쪽 위 = 입장 학생(크게) / 오른쪽 아래 = 설정·BGM·게임 시작(초컴팩트) */
 .lobby-grid {
+  flex: 1; min-height: 0;
   display: grid; gap: 12px 16px;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  grid-template-areas: "room roster" "room settings" "room bottom";
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
 }
-.lobby-grid > .card { padding: 14px 18px; }
 .lobby-grid .room-card {
-  grid-area: room; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px;
   padding: 16px 20px 14px;
 }
 .lobby-grid .room-card .card-title { margin-bottom: 0; justify-content: center; }
-.lobby-grid .roster-card { grid-area: roster; display: flex; flex-direction: column; min-height: 0; }
-.lobby-grid .lobby-settings { grid-area: settings; }
-.lobby-grid .lobby-bottom { grid-area: bottom; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
-.lobby-bottom .bgm-card { padding: 12px 16px; }
-.lobby-bottom .lobby-start { display: flex; align-items: center; justify-content: center; padding: 0; min-width: 168px; }
-.lobby-start .btn-xl { font-size: 21px; padding: 16px 24px; }
-.lobby-settings .card-title { margin-bottom: 6px; font-size: 15px; }
-.lobby-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-.lobby-settings .setting { gap: 4px; }
-.lobby-settings .setting-label { font-size: 12.5px; }
-.lobby-settings .seg { padding: 3px; gap: 4px; }
-.lobby-settings .seg-btn { padding: 6px 12px; font-size: 13px; }
-.lobby-settings .select { padding: 7px 30px 7px 12px; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-settings .pool-info { margin-top: 6px; font-size: 12px; }
-.lobby-grid .roster-head .card-title { margin-bottom: 4px; font-size: 15px; }
-.lobby-grid .roster-list { max-height: 132px; gap: 7px; margin-top: 2px; padding: 2px; }
-.lobby-grid .roster-empty { padding: 16px 10px; }
-.lobby-grid .bgm-panel { gap: 6px; }
-.lobby-grid .bgm-title { font-size: 14px; }
-.lobby-grid .bgm-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.lobby-grid .bgm-track { padding: 5px 8px; font-size: 11.5px; border-radius: 12px; }
-.lobby-grid .bgm-track-bpm { display: none; }
-.lobby-grid .bgm-row { gap: 8px; }
-.lobby-grid .bgm-mute { width: 32px; height: 32px; font-size: 15px; box-shadow: 0 2px 0 var(--ink); }
-.lobby-grid .bgm-random { padding: 4px 9px; font-size: 12px; }
+.lobby-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.lobby-grid .roster-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 13px 16px 12px; }
+.lobby-ctrl { display: flex; flex-direction: column; gap: 8px; flex: none; min-width: 0; }
+.lobby-settings { padding: 8px 12px 8px; }
+.lobby-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+
+/* 오른쪽 위: 입장한 학생 — 남는 높이를 모두 차지, 칩은 줄바꿈으로 자연스럽게 채움 */
+.lobby-grid .roster-head { gap: 8px; margin-bottom: 0; }
+.lobby-grid .roster-head .card-title { margin-bottom: 0; font-size: 16.5px; gap: 7px; }
+.lobby-grid .count-pill { min-width: 28px; height: 26px; font-size: 14px; }
+.lobby-grid .roster-list {
+  display: flex; flex-wrap: wrap; align-content: flex-start;
+  gap: 8px; margin-top: 8px; padding: 2px; max-height: none;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+}
+.lobby-grid .roster-empty { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; padding: 16px 10px; }
+.lobby-grid .player-chip { flex: 0 0 auto; max-width: 100%; }
+
+/* 오른쪽 아래 설정: 한 줄 [라벨 + 컨트롤] 2열 초컴팩트 (라운드·단어 덱은 한 줄 전체) */
+.lobby-settings .card-title { margin-bottom: 4px; font-size: 14px; gap: 6px; }
+.lobby-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; align-items: center; }
+.lobby-settings .setting { flex-direction: row; align-items: center; gap: 7px; }
+.lobby-settings .setting:nth-child(1), .lobby-settings .setting:nth-child(4) { grid-column: 1 / -1; }
+.lobby-settings .setting-label { flex: none; font-size: 11.5px; white-space: nowrap; }
+.lobby-settings .seg { padding: 2px; gap: 3px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; width: auto; }
+.lobby-settings .seg-btn { padding: 4px 7px; font-size: 11.5px; white-space: nowrap; }
+.lobby-settings .select { padding: 5px 24px 5px 8px; font-size: 12px; flex: 1 1 auto; width: auto; min-width: 0; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-settings .pool-info { margin-top: 4px; font-size: 11px; line-height: 1.35; }
+
+/* 아래 한 줄: 초컴팩트 BGM 바(왼쪽) + 게임 시작 버튼(오른쪽) */
+.lobby-bottom .bgm-card { padding: 5px 10px 6px; }
+.lobby-bottom .bgm-panel {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  grid-template-areas: "head row" "tracks tracks"; gap: 3px 8px;
+}
+.lobby-bottom .bgm-head { grid-area: head; gap: 6px; }
+.lobby-bottom .bgm-title { font-size: 12px; gap: 4px; }
+.lobby-bottom .bgm-status { font-size: 9.5px; padding: 1px 7px; border-width: 1px; }
+.lobby-bottom .bgm-tracks { grid-area: tracks; display: flex; flex-wrap: wrap; gap: 3px 4px; }
+.lobby-bottom .bgm-track { flex: 0 1 auto; flex-direction: row; align-items: center; gap: 3px; padding: 2px 8px; font-size: 10.5px; border-radius: 999px; width: auto; }
+.lobby-bottom .bgm-track-bpm { display: none; }
+.lobby-bottom .bgm-row { grid-area: row; gap: 4px; flex-wrap: nowrap; }
+.lobby-bottom .bgm-mute { width: 24px; height: 24px; font-size: 13px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+.lobby-bottom .bgm-vol { flex: 0 0 54px; width: 54px; min-width: 0; }
+.lobby-bottom .bgm-random { padding: 2px 7px; font-size: 10.5px; gap: 2px; box-shadow: 0 2px 0 var(--ink); }
+.lobby-bottom .lobby-start { display: flex; align-items: stretch; justify-content: center; padding: 0; min-width: 146px; }
+.lobby-bottom .lobby-start .btn-xl { width: 100%; height: 100%; padding: 10px 18px; font-size: 19px; }
 
 .room-card { background: linear-gradient(160deg, #FFFDF7 0%, #FFF3DF 100%); }
 .room-code {
@@ -303,8 +326,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   display: flex; align-items: center; justify-content: center; align-self: center;
   background: #fff; border: 2.5px solid var(--ink); border-radius: 24px;
   padding: 10px; box-shadow: 0 4px 0 rgba(74, 59, 42, .16);
-  flex: 1 1 auto; width: min(360px, 42vh); height: min(360px, 42vh); max-width: 100%;
-  min-width: 200px; min-height: 200px;
+  flex: 1 1 auto; width: min(360px, 38vh); height: min(360px, 38vh); max-width: 100%;
+  min-width: 180px; min-height: 180px;
 }
 .qr-box canvas { display: block; width: 100%; height: 100%; max-width: 100%; image-rendering: pixelated; }
 .qr-note { margin-top: 0; font-size: 12px; color: var(--ink-soft); font-weight: 700; text-align: center; }
@@ -769,10 +792,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1180px) {
   .lobby-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "room roster"
-      "room settings"
-      "room bottom";
   }
   .game-grid { grid-template-columns: minmax(0, 1fr) 240px; }
   .puzzle-stage .pz-cell.is-big { width: 78px; height: 98px; font-size: 54px; }
@@ -782,12 +801,17 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .side { flex-direction: row; flex-wrap: wrap; }
   .side > .card { flex: 1 1 240px; }
   .score-list { max-height: 200px; }
+  .lobby-settings .setting { flex-direction: column; align-items: stretch; gap: 3px; }
+  .lobby-settings .seg { flex-wrap: wrap; }
+  .lobby-settings .select { width: 100%; flex: none; }
 }
 @media (max-width: 720px) {
   .board-main { padding: 6px 12px 40px; }
   .topbar { padding: 8px 12px 6px; gap: 8px; }
   .brand-text strong { font-size: 18px; }
-  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "room" "roster" "settings" "bottom"; }
+  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; flex: none; }
+  .lobby-grid .roster-card { flex: none; min-height: 150px; }
+  .lobby-grid .roster-list { max-height: 260px; }
   .lobby-bottom { grid-template-columns: minmax(0, 1fr); }
   .room-code { font-size: 48px; }
   .qr-box { width: 220px; height: 220px; min-width: 0; min-height: 0; }

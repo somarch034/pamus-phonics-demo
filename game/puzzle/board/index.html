@@ -80,24 +80,28 @@
           </div>
         </div>
 
-        <div class="card roster-card">
-          <div class="roster-head">
-            <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
-            <span class="roster-hint" id="rosterHint">학생이 입장하면 여기에 보여요</span>
+        <div class="lobby-side">
+          <div class="card roster-card">
+            <div class="roster-head">
+              <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
+              <span class="roster-hint" id="rosterHint">학생이 입장하면 여기에 보여요</span>
+            </div>
+            <ul class="roster-list" id="rosterList"></ul>
           </div>
-          <ul class="roster-list" id="rosterList"></ul>
-        </div>
 
-        <div class="card settings-card lobby-settings">
-          <h2 class="card-title"><span data-icon="tiles"></span>게임 설정</h2>
-          <div id="lobbySettings" class="settings-grid"></div>
-          <p class="pool-info" id="poolInfo"></p>
-        </div>
+          <div class="lobby-ctrl">
+            <div class="card settings-card lobby-settings">
+              <h2 class="card-title"><span data-icon="tiles"></span>게임 설정</h2>
+              <div id="lobbySettings" class="settings-grid"></div>
+              <p class="pool-info" id="poolInfo"></p>
+            </div>
 
-        <div class="lobby-bottom">
-          <div class="card bgm-card" id="lobbyBgm"></div>
-          <div class="lobby-start">
-            <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+            <div class="lobby-bottom">
+              <div class="card bgm-card" id="lobbyBgm"></div>
+              <div class="lobby-start">
+                <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -79,25 +79,29 @@
           <p class="room-note">학생 폰으로 QR을 찍거나 위 주소를 열면 방 코드가 자동으로 들어가요. (같은 와이파이에서 자동 P2P 연결)</p>
         </div>
 
-        <div class="card roster-card">
-          <div class="roster-head">
-            <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
-            <span class="roster-hint" id="rosterHint">학생 1명 이상 입장하면 시작할 수 있어요</span>
+        <div class="lobby-side">
+          <div class="card roster-card">
+            <div class="roster-head">
+              <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
+              <span class="roster-hint" id="rosterHint">학생 1명 이상 입장하면 시작할 수 있어요</span>
+            </div>
+            <ul class="roster-list" id="rosterList"></ul>
           </div>
-          <ul class="roster-list" id="rosterList"></ul>
-        </div>
 
-        <div class="card settings-card lobby-settings">
-          <h2 class="card-title"><span data-icon="bulb"></span>게임 설정</h2>
-          <div id="lobbySettings" class="settings-grid"></div>
-          <p class="pool-info" id="poolInfo"></p>
-        </div>
+          <div class="lobby-ctrl">
+            <div class="card settings-card lobby-settings">
+              <h2 class="card-title"><span data-icon="bulb"></span>게임 설정</h2>
+              <div id="lobbySettings" class="settings-grid"></div>
+              <p class="pool-info" id="poolInfo"></p>
+            </div>
 
-        <div class="lobby-bottom">
-          <div class="card bgm-card" id="lobbyBgm"></div>
-          <div class="lobby-start">
-            <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
-            <span class="pool-info" id="startHint">학생을 기다리는 중...</span>
+            <div class="lobby-bottom">
+              <div class="card bgm-card" id="lobbyBgm"></div>
+              <div class="lobby-start">
+                <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
+                <span class="pool-info" id="startHint">학생을 기다리는 중...</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
