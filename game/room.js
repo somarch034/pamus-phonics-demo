@@ -76,6 +76,9 @@
   document.body.classList.add('room-mode');
   try { document.title = '📱 주사위 컨트롤러 · 채움 플레이그라운드 1호'; } catch (e) { }
 
+  // 📱 학생 폰은 BGM OFF 고정 (BGM 은 선생님 칠판 전용 · #98763)
+  try { if (SFX && SFX.bgmEnable) SFX.bgmEnable(false); } catch (e) { }
+
   var root = document.createElement('div');
   root.id = 'roomRoot';
   var RM_LEAVE = '<button type="button" class="rm-leave" data-leave="1" aria-label="방에서 나가기">🚪 나가기</button>';

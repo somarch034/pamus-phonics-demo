@@ -1492,7 +1492,11 @@
   }
   function init() {
     // 실시간 방 모드(?room=XXXX)는 room.js 가 전담 — 솔로/같은 기기 모드는 그대로 동작
-    if (params.get('room')) return;
+    // 📱 학생 폰에서는 BGM 을 절대 켜지 않아요 (BGM 은 선생님 칠판(board) 전용 · #98763)
+    if (params.get('room')) {
+      try { if (sfx && sfx.bgmEnable) sfx.bgmEnable(false); } catch (e) { }
+      return;
+    }
     initBgm();
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resumeBgmOnReturn(); });
     window.addEventListener('pageshow', resumeBgmOnReturn);

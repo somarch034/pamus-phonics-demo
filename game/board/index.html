@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <link rel="stylesheet" href="../game.css?v=10">
-<link rel="stylesheet" href="board.css?v=9">
+<link rel="stylesheet" href="board.css?v=10">
 </head>
 <body class="board-page theme-race">
 
@@ -54,28 +54,34 @@
 
 <!-- ================================================================ TOP BAR -->
 <header class="b-top">
-  <a class="pix-link" href="../teacher/" id="tLink">← 뒤로가기</a>
-  <a class="pix-link" href="../hall/" id="hallLink">🏠 플레이그라운드</a>
+  <div class="b-top-left">
+    <a class="pix-link" href="../teacher/" id="tLink">← 뒤로가기</a>
+    <a class="pix-link" href="../hall/" id="hallLink">🏠 플레이그라운드</a>
+  </div>
   <div class="b-brand">
     <p class="kicker">CHAEUM PLAYGROUND · 실시간 칠판</p>
     <h1>파닉스 주사위 레이스 <small>BOARD</small></h1>
   </div>
   <div class="b-top-right">
-    <div class="b-set" id="setWrap">
-      <select id="selBook" aria-label="교재 선택"></select>
-      <select id="selUnit" aria-label="유닛 선택"></select>
-      <select id="selLen" aria-label="보드 길이 선택"></select>
-      <label class="mode-pick b-mode-pick" title="뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!">
-        <span>게임 옵션</span>
-        <select id="selMode" aria-label="게임 옵션"></select>
-      </label>
+    <div class="b-controls">
+      <div class="b-set" id="setWrap">
+        <select id="selBook" aria-label="교재 선택"></select>
+        <select id="selUnit" aria-label="유닛 선택"></select>
+        <select id="selLen" aria-label="보드 길이 선택"></select>
+        <label class="mode-pick b-mode-pick" title="뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!">
+          <span>게임 옵션</span>
+          <select id="selMode" aria-label="게임 옵션"></select>
+        </label>
+      </div>
+      <span class="b-bgm-group">
+        <button type="button" class="pix-btn ghost small b-bgm-btn on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
+        <select class="b-bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
+      </span>
     </div>
-    <span class="b-bgm-group">
-      <button type="button" class="pix-btn ghost small b-bgm-btn on" id="bgmBtn" aria-pressed="true" aria-label="배경음악 켜기/끄기" title="배경음악 끄기">🎵</button>
-      <select class="b-bgm-pick" id="bgmTrackSel" aria-label="배경음악 고르기" title="배경음악 고르기"></select>
-    </span>
-    <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
-    <button type="button" class="pix-btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방 만들기</button>
+    <div class="b-status">
+      <span class="conn-badge connecting" id="connBadge" title="실시간 연결 상태">🟡 연결 중...</span>
+      <button type="button" class="pix-btn ghost small b-newroom-btn" id="newRoomBtn" title="새 방 코드로 로비를 새로 열기">🔄 새 방 만들기</button>
+    </div>
   </div>
 </header>
 

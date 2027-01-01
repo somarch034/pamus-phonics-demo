@@ -17,16 +17,19 @@
   box-shadow: 0 4px 0 var(--sand);
   position: sticky; top: 0; z-index: 30;
 }
-.b-brand { flex: 1; text-align: center; min-width: 0; }
-.b-brand .kicker { margin: 0 0 1px; font-size: 12px; letter-spacing: 2px; }
+.b-top-left { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.b-brand { flex: 1 1 auto; text-align: center; min-width: 0; }
+.b-brand .kicker { margin: 0 0 1px; font-size: 12px; letter-spacing: 2px; white-space: nowrap; }
 .b-brand h1 {
   margin: 0; font-family: var(--f-ko); font-weight: 400;
   font-size: clamp(20px, 2.3vw, 30px); line-height: 1.05;
   color: #FF6B45; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill;
-  text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; overflow: visible; text-overflow: clip;
 }
 .b-brand h1 small { font-family: var(--f-en); font-size: .62em; letter-spacing: 2px; color: var(--gold); -webkit-text-stroke: 0; }
-.b-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.b-top-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: nowrap; }
+.b-controls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.b-status { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .b-set { display: flex; gap: 6px; }
 .b-set select {
   font-family: var(--f-ko); font-size: 15px; color: var(--ink);
@@ -67,7 +70,7 @@
   padding: 12px; box-shadow: 0 6px 0 var(--sand); line-height: 0;
 }
 .b-qr-frame canvas {
-  display: block; width: clamp(230px, 27vw, 360px); height: auto; aspect-ratio: 1 / 1;
+  display: block; width: clamp(230px, min(27vw, 40vh), 360px); height: auto; aspect-ratio: 1 / 1;
   image-rendering: pixelated; image-rendering: crisp-edges;
 }
 .b-room { font-family: var(--f-ko); font-size: clamp(20px, 2vw, 27px); color: var(--ink); line-height: 1; display: flex; align-items: baseline; gap: 10px; }
@@ -209,7 +212,10 @@
   .b-lobby { grid-template-columns: 1fr; padding: 12px 12px 8px; }
   .b-top { flex-wrap: wrap; padding: 8px 10px; }
   .b-brand { order: -1; flex-basis: 100%; }
-  .b-top-right { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .b-top-left { order: 0; }
+  .b-top-right { width: 100%; justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+  .b-controls { flex-wrap: wrap; max-width: 100%; }
+  .b-status { flex-wrap: wrap; }
   .b-ask-hint { display: none; }
   .b-turn-btns { flex-direction: row; }
   .b-game { padding: 8px 8px 2px; }
@@ -405,13 +411,6 @@
   .b-brand h1 { font-size: clamp(20px, 1.8vw, 26px); }
   .b-brand .kicker { font-size: 10.5px; letter-spacing: 1.5px; }
 }
-@media (max-width: 1150px) and (min-width: 981px) {
-  .b-top { flex-wrap: wrap; padding: 8px 10px; row-gap: 6px; }
-  .b-brand { order: -1; flex-basis: 100%; }
-  .b-top-right { flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: wrap; row-gap: 5px; }
-  .b-set { flex-wrap: wrap; justify-content: flex-end; row-gap: 5px; }
-  .b-mode-pick { flex: 0 0 auto; }
-}
 
 /* ==========================================================================
    게임 중 실시간 학생 칩 바 (선생님 전용 ✕ 빼기) + 빼기 확인
@@ -548,7 +547,10 @@
 /* ---------- 좁은 화면(390)에서도 보드·상단바가 화면 밖으로 안 넘치게 ---------- */
 @media (max-width: 700px) {
   .b-top { flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
+  .b-top-left { gap: 6px; }
   .b-top-right { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+  .b-controls { flex-wrap: wrap; width: 100%; gap: 5px; }
+  .b-status { flex-wrap: wrap; width: 100%; gap: 5px; }
   .b-set { flex-wrap: wrap; width: 100%; gap: 5px; }
   .b-set > select { flex: 1 1 40%; max-width: calc(50% - 3px); min-width: 0; font-size: 12.5px; padding: 4px; }
   .b-set .b-mode-pick { flex: 1 1 100%; max-width: 100%; }
@@ -570,4 +572,38 @@
   .b-board .cell .num { font-size: 22px; }
   .b-board .cell .lbl { font-size: 10px; }
   .b-ch-card, .b-win-card { max-width: 96vw; }
+}
+
+/* ==========================================================================
+   HEADER 2-ROW GRID (1024 ~ 1366 교실 태블릿·프로젝터) — 제목 절대 잘림 0
+   row1: [← 뒤로가기 🏠]  [CHAEUM PLAYGROUND · 파닉스 주사위 레이스]  [🟡 연결 · 🔄 새 방]
+   row2: [교재 · 유닛 · 보드 · 게임 옵션]  [🎵 · 곡 고르기]
+   ========================================================================== */
+@media (min-width: 981px) and (max-width: 1660px) {
+  .b-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "left brand status"
+      "controls controls controls";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 8px;
+    padding: 8px 14px;
+  }
+  .b-top-left { grid-area: left; justify-self: start; }
+  .b-brand { grid-area: brand; text-align: center; }
+  .b-top-right { display: contents; }
+  .b-status { grid-area: status; justify-self: end; }
+  .b-controls {
+    grid-area: controls;
+    justify-self: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+    row-gap: 6px;
+  }
+  .b-controls .b-set > select { max-width: 190px; }
+  .b-controls .b-set > select#selBook { max-width: 210px; }
+  .b-controls .b-mode-pick select { width: 164px; max-width: 164px; }
 }
