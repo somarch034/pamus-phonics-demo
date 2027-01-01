@@ -1,5 +1,5 @@
 /*!
- * 듣고 잡기 (Listen & Tap 스피드 퀴즈) · 칠판 보드 (host / game master)
+ * Catch Catch! (스피드 퀴즈) · 칠판 보드 (host / game master)
  * ------------------------------------------------------------
  * - 방 생성(room code) · 로비(QR · 입장 현황 · 설정 · 랜덤 BGM) · 라운드 진행
  *   (speechSynthesis en-US rate 0.92 발음 + 8초 카운트다운 바 + 실시간 정답 현황)

@@ -1,4 +1,4 @@
-# 듣고 잡기 (Listen & Tap 스피드 퀴즈) — 정적 패키지 v1.0
+# Catch Catch! (스피드 퀴즈) — 정적 패키지 v1.0
 
 > **2차 검수 배포 메모 (2027-01-01)** — `js/data.js` 를 학원 전체 `words_data.js`(SD 1~6 + VOCA Basic 1·2, 2,380단어)로 교체, PeerJS 는 `vendor/peerjs.min.js` 로컬 로드(외부 CDN 0), 플레이그라운드 링크는 `../../hall/`, 발음 중 BGM 덕킹은 0.009(마스터 0.03×0.3).
 
