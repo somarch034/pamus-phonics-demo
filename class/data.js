@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════
    채움 랩 (Chaeum Lab) — data.js  (v4 · LEVELS 배열 + 검색 키워드)
    Level 1 · Chapter 01 ~ 15 · 54 UNIT (유튜브 연결 54/54)
-   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 24/63)
+   Level 2 · Chapter 01 ~ 15 · 63 UNIT (유튜브 연결 49/63)
    English Holic · Basic Structure 9 UNIT (제작 완료 · 유튜브 업로드 대기 = 준비 중)
    English Holic · Bridge Writing Starter 5 UNIT (Part 1~5 · 준비 중)
    ────────────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@
      대표 단어/표현을 유닛별로 모두 담았습니다.
    ════════════════════════════════════════════════════════════════════ */
 window.CHAEUM_CLASS_DATA = {
-  updated: "2026.12.31",
+  updated: "2027.01.01",
   levels: [
     {
       level: 1,
@@ -294,7 +294,7 @@ window.CHAEUM_CLASS_DATA = {
               keywords: ["to부정사", "to 부정사", "명사적", "명사적 II", "목적어", "의문사+to부정사"] },
             { no: 3, title: "형용사적", hint: "명사 수식", yt: "r-H07m6Xkbk",
               keywords: ["to부정사", "to 부정사", "형용사적", "형용사적 쓰임", "명사 수식"] },
-            { no: 4, title: "부사적", hint: "목적 · 감정 · 판단", yt: "EHue0nCstEo",
+            { no: 4, title: "부사적", hint: "목적 · 감정 · 판단", yt: "oVymQ7YuALI",
               keywords: ["to부정사", "to 부정사", "부사적", "부사적 쓰임", "목적", "감정", "판단"] },
             { no: 5, title: "주요 구문", hint: "too ~ to · enough to", yt: "6oXVmVbSeZg",
               keywords: ["to부정사", "to 부정사", "주요 구문", "too ~ to", "enough to", "seem to"] }
@@ -303,78 +303,78 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 7, title: "동명사", status: "ready",
           units: [
-            { no: 1, title: "형태와 역할", hint: "주어 · 보어 · 목적어", yt: "",
+            { no: 1, title: "형태와 역할", hint: "주어 · 보어 · 목적어", yt: "10R7oDMStd0",
               keywords: ["동명사", "형태와 역할", "형태", "역할", "주어", "보어", "목적어"] },
-            { no: 2, title: "동명사 vs. to부정사 I", hint: "목적어로 쓰는 동사", yt: "",
+            { no: 2, title: "동명사 vs. to부정사 I", hint: "목적어로 쓰는 동사", yt: "3UooL8LhLBg",
               keywords: ["동명사", "to부정사", "동명사 vs. to부정사", "목적어", "동명사 목적어"] },
-            { no: 3, title: "동명사 vs. to부정사 II", hint: "뜻이 다른 동명사·to부정사", yt: "",
+            { no: 3, title: "동명사 vs. to부정사 II", hint: "뜻이 다른 동명사·to부정사", yt: "m8E3WGlydw4",
               keywords: ["동명사", "to부정사", "동명사 vs. to부정사", "뜻이 다른", "remember", "forget", "stop", "try"] },
-            { no: 4, title: "주요 표현", hint: "자주 쓰는 표현", yt: "",
+            { no: 4, title: "주요 표현", hint: "자주 쓰는 표현", yt: "Rcfs_Fiev8E",
               keywords: ["동명사", "주요 표현", "동명사 표현"] }
           ]
         },
         {
           no: 8, title: "분사", status: "ready",
           units: [
-            { no: 1, title: "명사 수식", hint: "현재분사 · 과거분사", yt: "",
+            { no: 1, title: "명사 수식", hint: "현재분사 · 과거분사", yt: "zyqA2xNwQmk",
               keywords: ["분사", "명사 수식", "수식", "현재분사", "과거분사"] },
-            { no: 2, title: "보어 역할과 주의 쓰임", hint: "보어 · 주의할 쓰임", yt: "",
+            { no: 2, title: "보어 역할과 주의 쓰임", hint: "보어 · 주의할 쓰임", yt: "vZ6nNcFl7W0",
               keywords: ["분사", "보어", "보어 역할", "주의 쓰임", "현재분사", "과거분사"] },
-            { no: 3, title: "감정 분사", hint: "-ing vs -ed", yt: "",
+            { no: 3, title: "감정 분사", hint: "-ing vs -ed", yt: "sd_A0tpSwNs",
               keywords: ["분사", "감정 분사", "감정", "-ing", "-ed"] },
-            { no: 4, title: "분사구문", hint: "분사구문의 형태와 의미", yt: "",
+            { no: 4, title: "분사구문", hint: "분사구문의 형태와 의미", yt: "2FeRDKDPKHo",
               keywords: ["분사", "분사구문", "분사 구문"] }
           ]
         },
         {
           no: 9, title: "명사와 관사", status: "ready",
           units: [
-            { no: 1, title: "셀 수 있는/없는 명사", hint: "가산 · 불가산 명사", yt: "",
+            { no: 1, title: "셀 수 있는/없는 명사", hint: "가산 · 불가산 명사", yt: "NM56ffSCFWk",
               keywords: ["명사", "관사", "셀 수 있는 명사", "셀 수 없는 명사", "가산명사", "불가산명사"] },
-            { no: 2, title: "수량 표현", hint: "many · much · few · little", yt: "",
+            { no: 2, title: "수량 표현", hint: "many · much · few · little", yt: "lFBnsmbA0w8",
               keywords: ["명사", "수량 표현", "수량", "many", "much", "a lot of", "few", "little"] },
-            { no: 3, title: "주의 명사 표현", hint: "복수·단수로 쓰는 명사", yt: "",
+            { no: 3, title: "주의 명사 표현", hint: "복수·단수로 쓰는 명사", yt: "7MvLlCtBFhE",
               keywords: ["명사", "주의 명사", "주의 명사 표현", "복수", "단수"] },
-            { no: 4, title: "관사 a/an, the", hint: "a · an · the", yt: "",
+            { no: 4, title: "관사 a/an, the", hint: "a · an · the", yt: "7f4mjmGeQOI",
               keywords: ["관사", "a/an", "the", "a an the", "a", "an", "부정관사", "정관사"] }
           ]
         },
         {
           no: 10, title: "대명사", status: "ready",
           units: [
-            { no: 1, title: "인칭대명사와 it", hint: "I · my · me · mine · it", yt: "",
+            { no: 1, title: "인칭대명사와 it", hint: "I · my · me · mine · it", yt: "nE0NkpxW-l0",
               keywords: ["대명사", "인칭대명사", "인칭 대명사", "it", "비인칭 주어", "주격", "소유격", "목적격", "소유대명사"] },
-            { no: 2, title: "재귀대명사", hint: "-self / -selves", yt: "",
+            { no: 2, title: "재귀대명사", hint: "-self / -selves", yt: "AGkQZrolmuY",
               keywords: ["대명사", "재귀대명사", "재귀 대명사", "-self", "-selves"] },
-            { no: 3, title: "one, some, any", hint: "one · some · any", yt: "",
+            { no: 3, title: "one, some, any", hint: "one · some · any", yt: "k2ptz7pXCr0",
               keywords: ["대명사", "one", "some", "any"] },
-            { no: 4, title: "one, another, other(s)", hint: "another · other(s)", yt: "",
+            { no: 4, title: "one, another, other(s)", hint: "another · other(s)", yt: "VKrvLJ8Fq3k",
               keywords: ["대명사", "one", "another", "other", "others", "one another"] },
-            { no: 5, title: "all, both, each, every", hint: "all · both · each · every", yt: "",
+            { no: 5, title: "all, both, each, every", hint: "all · both · each · every", yt: "u0Lu6fJ9EfM",
               keywords: ["대명사", "all", "both", "each", "every"] }
           ]
         },
         {
           no: 11, title: "형용사와 부사", status: "ready",
           units: [
-            { no: 1, title: "형용사 역할과 쓰임", hint: "명사 수식 · 보어", yt: "",
+            { no: 1, title: "형용사 역할과 쓰임", hint: "명사 수식 · 보어", yt: "DopwxSEotSo",
               keywords: ["형용사", "형용사 역할", "형용사 쓰임", "명사 수식", "보어"] },
-            { no: 2, title: "수사", hint: "기수 · 서수", yt: "",
+            { no: 2, title: "수사", hint: "기수 · 서수", yt: "YZnj0rSFVqU",
               keywords: ["형용사", "수사", "기수", "서수"] },
-            { no: 3, title: "수량 형용사", hint: "many · much · a lot of", yt: "",
+            { no: 3, title: "수량 형용사", hint: "many · much · a lot of", yt: "cP7ibCRHxko",
               keywords: ["형용사", "수량 형용사", "수량", "many", "much", "a lot of"] },
-            { no: 4, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "",
+            { no: 4, title: "부사", hint: "쓰임 · 역할 · 형태", yt: "eb7b0QG7bQI",
               keywords: ["부사", "쓰임", "역할", "형태"] },
-            { no: 5, title: "형용사 vs. 부사", hint: "형용사와 부사 구별", yt: "",
+            { no: 5, title: "형용사 vs. 부사", hint: "형용사와 부사 구별", yt: "XDwNpf-xNSs",
               keywords: ["부사", "형용사", "형용사 vs. 부사", "형용사와 부사"] }
           ]
         },
         {
           no: 12, title: "비교 표현", status: "ready",
           units: [
-            { no: 1, title: "비교·최상급 형태", hint: "규칙 · 불규칙 변화", yt: "",
+            { no: 1, title: "비교·최상급 형태", hint: "규칙 · 불규칙 변화", yt: "-xC3XtwpPRI",
               keywords: ["비교", "비교 표현", "비교급", "최상급", "형태", "규칙 변화", "불규칙 변화"] },
-            { no: 2, title: "원급·비교·최상급 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "",
+            { no: 2, title: "원급·비교·최상급 쓰임", hint: "as+원급+as · 비교급+than · the+최상급", yt: "wdDYnLsJlco",
               keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "쓰임", "as ~ as", "than"] },
             { no: 3, title: "원급·비교·최상급 표현", hint: "배수 · 비교 구문", yt: "",
               keywords: ["비교", "비교 표현", "원급", "비교급", "최상급", "표현", "배수"] }
@@ -383,7 +383,7 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 13, title: "접속사", status: "ready",
           units: [
-            { no: 1, title: "등위접속사 and, but, or", hint: "and · but · or", yt: "",
+            { no: 1, title: "등위접속사 and, but, or", hint: "and · but · or", yt: "VPf3BOTuHJY",
               keywords: ["접속사", "등위접속사", "등위 접속사", "and", "but", "or"] },
             { no: 2, title: "상관접속사", hint: "both A and B · either A or B", yt: "",
               keywords: ["접속사", "상관접속사", "상관 접속사", "both", "either", "neither", "not only"] },
