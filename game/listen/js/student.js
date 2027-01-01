@@ -551,7 +551,7 @@
       if (r) {
         var leftR = tick && tick.phase === 'reveal' ? Math.max(0, tick.leftMs - (t - tick.at)) : Math.max(0, (r.leftMs || 0) - 0);
         var sec = $('#pRevealSec');
-        if (sec) sec.textContent = String(Math.max(0, Math.ceil(leftR / 1000)));
+        if (sec) sec.textContent = (Math.max(0, leftR) / 1000).toFixed(1);
       }
     }
   }
@@ -577,7 +577,7 @@
         }
         muteBtn.classList.toggle('is-muted', Snd.isMuted());
       });
-      if (Snd && Snd.mount) { /* 학생 폰은 BGM 을 재생하지 않고 효과음만 사용 */ }
+      /* 학생 폰은 효과음만 사용 — BGM 재생·마운트 금지 (규칙 #98763, audio.js 에서도 page-player 차단) */
     }
 
     window.addEventListener('pagehide', function () {

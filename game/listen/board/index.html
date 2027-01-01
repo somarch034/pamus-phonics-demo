@@ -32,6 +32,7 @@
       <span class="chip chip-net" id="netChip" hidden></span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn bgm-quick" id="btnBgmMute" type="button" hidden aria-label="배경음악 음소거" aria-pressed="false"><span data-icon="soundOn"></span></button>
       <button class="btn btn-sm btn-butter" id="btnReveal" type="button" hidden><span data-icon="eye"></span>정답 공개</button>
       <button class="btn btn-sm btn-ghost" id="btnNewRoom" type="button" hidden><span data-icon="refresh"></span>새 방</button>
       <button class="btn btn-sm btn-ghost" id="btnBackSettings" type="button" hidden aria-label="설정으로"><span data-icon="back"></span>설정</button>
@@ -65,41 +66,45 @@
     <!-- ===== 2. 로비 ===== -->
     <section class="view view-lobby" id="viewLobby" hidden>
       <div class="lobby-grid">
+        <!-- 왼쪽: 프로젝터용 큰 방 코드 + 큰 QR + 복사 주소 -->
         <div class="card room-card">
           <div class="card-title"><span data-icon="door"></span>방 코드</div>
           <div class="room-code" id="roomCodeText">ABCDE</div>
-          <div class="qr-wrap">
+          <div class="qr-main">
             <div class="qr-box" id="qrBox" aria-label="학생 입장 QR 코드"></div>
-            <div class="qr-side">
-              <p class="qr-cap"><span data-icon="qr"></span>폰 카메라로 QR 코드를 찍으면 방 코드가 자동으로 채워져요!</p>
-              <div class="join-url-row">
-                <span class="join-url-icon" data-icon="link"></span>
-                <code class="join-url" id="joinUrl"></code>
-                <button class="btn btn-sm btn-butter" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
-              </div>
+          </div>
+          <p class="qr-cap"><span data-icon="qr"></span>폰 카메라로 QR 코드를 찍으면 방 코드가 자동으로 채워져요!</p>
+          <div class="join-url-row">
+            <span class="join-url-icon" data-icon="link"></span>
+            <code class="join-url" id="joinUrl"></code>
+            <button class="btn btn-sm btn-butter" id="btnCopyUrl" type="button"><span data-icon="copy"></span>복사</button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 위 = 입장한 학생 / 아래 = 선생님 설정 + 컴팩트 BGM + 게임 시작 -->
+        <div class="lobby-side">
+          <div class="card roster-card">
+            <div class="roster-head">
+              <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
+              <span class="roster-hint" id="rosterHint">학생이 1명 이상 입장하면 시작할 수 있어요</span>
+            </div>
+            <ul class="roster-list" id="rosterList"></ul>
+          </div>
+
+          <div class="lobby-ctrl">
+            <div class="card settings-card lobby-settings">
+              <h2 class="card-title"><span data-icon="headphone"></span>게임 설정</h2>
+              <div id="lobbySettings" class="settings-grid"></div>
+              <p class="pool-info" id="poolInfo"></p>
+            </div>
+
+            <div class="card bgm-card bgm-compact" id="lobbyBgm"></div>
+
+            <div class="lobby-start">
+              <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
             </div>
           </div>
         </div>
-
-        <div class="card roster-card">
-          <div class="roster-head">
-            <div class="card-title"><span data-icon="users"></span>입장한 학생 <span class="count-pill" id="rosterCount">0</span></div>
-            <span class="roster-hint" id="rosterHint">학생이 1명 이상 입장하면 시작할 수 있어요</span>
-          </div>
-          <ul class="roster-list" id="rosterList"></ul>
-        </div>
-
-        <div class="card settings-card lobby-settings">
-          <h2 class="card-title"><span data-icon="headphone"></span>게임 설정</h2>
-          <div id="lobbySettings" class="settings-grid"></div>
-          <p class="pool-info" id="poolInfo"></p>
-        </div>
-
-        <div class="lobby-start">
-          <button class="btn btn-primary btn-xl" id="btnStartGame" type="button" disabled><span data-icon="play"></span>게임 시작</button>
-        </div>
-
-        <div class="card bgm-card" id="lobbyBgm"></div>
       </div>
     </section>
 
@@ -146,7 +151,7 @@
                 </div>
                 <ul class="reveal-points" id="revealPoints"></ul>
                 <div class="reveal-foot">
-                  <span class="reveal-next">다음 라운드까지 <b id="revealSec">5</b>초</span>
+                  <span class="reveal-next">다음 라운드까지 <b id="revealSec">1.5</b>초</span>
                   <button class="btn btn-primary" id="btnNextRound" type="button"><span data-icon="play"></span>다음 라운드</button>
                   <button class="btn btn-ghost" id="btnEndFromReveal" type="button"><span data-icon="trophy"></span>결과 보기</button>
                 </div>
@@ -160,13 +165,6 @@
             <h3 class="card-title" id="scoreTitle"><span data-icon="trophy"></span>점수판</h3>
             <ol class="score-list" id="scoreList"></ol>
           </div>
-
-          <div class="card round-card">
-            <h3 class="card-title"><span data-icon="bulb"></span>이번 라운드</h3>
-            <div class="round-meta" id="roundMeta"></div>
-          </div>
-
-          <div class="card bgm-card" id="gameBgm"></div>
         </aside>
       </div>
     </section>

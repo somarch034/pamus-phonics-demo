@@ -400,7 +400,17 @@
 
   function onChange(fn) { if (typeof fn === 'function') changeListeners.push(fn); }
 
+  /* 학생 폰은 BGM 금지 (규칙 #98763) — 배경음악은 선생님 칠판 보드에서만 재생한다.
+     page-player(학생 폰) 본문이거나 window.CHAEUM_NO_BGM 이 켜져 있으면 BGM API 를 전부 막는다. */
+  function bgmAllowed() {
+    if (global.CHAEUM_NO_BGM) return false;
+    var b = global.document && global.document.body;
+    if (b && b.classList && b.classList.contains('page-player')) return false;
+    return true;
+  }
+
   function play() {
+    if (!bgmAllowed()) return;
     wantPlayWhileHidden = false;
     if (document.hidden) { wantPlayWhileHidden = true; hiddenPaused = true; return; }
     if (!ensureCtx()) return;
@@ -429,6 +439,7 @@
   }
 
   function setTrack(id) {
+    if (!bgmAllowed()) return;
     var ok = false;
     for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) ok = true;
     if (!ok) return;
@@ -441,6 +452,7 @@
   }
 
   function setRandom(on) {
+    if (!bgmAllowed()) return;
     randomMode = on !== false;
     if (randomMode) {
       trackId = pickRandomTrack();
@@ -653,7 +665,7 @@
   }
 
   function mount(container) {
-    if (!container) return null;
+    if (!container || !bgmAllowed()) return null;
     container.innerHTML = '';
     container.classList.add('bgm-panel');
 
@@ -754,6 +766,7 @@
     isSpeaking: function () { return speaking; },
     unlock: unlock,
     resume: resume,
+    bgmAllowed: bgmAllowed,
     speak: speak,
     cancelSpeech: cancelSpeech,
     sfx: sfx,

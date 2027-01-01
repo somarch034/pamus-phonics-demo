@@ -99,7 +99,8 @@
   /* ---------------- 상수 & 상태 ---------------- */
   var PHASE = { SETUP: 'setup', LOBBY: 'lobby', PLAYING: 'playing', REVEAL: 'reveal', RESULT: 'result' };
   var ROUND_MS = 8000;       // 8초 카운트다운
-  var REVEAL_MS = 5000;      // 정답 공개 → 다음 라운드까지
+  var REVEAL_MS = 1500;      // 정답 공개 → 다음 라운드까지 (빠른 전환: 1.5초)
+  function formatRevealSec(ms) { return (Math.max(0, ms) / 1000).toFixed(1); }
   var BASE_PTS = 10;         // 정답 기본 점수
   var BONUS_PTS = 10;        // 속도 보너스 최대
   var MAX_PLAYERS = 40;
@@ -545,7 +546,7 @@
     } else if (G.phase === PHASE.REVEAL && G.round) {
       var rleft = G.round.revealEndsAt - t;
       var rs = $('#revealSec');
-      if (rs) rs.textContent = String(Math.max(0, Math.ceil(rleft / 1000)));
+      if (rs) rs.textContent = formatRevealSec(rleft);
       if (rleft <= 0) { nextRound(); return; }
       if (t - G.lastTickBroadcast >= 250) {
         G.lastTickBroadcast = t;
@@ -665,7 +666,28 @@
     $('#btnReveal').hidden = phase !== PHASE.PLAYING;
     $('#btnNewRoom').hidden = !inRoom;
     $('#btnBackSettings').hidden = !inRoom;
+    renderBgmQuick();
     updateNetChip();
+  }
+
+  /* 게임 중 상단바 배경음악 음소거 아이콘 (규칙: 배경음악 카드는 게임 중 숨김 — 1탭 토글만 유지) */
+  function renderBgmQuick() {
+    var btn = $('#btnBgmMute');
+    if (!btn) return;
+    btn.hidden = !(G.phase === PHASE.PLAYING || G.phase === PHASE.REVEAL);
+    var muted = !!(Snd && Snd.isMuted());
+    var icon = btn.querySelector('[data-icon]');
+    if (icon) {
+      var want = muted ? 'soundOff' : 'soundOn';
+      if (icon.getAttribute('data-icon') !== want) {
+        icon.setAttribute('data-icon', want);
+        icon.removeAttribute('data-icon-done');
+        Icons.mount(btn);
+      }
+    }
+    btn.classList.toggle('is-muted', muted);
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    btn.setAttribute('aria-label', muted ? '배경음악 음소거 해제' : '배경음악 음소거');
   }
 
   function renderLobby() {
@@ -754,16 +776,6 @@
     Icons.mount(list);
   }
 
-  function renderRoundCard() {
-    var meta = $('#roundMeta');
-    if (!meta) return;
-    var r = G.round;
-    if (!r) { meta.textContent = '-'; return; }
-    meta.innerHTML = '라운드 <b>' + r.no + '</b> / ' + G.settings.rounds + ' · 8초 안에 빠르게!<br>' +
-      '정답은 기본 <b>10점</b> + 속도 보너스 <b>최대 10점</b><br>' +
-      '들려주는 단어를 잘 듣고 폰에서 잡아 보세요.';
-  }
-
   function renderRevealOverlay() {
     var r = G.round;
     if (!r) return;
@@ -804,7 +816,6 @@
     $('#revealOverlay').hidden = phase !== PHASE.REVEAL;
 
     renderScoreboard();
-    renderRoundCard();
     renderLiveList();
 
     if (phase === PHASE.PLAYING && r) {
@@ -812,7 +823,7 @@
     } else if (phase === PHASE.REVEAL && r) {
       renderRevealOverlay();
       var rs = $('#revealSec');
-      if (rs) rs.textContent = String(Math.max(0, Math.ceil((r.revealEndsAt - now()) / 1000)));
+      if (rs) rs.textContent = formatRevealSec(r.revealEndsAt - now());
     }
   }
 
@@ -919,6 +930,10 @@
       Snd.speak(G.round.say);
       updateSpeakFx();
     });
+    $('#btnBgmMute').addEventListener('click', function () {
+      if (Snd) Snd.toggleMute();
+      renderBgmQuick();
+    });
 
     /* 설정 폼 (setup / lobby 공용 — 이벤트 위임) */
     document.addEventListener('click', function (ev) {
@@ -960,7 +975,7 @@
     renderSettingsForms();
     if (Snd) {
       Snd.mount($('#lobbyBgm'));
-      Snd.mount($('#gameBgm'));
+      if (Snd.onChange) Snd.onChange(renderBgmQuick);
     }
     bind();
     render();
