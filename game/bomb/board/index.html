@@ -8,8 +8,8 @@
 <meta name="description" content="채움 플레이그라운드 시한폭탄 돌리기 실시간 칠판 보드 — 학생 폰이 마이크 발음 폭탄 컨트롤러가 되는 교실 멀티플레이! QR만 찍으면 바로 참가, 개인전·팀전(2~4팀), 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bomb.css?v=2">
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="../bomb.css?v=3">
+<link rel="stylesheet" href="board.css?v=4">
 </head>
 <body class="board-page theme-bomb">
 
@@ -94,6 +94,11 @@
           <select id="selRounds" aria-label="폭탄 수 선택"></select>
           <select id="selTeam" aria-label="개인전·팀전 선택"></select>
         </div>
+        <label class="b-phonics-toggle" id="phonicsToggle" for="chkPhonics" title="폰에서 빈칸 1글자 큰 보기 4개를 톡! 누르면 바로 패스">
+          <input type="checkbox" id="chkPhonics">
+          <span class="b-pt-track"></span>
+          <span class="b-pt-text"><b>🐣 파닉스 빈칸</b><small>타이핑 대신 빈칸 1글자 큰 보기 4개를 톡!</small></span>
+        </label>
         <div class="b-setup-row">
           <span class="bgm-group">
             <span class="bgm-label">🎵 배경음악</span>
@@ -129,6 +134,7 @@
           </div>
           <div class="b-stage-info">
             <p class="b-holder" id="bHolder">지영님께 폭탄!</p>
+            <p class="b-phonics-badge" id="bPhonicsBadge" hidden>🐣 파닉스 빈칸</p>
             <div class="b-word-row">
               <span class="b-word" id="bWord">apple</span>
               <button type="button" class="mini-listen b-hint-listen" id="bListenBtn" aria-label="단어 발음 듣기" title="단어 발음 듣기">🔊</button>
@@ -193,6 +199,7 @@
 <script src="../qr.js?v=3"></script>
 <script src="../sfx.js?v=4"></script>
 <script src="../realtime.js?v=2"></script>
-<script src="board.js?v=5"></script>
+<script src="../../phonics_mode.js?v=1"></script>
+<script src="board.js?v=6"></script>
 </body>
 </html>

@@ -847,3 +847,66 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .reveal-word { font-size: 40px; }
   .player-reveal .reveal-word { font-size: 42px; }
 }
+
+/* ================= 🐣 파닉스 청크 모드 (칠판 토글 + 보드/폰 청크 타일) ================= */
+.setting.setting-phonics { grid-column: 1 / -1; }
+.setting-phonics .toggle {
+  display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  background: #F0FBF4; border: 2px solid #2BA86B; border-radius: 16px;
+  padding: 8px 12px; box-shadow: 0 3px 0 rgba(43, 168, 107, .25); max-width: 100%;
+}
+.setting-phonics input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.setting-phonics .toggle-track {
+  flex: none; position: relative; width: 46px; height: 26px; border-radius: 999px;
+  background: #CBD6CE; border: 2px solid var(--ink); transition: background .15s ease;
+}
+.setting-phonics .toggle-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--ink); transition: transform .15s ease;
+}
+.setting-phonics input:checked + .toggle-track { background: #35C170; }
+.setting-phonics input:checked + .toggle-track::after { transform: translateX(20px); }
+.setting-phonics .toggle-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }
+.setting-phonics .toggle-text b { font-size: 14px; color: #14633A; }
+.setting-phonics .toggle-text small { font-size: 11.5px; color: var(--ink-soft); font-weight: 700; }
+.lobby-settings .setting.setting-phonics { grid-column: 1 / -1; }
+.lobby-settings .setting-phonics .toggle { padding: 4px 9px; gap: 7px; border-radius: 13px; }
+.lobby-settings .setting-phonics .toggle-track { width: 40px; height: 23px; }
+.lobby-settings .setting-phonics .toggle-track::after { width: 15px; height: 15px; }
+.lobby-settings .setting-phonics input:checked + .toggle-track::after { transform: translateX(17px); }
+.lobby-settings .setting-phonics .toggle-text b { font-size: 12px; }
+.lobby-settings .setting-phonics .toggle-text small { font-size: 10px; }
+
+/* 보드 — 소리 덩어리 칸 (2~4칸) */
+.puzzle-stage .pz-cell.is-big.is-chunk {
+  width: auto; min-width: 92px; padding: 0 18px;
+  color: #1f8a63; border-color: #1f8a63; background: #F0FBF4;
+}
+
+/* 학생 폰 — 큰 소리 덩어리 타일 (2열) */
+.phonics-guide { margin: 0; text-align: center; font-size: 13.5px; font-weight: 800; color: #14633A; }
+.input-card.is-phonics .mode-switch,
+.input-card.is-phonics .pad-actions,
+.input-card.is-phonics #alphaPad { display: none; }
+.tile-grid.is-chunk { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chunk-tile {
+  height: 76px; border-radius: 20px; border: 3px solid #1c5c40;
+  background: linear-gradient(180deg, #DCF8EA, #A9EBC6);
+  box-shadow: 0 5px 0 #1c5c40;
+  font-family: var(--font); font-weight: 900; font-size: 36px; line-height: 1;
+  color: #123d2a; text-transform: lowercase;
+  transition: transform .07s ease, box-shadow .07s ease, opacity .12s ease;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.chunk-tile:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #1c5c40; }
+.chunk-tile.is-used { opacity: .25; background: #e7efe9; box-shadow: none; transform: translateY(3px); }
+.chunk-tile:disabled:not(.is-used) { opacity: .45; }
+.chunk-tile.is-wrong { animation: chunk-shake .4s ease; background: #FFE0D6; border-color: #D9503F; }
+@keyframes chunk-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.player-pattern .pz-cell.chunk-slot { min-width: 62px; width: auto; padding: 0 10px; font-size: 26px; }
+.player-pattern.is-phonics .pz-cell.chunk-slot.is-filled { background: #D9F7E6; border-color: #1f8a63; color: #123d2a; font-weight: 900; }
+.player-pattern.is-phonics .pz-cell.chunk-slot.is-active { border-color: #2BA86B; box-shadow: 0 0 0 3px rgba(43, 168, 107, .25); }
+@media (max-width: 430px) {
+  .chunk-tile { height: 68px; font-size: 32px; border-radius: 18px; }
+  .player-pattern .pz-cell.chunk-slot { min-width: 54px; font-size: 23px; padding: 0 7px; }
+}

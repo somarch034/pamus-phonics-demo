@@ -18,6 +18,7 @@
   var CORE = window.ChaeumBombCore;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var PHON = window.ChaeumPhonics;      /* 🐣 파닉스 빈칸 공용 도우미 (phonics_mode.js) */
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) {
@@ -35,6 +36,7 @@
 
   var params = new URLSearchParams(location.search);
   var LS_KEY = 'chaeum_bomb_board_v1';
+  var PHONICS_LS = 'chaeum_bomb_phonics_v1';
   var BGM_LS = 'chaeum_bomb_bgm';
   var BGM_TRACK_LS = 'chaeum_bomb_bgm_track';
   var MAX_PLAYERS = CFG.maxPlayers || 16;
@@ -44,10 +46,11 @@
   /* ---------- state -------------------------------------------------------- */
   var B = {
     room: '', deckId: 'sd1_u1', fuseSel: 'rand', roundsSel: 7, teamCount: 0,
+    phonics: false,                       // 🐣 파닉스 빈칸 모드 — 폰에서 빈칸 1글자 큰 보기 4개를 톡!
     phase: 'lobby',                        // lobby | playing | winner
     players: [],                           // {id, name, conny, booms, passes, team, connected}
     totalRounds: 7, roundIndex: 0, roundState: 'idle',   // idle | active | boom
-    bag: null, word: '', wordSub: '', holderId: null, prevHolderId: null,
+    bag: null, word: '', wordSub: '', wordBlank: null, blankSeq: 0, holderId: null, prevHolderId: null,
     fuseMs: 0, deadline: 0, fuseLeft: 0, fuseLevel: 0,
     paused: false, pausedLeft: 0,
     tickId: null, nextTickAt: 0, nextTimer: null,
@@ -119,12 +122,20 @@
     if (pTeam != null && ['0', '2', '3', '4'].indexOf(String(pTeam)) >= 0) B.teamCount = +pTeam;
     else if ([0, 2, 3, 4].indexOf(ls.teamCount) >= 0) B.teamCount = ls.teamCount;
     else B.teamCount = CFG.defaults.teamCount;
+
+    /* 🐣 파닉스 빈칸 모드 — URL ?phonics=1 우선 → localStorage */
+    var pPh = params.get('phonics');
+    if (pPh != null) B.phonics = (pPh === '1' || pPh === 'true');
+    else if (ls.phonics != null) B.phonics = !!ls.phonics;
+    else B.phonics = false;
+    if (!PHON) B.phonics = false;
   }
   function saveSettings() {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        deckId: B.deckId, fuseSel: B.fuseSel, roundsSel: B.roundsSel, teamCount: B.teamCount
+        deckId: B.deckId, fuseSel: B.fuseSel, roundsSel: B.roundsSel, teamCount: B.teamCount, phonics: !!B.phonics
       }));
+      localStorage.setItem(PHONICS_LS, B.phonics ? '1' : '0');
     } catch (e) { }
   }
   function queryStr() {
@@ -132,7 +143,8 @@
       '&deck=' + encodeURIComponent(B.deckId) +
       '&fuse=' + encodeURIComponent(B.fuseSel) +
       '&rounds=' + B.roundsSel +
-      '&team=' + B.teamCount;
+      '&team=' + B.teamCount +
+      (B.phonics ? '&phonics=1' : '');
   }
   function syncUrl() {
     try { history.replaceState(null, '', location.pathname + queryStr()); } catch (e) { }
@@ -201,6 +213,15 @@
     $('#selFuse').disabled = !editable;
     $('#selRounds').disabled = !editable;
     $('#selTeam').disabled = !editable;
+    var ph = $('#chkPhonics');
+    if (ph) {
+      ph.disabled = !editable;
+      ph.checked = !!B.phonics;
+      var phWrap = $('#phonicsToggle');
+      if (phWrap) phWrap.classList.toggle('is-off', !editable);
+      var phBadge = $('#bPhonicsBadge');
+      if (phBadge) phBadge.hidden = !B.phonics;
+    }
     $('#skipBtn').disabled = !(B.phase === 'playing' && !B.paused);
     $('#toLobbyBtn').disabled = B.phase === 'lobby';
     var pb = $('#pauseBtn');
@@ -330,7 +351,8 @@
       room: B.room, phase: B.phase, paused: !!B.paused,
       settings: {
         deckId: B.deckId, label: deck.label, short: deck.short, group: deck.group,
-        fuse: B.fuseSel, fuseLabel: CORE.fuseLabel(B.fuseSel), rounds: B.roundsSel
+        fuse: B.fuseSel, fuseLabel: CORE.fuseLabel(B.fuseSel), rounds: B.roundsSel,
+        phonics: !!B.phonics
       },
       totalRounds: B.totalRounds, roundIndex: B.roundIndex, roundState: B.roundState,
       teamCount: B.teamCount,
@@ -341,6 +363,10 @@
       holderId: B.holderId,
       word: B.roundState === 'active' ? B.word : '',
       sub: B.roundState === 'active' ? B.wordSub : '',
+      blank: (B.roundState === 'active' && B.phonics && B.wordBlank) ? {
+        display: B.wordBlank.display, answer: B.wordBlank.answer, choices: B.wordBlank.choices,
+        blankIndex: B.wordBlank.blankIndex, kind: B.wordBlank.kind
+      } : null,
       fuseLevel: B.fuseLevel,
       boom: B.roundState === 'boom' ? B.boomInfo : null,
       lastPass: B.lastPass,
@@ -539,7 +565,7 @@
     closeKickConfirm();
     B.phase = 'lobby';
     B.roundState = 'idle'; B.roundIndex = 0; B.totalRounds = B.roundsSel;
-    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = '';
+    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = ''; B.wordBlank = null;
     B.boomInfo = null; B.lastPass = null; B.bag = null;
     B.paused = false; B.pausedLeft = 0; B.fuseLeft = 0; B.fuseLevel = 0;
     B.winnerLabel = ''; B.rank = null;
@@ -548,8 +574,32 @@
   function nextWord() {
     if (!B.bag) return '';
     var it = B.bag.next();
+    if (!it) return '';
+    B.word = it.w;
     B.wordSub = meaningLine(it);
-    return it ? it.w : '';
+    B.wordBlank = (B.phonics && PHON) ? makeBlankFor(it.w) : null;
+    return it.w;
+  }
+  /* 🐣 파닉스 빈칸 — 첫소리 → 가운데 모음 → 끝소리 → auto 순환 */
+  var BLANK_KINDS = ['first', 'middle', 'last', 'auto'];
+  function makeBlankFor(word) {
+    if (!PHON) return null;
+    if (!/^[A-Za-z]+$/.test(String(word || ''))) return null;
+    var kind = BLANK_KINDS[(B.blankSeq++) % BLANK_KINDS.length];
+    var b = PHON.makeBlank(word, kind);
+    if (!b) return null;
+    return { display: b.display, answer: b.answer, choices: b.choices, blankIndex: b.blankIndex, kind: b.kind };
+  }
+  function blankWordHtml(display) {
+    var s = String(display || '');
+    var html = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === '_') html += '<span class="ph-blank">_</span>';
+      else if (ch === ' ') html += '<span class="ph-space"> </span>';
+      else html += esc(ch);
+    }
+    return html;
   }
   function chooseNextHolder(excludeId) {
     var others = B.players.filter(function (p) { return p.id !== excludeId && p.connected !== false; });
@@ -583,7 +633,7 @@
     B.totalRounds = B.roundsSel;
     B.roundIndex = 0;
     B.roundState = 'idle';
-    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = '';
+    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = ''; B.wordBlank = null; B.blankSeq = 0;
     B.boomInfo = null; B.lastPass = null;
     B.winnerLabel = ''; B.rank = null;
     B.paused = false; B.pausedLeft = 0;
@@ -666,6 +716,14 @@
     if (msg.word && String(msg.word).toLowerCase() !== String(B.word).toLowerCase()) {
       try { B.rt.send({ type: 'misfire', _to: pid }); } catch (e) { }
       return;
+    }
+    /* 🐣 파닉스 빈칸 모드 — 보낸 글자가 빈칸 정답이어야 패스! */
+    if (B.phonics && B.wordBlank) {
+      var heardL = String(msg.heard || '').toLowerCase().trim();
+      if (heardL !== String(B.wordBlank.answer || '').toLowerCase()) {
+        try { B.rt.send({ type: 'misfire', _to: pid }); } catch (e) { }
+        return;
+      }
     }
     doPass(pid, msg.mode === 'tap' ? 'tap' : 'mic', String(msg.heard || '').slice(0, 40), false);
   }
@@ -852,7 +910,7 @@
     B.bag = CORE.makeBag(deck.items);
     B.totalRounds = B.roundsSel;
     B.roundIndex = 0; B.roundState = 'idle';
-    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = '';
+    B.holderId = null; B.prevHolderId = null; B.word = ''; B.wordSub = ''; B.wordBlank = null; B.blankSeq = 0;
     B.boomInfo = null; B.lastPass = null;
     B.winnerLabel = ''; B.rank = null;
     B.paused = false; B.pausedLeft = 0;
@@ -884,12 +942,16 @@
     } else holderEl.innerHTML = '';
     var wrap = $('#bBombWrap');
     if (wrap && !wrap.dataset.built) { wrap.innerHTML = CORE.bombSvg(); wrap.dataset.built = '1'; }
-    $('#bWord').textContent = B.roundState === 'active' ? (B.word || '') : '';
+    var wEl = $('#bWord');
+    if (B.roundState === 'active' && B.phonics && B.wordBlank) wEl.innerHTML = blankWordHtml(B.wordBlank.display);
+    else wEl.textContent = B.roundState === 'active' ? (B.word || '') : '';
     $('#bSub').textContent = B.roundState === 'active' ? (B.wordSub || '') : '';
+    var kh = $('#bKeyHint');
+    if (kh) kh.innerHTML = B.phonics ? '학생 폰에서 <b>빈칸에 들어갈 글자를 톡!</b> 누르면 바로 패스!' : '마이크가 안 되면 선생님이 <b>[✓ 패스!]</b> 를 눌러요!';
     var pl = $('#bPassLog');
     if (B.lastPass && B.roundState === 'active') {
       var lp = B.lastPass;
-      var how = lp.mode === 'teacher' ? '선생님 패스' : lp.mode === 'tap' ? '터치 패스' : (lp.heard ? '“' + lp.heard + '”' : '말하기');
+      var how = lp.mode === 'teacher' ? '선생님 패스' : lp.mode === 'tap' ? ((lp.heard && lp.heard.length <= 2) ? '“' + lp.heard + '” 톡!' : '터치 패스') : (lp.heard ? '“' + lp.heard + '”' : '말하기');
       pl.innerHTML = '💨 <b>' + esc(lp.fromName) + '</b> ' + esc(how) + ' → <b>' + esc(lp.toName) + '</b>님께 휙!';
     } else pl.textContent = '';
     $('#bPassBtn').disabled = !(B.phase === 'playing' && B.roundState === 'active' && !B.paused);
@@ -997,6 +1059,10 @@
 
   function renderLobbyExtras() {
     $('#roomCode').textContent = B.room;
+    var hint = document.querySelector('.b-qr-card .b-hint');
+    if (hint) hint.innerHTML = B.phonics
+      ? '학생 폰이 <b>🐣 파닉스 빈칸</b> 컨트롤러가 돼요! 큰 보기 4개를 톡! · 최대 16명'
+      : '학생 폰이 <b>마이크 발음 폭탄</b> 컨트롤러가 돼요! · 최대 16명';
     renderQR();
   }
 
@@ -1205,6 +1271,13 @@
       if (B.teamCount) rebalanceTeams(); else B.players.forEach(function (p) { p.team = -1; });
       saveSettings(); syncUrl(); syncSettingsUI(); B.qrKey = ''; broadcastState(); renderAll();
       toast(B.teamCount ? ('⚔️ 팀전 ' + B.teamCount + '팀! 학생들이 자동으로 팀에 배정됐어요') : '👤 개인전으로 바꿨어요', 1900);
+    });
+    var chkPh = $('#chkPhonics');
+    if (chkPh) chkPh.addEventListener('change', function () {
+      if (B.phase !== 'lobby') { this.checked = !!B.phonics; return; }
+      B.phonics = !!this.checked && !!PHON;
+      saveSettings(); syncUrl(); syncSettingsUI(); B.qrKey = ''; broadcastState(); renderAll();
+      toast(B.phonics ? '🐣 파닉스 빈칸 모드 ON — 폰에서 빈칸 1글자 큰 보기 4개로 톡!' : '파닉스 빈칸 모드 OFF — 일반 마이크 모드', 1900);
     });
     $('#copyLinkBtn').addEventListener('click', function () {
       var url = joinUrl();

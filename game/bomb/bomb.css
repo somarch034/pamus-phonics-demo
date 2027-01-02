@@ -617,3 +617,31 @@ body.theme-bomb {
 .rm-closed-title { margin: 0; font-family: var(--f-ko); font-weight: 400; font-size: clamp(24px, 7vw, 30px); line-height: 1.2; color: var(--ink); word-break: keep-all; }
 .rm-closed-sub { margin: 2px 0 8px; font-family: var(--f-ko); font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
 .rm-closed-card .btn { width: min(80vw, 290px); }
+
+/* ---------------------------------------------------------------- 🐣 파닉스 빈칸 (폰) */
+.rm-phonics { width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rm-ph-word-row { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
+.rm-ph-word {
+  font-family: var(--f-en); font-weight: 800; font-size: clamp(54px, 17vw, 86px); line-height: 1.04;
+  letter-spacing: .04em; color: var(--ink); text-shadow: 0 2px 0 #FFFFFF;
+}
+.rm-ph-word .ph-char { display: inline-block; }
+.rm-ph-word .ph-blank { display: inline-block; width: .58em; height: .8em; color: transparent; text-shadow: none; border-bottom: 7px solid var(--peach-deep); vertical-align: baseline; margin: 0 2px; }
+.rm-ph-choices { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rm-ph-choice {
+  min-height: clamp(82px, 14.5vh, 116px); border-radius: 24px; border: 3px solid var(--cocoa);
+  font-family: var(--f-en); font-weight: 800; font-size: clamp(40px, 13vw, 58px); line-height: 1;
+  color: var(--ink); text-transform: lowercase; cursor: pointer; padding: 0;
+  box-shadow: 0 5px 0 rgba(138, 110, 91, .3), inset 0 2px 0 rgba(255, 255, 255, .7);
+  transition: transform .07s ease, box-shadow .07s ease, background .12s ease;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.rm-ph-choice.card-0 { background: linear-gradient(180deg, #FFF1C9, #FFE08A); }
+.rm-ph-choice.card-1 { background: linear-gradient(180deg, #E4F2FF, #C4DFFF); }
+.rm-ph-choice.card-2 { background: linear-gradient(180deg, #E2FBF1, #B5EFD8); }
+.rm-ph-choice.card-3 { background: linear-gradient(180deg, #F0E9FF, #D9CCFF); }
+.rm-ph-choice:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(138, 110, 91, .3); }
+.rm-ph-choice.is-wrong { animation: phShake .4s ease; background: #FFD5CA !important; border-color: var(--red); }
+.rm-ph-choice.is-right { background: linear-gradient(180deg, #D6F8EA, #8FE3BF) !important; border-color: var(--green); }
+@keyframes phShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.hold-zone.is-phonics .bomb-stage { width: min(46vw, 190px); }

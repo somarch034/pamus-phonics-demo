@@ -50,6 +50,8 @@
   var Audio = window.ChaeumPuzzleAudio;
   var Net = window.PuzzleNet;
   var QR = window.ChaeumQR;
+  var PHON = window.ChaeumPhonics;      /* 🐣 파닉스 청크 공용 도우미 (phonics_mode.js) */
+  var PHONICS_LS = 'chaeum_puzzle_phonics_v1';
 
   var ALPHA = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
@@ -114,7 +116,7 @@
   var G = {
     phase: PHASE.SETUP,
     roomCode: null,
-    settings: { deck: 'all', rounds: 10, difficulty: 'normal', timeLimit: 15 },
+    settings: { deck: 'all', rounds: 10, difficulty: 'normal', timeLimit: 15, phonics: false },
     players: [],
     playerSeq: 0,
     roundNo: 0,
@@ -134,6 +136,44 @@
     lastBgmTrack: null,
     verifyPing: {}
   };
+
+  /* ---------------- 🐣 파닉스 청크 모드 설정 (localStorage + URL ?phonics=1) ---------------- */
+  function loadPhonicsPref() {
+    var on = null;
+    try {
+      var q = new URLSearchParams(location.search).get('phonics');
+      if (q != null) on = (q === '1' || q === 'true');
+    } catch (e) { }
+    if (on == null) {
+      try { var ls = localStorage.getItem(PHONICS_LS); if (ls != null) on = (ls === '1'); } catch (e) { }
+    }
+    G.settings.phonics = !!on && !!PHON;
+  }
+  function savePhonicsPref() {
+    try { localStorage.setItem(PHONICS_LS, G.settings.phonics ? '1' : '0'); } catch (e) { }
+  }
+  function syncPhonicsUrl() {
+    try {
+      var u = new URL(location.href);
+      if (G.settings.phonics) u.searchParams.set('phonics', '1'); else u.searchParams.delete('phonics');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+    } catch (e) { }
+  }
+  /* 단어 → 소리 덩어리 배열 (2~4조각). 영단어가 아니거나 조각이 1개면 null */
+  function chunkOfWord(word) {
+    if (!PHON) return null;
+    var raw = String(word == null ? '' : word).trim();
+    if (!/^[A-Za-z]+$/.test(raw) || raw.length < 2) return null;
+    var chunks = PHON.splitChunks(raw);
+    if (!chunks || chunks.length < 2) return null;
+    return chunks;
+  }
+  /* 학생별 청크 타일 (정답 조각 + 방해 조각 2장, 총 4~6장) — 문자열 배열 */
+  function chunkTilesFor(word) {
+    if (!PHON) return [];
+    var list = PHON.makeChunkTiles(word) || [];
+    return list.map(function (t) { return String(t.ch).toLowerCase(); });
+  }
 
   /* ---------------- 화면 전환 ---------------- */
   function showView(name) {
@@ -186,7 +226,10 @@
       settingSeg('라운드 수', 'rounds', [['5', '5라운드'], ['10', '10라운드'], ['15', '15라운드'], ['20', '20라운드']], String(s.rounds)) +
       settingSeg('빈칸 난이도', 'difficulty', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], s.difficulty) +
       settingSeg('제한 시간', 'timeLimit', [['10', '10초'], ['15', '15초'], ['20', '20초']], String(s.timeLimit)) +
-      '<div class="setting"><span class="setting-label">단어 덱</span><select class="select" data-setting-select="deck" aria-label="단어 덱">' + deckOptions + '</select></div>';
+      '<div class="setting"><span class="setting-label">단어 덱</span><select class="select" data-setting-select="deck" aria-label="단어 덱">' + deckOptions + '</select></div>' +
+      '<div class="setting setting-phonics"><span class="setting-label">🐣 파닉스</span>' +
+        '<label class="toggle"><input type="checkbox" data-setting-check="phonics"' + (s.phonics ? ' checked' : '') + '>' +
+        '<span class="toggle-track"></span><span class="toggle-text"><b>🐣 파닉스 청크</b><small>1글자씩 대신 소리 덩어리 큰 타일을 순서대로 톡톡!</small></span></label></div>';
   }
   function renderSettingsForms() {
     var html = settingsHtml();
@@ -202,7 +245,7 @@
     var el = $('#poolInfo');
     if (!el) return;
     var pool = buildPool(G.settings.deck);
-    el.innerHTML = '출제 가능한 단어 <b>' + pool.length + '</b>개 · 라운드 <b>' + G.settings.rounds + '</b> · ' + esc(DIFF_LABEL[G.settings.difficulty]) + ' · 제한시간 <b>' + G.settings.timeLimit + '초</b>';
+    el.innerHTML = '출제 가능한 단어 <b>' + pool.length + '</b>개 · 라운드 <b>' + G.settings.rounds + '</b> · ' + esc(DIFF_LABEL[G.settings.difficulty]) + ' · 제한시간 <b>' + G.settings.timeLimit + '초</b>' + (G.settings.phonics ? ' · <b>🐣 파닉스 청크</b>' : '');
   }
   function setSetting(key, value) {
     var s = G.settings;
@@ -220,8 +263,18 @@
     } else if (key === 'deck') {
       if (value !== 'all' && !findBook(value)) return;
       s.deck = value;
+    } else if (key === 'phonics') {
+      s.phonics = !!value && !!PHON;
+      savePhonicsPref();
+      syncPhonicsUrl();
+    } else {
+      return;
     }
     renderSettingsForms();
+    if (G.phase === PHASE.LOBBY) {
+      renderLobbyRoom();
+      broadcastState();
+    }
     if (G.phase === PHASE.PLAYING && G.round) {
       $('#difficultyChip').textContent = DIFF_LABEL[s.difficulty];
       broadcastState();
@@ -281,6 +334,9 @@
     var item = pickWord();
     if (!item) return null;
     var word = item.w;
+    var phonics = !!G.settings.phonics && !!PHON;
+    var chunks = phonics ? chunkOfWord(word) : null;
+    if (phonics && !chunks) phonics = false;
     var hidden = makeHidden(word, G.settings.difficulty);
     var pattern = word.split('').map(function (ch, i) { return hidden[i] ? '_' : ch; });
     return {
@@ -292,6 +348,8 @@
       difficulty: G.settings.difficulty,
       hidden: hidden,
       pattern: pattern,
+      phonics: phonics,
+      chunks: chunks,
       timeLimitMs: G.settings.timeLimit * 1000,
       startedAt: 0,
       endsAt: 0,
@@ -322,7 +380,7 @@
     var st = {
       phase: G.phase,
       roomCode: G.roomCode,
-      settings: { deck: G.settings.deck, rounds: G.settings.rounds, difficulty: G.settings.difficulty, timeLimit: G.settings.timeLimit },
+      settings: { deck: G.settings.deck, rounds: G.settings.rounds, difficulty: G.settings.difficulty, timeLimit: G.settings.timeLimit, phonics: !!G.settings.phonics },
       rounds: G.settings.rounds,
       roundNo: G.roundNo + 1,
       bgmTrack: Audio.getTrack(),
@@ -336,7 +394,8 @@
       st.round = {
         id: G.round.id, index: G.round.index, total: G.round.total, hint: G.round.hint,
         pattern: G.round.pattern, hiddenIdx: hiddenIndexes(G.round.hidden),
-        completed: G.round.completed, difficulty: G.round.difficulty
+        completed: G.round.completed, difficulty: G.round.difficulty,
+        phonics: !!G.round.phonics, chunks: G.round.chunks || null
       };
       st.remainingMs = Math.max(0, G.round.endsAt - now());
     } else if (G.phase === PHASE.REVEAL) {
@@ -363,9 +422,10 @@
       roundId: r.id, index: r.index, total: r.total,
       hint: r.hint, pattern: r.pattern, hiddenIdx: hiddenIndexes(r.hidden),
       difficulty: r.difficulty,
+      phonics: !!r.phonics, chunks: r.chunks || null,
       timeLimitMs: r.timeLimitMs,
       remainingMs: Math.max(0, r.endsAt - now()),
-      tiles: tilesFor(r, pid)
+      tiles: r.phonics ? chunkTilesFor(r.word) : tilesFor(r, pid)
     });
   }
 
@@ -628,6 +688,7 @@
     var scores = rankedPlayers().map(function (p) { return { id: p.id, name: p.name, score: p.score, correct: p.correct, connected: p.connected }; });
     G.reveal = {
       roundId: r.id, index: r.index, total: r.total, word: r.word, hint: r.hint, reason: reason,
+      phonics: !!r.phonics, chunks: r.chunks || null,
       completed: r.completed.slice(), scores: scores, isLast: G.roundNo + 1 >= G.settings.rounds
     };
     renderReveal(G.reveal);
@@ -678,7 +739,8 @@
 
   /* ---------------- 그리기: 로비 ---------------- */
   function joinUrlFor(code) {
-    try { return new URL('../?room=' + code, window.location.href).href; } catch (e) { return '../?room=' + code; }
+    var q = '?room=' + code + (G.settings.phonics ? '&phonics=1' : '');
+    try { return new URL('../' + q, window.location.href).href; } catch (e) { return '../' + q; }
   }
   function renderLobbyRoom() {
     var url = joinUrlFor(G.roomCode);
@@ -720,14 +782,25 @@
       return '<span class="pz-cell is-given' + (big ? ' is-big' : '') + '">' + esc(ch) + '</span>';
     }).join('');
   }
+  /* 🐣 파닉스 청크 — 소리 덩어리 칸 (2~4칸) */
+  function chunkPatternHtml(chunks) {
+    return chunks.map(function (c, i) {
+      return '<span class="pz-cell is-blank is-big is-chunk" data-chunk="' + i + '" aria-label="소리 덩어리 ' + (i + 1) + '">?</span>';
+    }).join('');
+  }
   function renderPlaying() {
     var r = G.round;
     if (!r) return;
     $('#hintMeaning').textContent = r.hint;
     var sub = $('#hintSub');
     sub.hidden = true;
-    $('#difficultyChip').textContent = DIFF_LABEL[r.difficulty] || '';
-    $('#boardPattern').innerHTML = patternHtml(r.pattern, true);
+    if (r.phonics && r.chunks) {
+      $('#difficultyChip').textContent = '🐣 파닉스 청크 · 소리 덩어리';
+      $('#boardPattern').innerHTML = chunkPatternHtml(r.chunks);
+    } else {
+      $('#difficultyChip').textContent = DIFF_LABEL[r.difficulty] || '';
+      $('#boardPattern').innerHTML = patternHtml(r.pattern, true);
+    }
     $('#roundChip').textContent = '라운드 ' + r.index + ' / ' + r.total;
     $('#roundChip').hidden = false;
     $('#finishedStrip').hidden = true;
@@ -962,6 +1035,8 @@
       if (t2) return; // BGM 패널 내부 버튼은 Audio 가 직접 처리
     });
     document.addEventListener('change', function (ev) {
+      var chk = ev.target.closest ? ev.target.closest('input[data-setting-check]') : null;
+      if (chk) { setSetting(chk.getAttribute('data-setting-check'), chk.checked); return; }
       var sel = ev.target.closest ? ev.target.closest('select[data-setting-select]') : null;
       if (sel) setSetting(sel.getAttribute('data-setting-select'), sel.value);
     });
@@ -1024,6 +1099,7 @@
     }
     syncBoardMuteIcon();
     if (window.ChaeumPuzzleIcons) window.ChaeumPuzzleIcons.mount();
+    loadPhonicsPref();
     renderSettingsForms();
     renderScoreboard();
     showView('setup');
@@ -1034,6 +1110,7 @@
 
   /* 디버그/테스트용 (읽기 전용) */
   window.ChaeumPuzzleBoard = {
-    state: function () { return G; }
+    state: function () { return G; },
+    chunkOfWord: chunkOfWord
   };
 })();

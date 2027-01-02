@@ -6,7 +6,7 @@
   <meta name="description" content="단어 퍼즐 조립 (Word Puzzle) — 뜻을 보고 빈칸을 채워 영단어를 완성해 보세요">
   <title>단어 퍼즐 조립 · 빈칸을 채워요!</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="page-player" data-bgm="stopped">
 
@@ -91,7 +91,8 @@
 
         <div class="st-progress" id="stProgress" hidden></div>
 
-        <div class="input-card">
+        <div class="input-card" id="stInputCard">
+          <p class="phonics-guide" id="stPhonicsGuide" hidden>🐣 소리 덩어리를 순서대로 톡톡! 틀려도 다시 할 수 있어요</p>
           <div class="mode-switch" role="tablist" aria-label="입력 방식">
             <button type="button" class="mode-btn is-active" id="modeTiles" data-mode="tiles" role="tab" aria-selected="true"><span data-icon="tiles"></span>보기 타일</button>
             <button type="button" class="mode-btn" id="modePad" data-mode="pad" role="tab" aria-selected="false"><span data-icon="alphabet"></span>A~Z 패드</button>
@@ -161,6 +162,7 @@
 <script>window.CHAEUM_PUZZLE_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 효과음만 */</script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
-<script src="js/student.js"></script>
+<script src="../phonics_mode.js?v=1"></script>
+<script src="js/student.js?v=2"></script>
 </body>
 </html>

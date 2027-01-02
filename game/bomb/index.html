@@ -182,7 +182,7 @@
   <div class="hold-zone" id="rmHold" hidden>
     <div class="bomb-stage"><div class="bomb-wrap" id="rmBombWrap" data-lv="0"></div></div>
     <p class="holder-line" id="rmHolderLine">내가 폭탄을 들고 있어요!</p>
-    <div class="word-row">
+    <div class="word-row" id="rmWordRow">
       <span class="word-big" id="rmWord">apple</span>
       <button type="button" class="mini-listen" id="rmHintListen" aria-label="단어 발음 듣기">🔊</button>
     </div>
@@ -191,6 +191,15 @@
     <button type="button" class="mic-btn" id="rmMic">🎤 마이크 눌러 말하기</button>
     <button type="button" class="tap-fallback" id="rmTap">터치 퀴즈로 패스</button>
     <p class="mic-note" id="rmMicNote"></p>
+    <!-- 🐣 파닉스 빈칸 모드 — 큰 빈칸 단어 + 왕 큰 터치 보기 4개 -->
+    <div class="rm-phonics" id="rmPhonics" hidden>
+      <div class="rm-ph-word-row">
+        <span class="rm-ph-word" id="rmPhWord" aria-label="빈칸 단어">_at</span>
+        <button type="button" class="mini-listen" id="rmPhListen" aria-label="단어 발음 듣기">🔊</button>
+      </div>
+      <div class="rm-ph-choices" id="rmPhChoices" role="group" aria-label="빈칸에 들어갈 글자 고르기"></div>
+      <p class="heard" id="rmPhNote" role="status"></p>
+    </div>
   </div>
 
   <!-- 내가 폭탄을 안 들었을 때 -->
@@ -255,6 +264,7 @@
 <script>window.CHAEUM_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 배경음악은 선생님 칠판 전용 (#98763) */</script>
 <script src="sfx.js?v=5"></script>
 <script src="realtime.js?v=2"></script>
-<script src="phone.js?v=5"></script>
+<script src="../phonics_mode.js?v=1"></script>
+<script src="phone.js?v=6"></script>
 </body>
 </html>

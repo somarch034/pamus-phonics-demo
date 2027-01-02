@@ -56,6 +56,12 @@
     // 라운드
     roundId: null,
     round: null,
+    phonics: false,    // 🐣 파닉스 청크 모드 — 1글자 대신 소리 덩어리 큰 타일을 순서대로 톡톡!
+    chunks: [],        // 정답 소리 덩어리 배열 (예: ['ap','ple'])
+    chunkTiles: [],    // 학생 타일 (정답 조각 + 방해 조각, 문자열)
+    chunkPlaced: 0,    // 맞게 놓은 덩어리 수
+    chunkUsed: {},     // tileIdx → true
+    chunkSlotTile: [], // slotIdx → tileIdx
     blanks: [],        // 빈칸의 단어 인덱스 순서
     filled: {},        // pos → { ch, tileIdx }
     usedTiles: {},     // tileIdx → pos
@@ -334,6 +340,10 @@
     if (S.roundId === m.roundId && S.round && !S.timeUp) return;   // 이미 받음
     S.roundId = m.roundId;
     S.round = m;
+    S.phonics = !!m.phonics;
+    S.chunks = S.phonics ? (m.chunks || []).slice() : [];
+    S.chunkTiles = S.phonics ? (m.tiles || []).map(function (t) { return String(t).toLowerCase(); }) : [];
+    S.chunkPlaced = 0; S.chunkUsed = {}; S.chunkSlotTile = [];
     S.blanks = [];
     for (var i = 0; i < m.pattern.length; i++) if (m.pattern[i] === '_') S.blanks.push(i);
     S.filled = {};
@@ -355,11 +365,14 @@
 
   function renderPlayWaiting(rd) {
     S.round = S.round && S.round.id === rd.id ? S.round : { id: rd.id, index: rd.index, total: rd.total, hint: rd.hint, pattern: rd.pattern, hiddenIdx: rd.hiddenIdx, tiles: [], timeLimitMs: 15000, remainingMs: rd.remainingMs || 0 };
+    S.phonics = !!rd.phonics;
+    S.chunks = S.phonics ? (rd.chunks || []).slice() : [];
+    S.chunkTiles = []; S.chunkPlaced = 0; S.chunkUsed = {}; S.chunkSlotTile = [];
     S.blanks = [];
-    for (var i = 0; i < rd.pattern.length; i++) if (rd.pattern[i] === '_') S.blanks.push(i);
+    if (!S.phonics) for (var i = 0; i < rd.pattern.length; i++) if (rd.pattern[i] === '_') S.blanks.push(i);
     S.filled = {}; S.usedTiles = {}; S.awaiting = false; S.done = false; S.timeUp = false;
     renderPlay();
-    $('#stMsg').textContent = '타일을 준비하고 있어요...';
+    $('#stMsg').textContent = S.phonics ? '소리 덩어리 타일을 준비하고 있어요...' : '타일을 준비하고 있어요...';
     $('#stMsg').className = 'st-msg';
   }
 
@@ -426,7 +439,12 @@
   function renderPlay() {
     var r = S.round;
     if (!r) return;
-    $('#stRoundBadge').innerHTML = Icons.svg('puzzle', 20) + '라운드 ' + r.index + ' / ' + r.total;
+    var ph = !!S.phonics;
+    var ic = $('#stInputCard'); if (ic) ic.classList.toggle('is-phonics', ph);
+    var tg = $('#tileGrid'); if (tg) tg.classList.toggle('is-chunk', ph);
+    var guide = $('#stPhonicsGuide'); if (guide) guide.hidden = !ph;
+    var pat = $('#stPattern'); if (pat) pat.classList.toggle('is-phonics', ph);
+    $('#stRoundBadge').innerHTML = Icons.svg('puzzle', 20) + '라운드 ' + r.index + ' / ' + r.total + (ph ? ' · 🐣 청크' : '');
     $('#stHint').textContent = r.hint;
     var chip = $('#stScoreChip');
     chip.hidden = false;
@@ -440,7 +458,21 @@
     setInputEnabled(!S.done && !S.timeUp);
   }
 
+  /* 🐣 파닉스 청크 칸 — 맞게 놓은 덩어리만 앞부터 차례대로 보여 줌 */
+  function renderChunkSlots() {
+    var el = $('#stPattern');
+    var html = '';
+    for (var i = 0; i < S.chunks.length; i++) {
+      var on = i < S.chunkPlaced;
+      var cls = 'pz-cell chunk-slot is-blank' + (on ? ' is-filled' : '');
+      if (!on && !S.done && !S.timeUp && !S.awaiting && i === S.chunkPlaced) cls += ' is-active';
+      html += '<button type="button" class="' + cls + '" data-chunk-slot="' + i + '" aria-label="소리 덩어리 칸 ' + (i + 1) + '">' + (on ? esc(S.chunks[i]) : '?') + '</button>';
+    }
+    el.innerHTML = html;
+  }
+
   function renderBlankCells() {
+    if (S.phonics) { renderChunkSlots(); return; }
     var r = S.round;
     var el = $('#stPattern');
     var html = '';
@@ -468,6 +500,15 @@
   function renderTiles() {
     var r = S.round;
     var grid = $('#tileGrid');
+    if (S.phonics) {
+      var ct = S.chunkTiles || [];
+      if (!ct.length) { grid.innerHTML = '<div class="tiles-wait">타일 준비 중...</div>'; return; }
+      grid.innerHTML = ct.map(function (ch, ti) {
+        var used = !!S.chunkUsed[ti];
+        return '<button type="button" class="chunk-tile' + (used ? ' is-used' : '') + '" data-chunk-ti="' + ti + '"' + (used ? ' disabled' : '') + ' aria-label="소리 덩어리 ' + esc(ch) + '">' + esc(ch) + '</button>';
+      }).join('');
+      return;
+    }
     var tiles = r.tiles || [];
     if (!tiles.length) { grid.innerHTML = '<div class="tiles-wait">타일 준비 중...</div>'; return; }
     grid.innerHTML = tiles.map(function (ch, ti) {
@@ -490,8 +531,8 @@
     $('#modePad').classList.toggle('is-active', !isTiles);
     $('#modeTiles').setAttribute('aria-selected', isTiles ? 'true' : 'false');
     $('#modePad').setAttribute('aria-selected', isTiles ? 'false' : 'true');
-    show($('#tileGrid'), isTiles);
-    show($('#alphaPad'), !isTiles);
+    show($('#tileGrid'), S.phonics ? true : isTiles);
+    show($('#alphaPad'), S.phonics ? false : !isTiles);
   }
 
   function setInputEnabled(on) {
@@ -500,6 +541,12 @@
       var ti = parseInt(b.getAttribute('data-ti'), 10);
       b.disabled = !on || S.usedTiles[ti] != null;
       b.classList.toggle('is-used', S.usedTiles[ti] != null);
+    });
+    $$('#tileGrid .chunk-tile').forEach(function (b) {
+      var ci = parseInt(b.getAttribute('data-chunk-ti'), 10);
+      var used = !!S.chunkUsed[ci];
+      b.disabled = !on || used;
+      b.classList.toggle('is-used', used);
     });
     $$('#alphaPad .alpha-key').forEach(function (b) { b.disabled = !on; });
     $('#btnBack').disabled = !on;
@@ -521,6 +568,7 @@
 
   /* ---------------- 입력 ---------------- */
   function placeLetter(ch, tileIdx) {
+    if (S.phonics) return;
     if (S.done || S.timeUp || S.awaiting) return;
     var pos = nextEmptyPos();
     if (pos < 0) return;
@@ -534,6 +582,62 @@
     if (nextEmptyPos() < 0) submitGuess();
   }
 
+  function updateChunkTilesState() {
+    $$('#tileGrid .chunk-tile').forEach(function (b) {
+      var ci = parseInt(b.getAttribute('data-chunk-ti'), 10);
+      var used = !!S.chunkUsed[ci];
+      b.classList.toggle('is-used', used);
+      b.disabled = used || S.done || S.timeUp || S.awaiting;
+    });
+  }
+
+  /* 🐣 파닉스 청크 타일 톡! — 순서대로 맞는 조각만 쏙, 틀린 조각은 흔들림 + 다시 시도 */
+  function onChunkTile(ti) {
+    if (!S.phonics || S.done || S.timeUp || S.awaiting || isNaN(ti)) return;
+    if (S.chunkPlaced >= S.chunks.length || S.chunkUsed[ti]) return;
+    var tile = S.chunkTiles[ti];
+    if (tile == null) return;
+    var tileEl = document.querySelector('#tileGrid .chunk-tile[data-chunk-ti="' + ti + '"]');
+    var want = S.chunks[S.chunkPlaced];
+    var msg = $('#stMsg');
+    if (String(tile).toLowerCase() === String(want).toLowerCase()) {
+      var idx = S.chunkPlaced;
+      S.chunkUsed[ti] = true; S.chunkSlotTile[idx] = ti; S.chunkPlaced++;
+      if (msg) { msg.textContent = ''; msg.className = 'st-msg'; }
+      Audio.sfx('tap');
+      renderChunkSlots();
+      updateChunkTilesState();
+      if (S.chunkPlaced >= S.chunks.length) {
+        Audio.sfx('pop');
+        submitGuess(S.chunks.join(''));
+      }
+    } else {
+      if (tileEl) {
+        tileEl.classList.remove('is-wrong'); void tileEl.offsetWidth; tileEl.classList.add('is-wrong');
+        setTimeout(function () { tileEl.classList.remove('is-wrong'); }, 520);
+      }
+      Audio.sfx('wrong');
+      var pat = $('#stPattern');
+      if (pat) { pat.classList.remove('is-shake'); void pat.offsetWidth; pat.classList.add('is-shake'); }
+      if (msg) { msg.textContent = '❌ 다시! 순서대로 톡톡!'; msg.className = 'st-msg is-wrong'; }
+    }
+  }
+
+  function undoChunksFrom(slot) {
+    if (!S.phonics || S.done || S.timeUp || S.awaiting) return;
+    if (slot < 0 || slot >= S.chunkPlaced) return;
+    for (var i = S.chunkPlaced - 1; i >= slot; i--) {
+      var ti = S.chunkSlotTile[i];
+      if (ti != null) delete S.chunkUsed[ti];
+      delete S.chunkSlotTile[i];
+    }
+    S.chunkPlaced = slot;
+    Audio.sfx('pop');
+    var msg = $('#stMsg'); if (msg) { msg.textContent = ''; msg.className = 'st-msg'; }
+    renderChunkSlots();
+    updateChunkTilesState();
+  }
+
   function updateTilesState() {
     $$('#tileGrid .letter-tile').forEach(function (b) {
       var ti = parseInt(b.getAttribute('data-ti'), 10);
@@ -545,6 +649,7 @@
 
   function backspace() {
     if (S.done || S.timeUp || S.awaiting) return;
+    if (S.phonics) { undoChunksFrom(S.chunkPlaced - 1); return; }
     var last = -1;
     for (var p = 0; p < S.blanks.length; p++) if (S.filled[p]) last = p;
     if (last < 0) return;
@@ -558,6 +663,7 @@
 
   function clearAll() {
     if (S.done || S.timeUp || S.awaiting) return;
+    if (S.phonics) { undoChunksFrom(0); return; }
     if (!Object.keys(S.filled).length) return;
     S.filled = {};
     S.usedTiles = {};
@@ -570,6 +676,7 @@
 
   function assembleWord() {
     var r = S.round;
+    if (S.phonics) return (S.chunks || []).join('');
     var chars = r.pattern.slice();
     var blankPos = 0;
     for (var i = 0; i < chars.length; i++) {
@@ -582,9 +689,9 @@
     return chars.join('');
   }
 
-  function submitGuess() {
+  function submitGuess(wordOverride) {
     if (S.awaiting || S.done) return;
-    var word = assembleWord();
+    var word = (typeof wordOverride === 'string') ? wordOverride : assembleWord();
     S.awaiting = true;
     setInputEnabled(false);
     $('#stMsg').textContent = '확인 중...';
@@ -614,8 +721,12 @@
       if (card) { card.classList.remove('is-correct'); void card.offsetWidth; card.classList.add('is-correct'); }
     } else {
       Audio.sfx('wrong');
-      msgEl.textContent = msg.already ? '이미 완성했어요!' : '아직 아니에요! 지우기(←)로 고쳐 보세요';
+      msgEl.textContent = msg.already ? '이미 완성했어요!' : (S.phonics ? '❌ 다시! 순서대로 톡톡!' : '아직 아니에요! 지우기(←)로 고쳐 보세요');
       msgEl.className = 'st-msg is-wrong';
+      if (S.phonics) {
+        S.chunkPlaced = 0; S.chunkUsed = {}; S.chunkSlotTile = [];
+        renderChunkSlots();
+      }
       var pat = $('#stPattern');
       if (pat) { pat.classList.remove('is-shake'); void pat.offsetWidth; pat.classList.add('is-shake'); }
       setInputEnabled(!S.timeUp);
@@ -733,6 +844,8 @@
     $('#inputRoom').addEventListener('input', function () { this.value = normalizeCode(this.value); });
 
     $('#tileGrid').addEventListener('click', function (ev) {
+      var cb = ev.target.closest ? ev.target.closest('.chunk-tile') : null;
+      if (cb) { if (!cb.disabled) onChunkTile(parseInt(cb.getAttribute('data-chunk-ti'), 10)); return; }
       var b = ev.target.closest ? ev.target.closest('.letter-tile') : null;
       if (!b || b.disabled) return;
       var ti = parseInt(b.getAttribute('data-ti'), 10);
@@ -745,8 +858,11 @@
       placeLetter(b.getAttribute('data-ch').toLowerCase(), null);
     });
     $('#stPattern').addEventListener('click', function (ev) {
+      var cs = ev.target.closest ? ev.target.closest('.chunk-slot') : null;
+      if (cs) { undoChunksFrom(parseInt(cs.getAttribute('data-chunk-slot'), 10)); return; }
       var b = ev.target.closest ? ev.target.closest('.pz-cell.is-blank') : null;
       if (!b) return;
+      if (S.phonics) return;
       // 채워진 칸을 누르면 그 칸부터 뒤쪽을 지워 다시 채울 수 있게
       if (S.done || S.timeUp || S.awaiting) return;
       var pos = parseInt(b.getAttribute('data-blank'), 10);
@@ -771,7 +887,7 @@
     document.addEventListener('keydown', function (ev) {
       if ($('#panelRoom').hidden || $('#subPlay').hidden) return;
       if (ev.key === 'Backspace') { ev.preventDefault(); backspace(); }
-      else if (/^[a-zA-Z]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      else if (!S.phonics && /^[a-zA-Z]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
         if (S.mode === 'pad') { ev.preventDefault(); placeLetter(ev.key.toLowerCase(), null); }
       }
     });
@@ -793,6 +909,10 @@
     var params = new URLSearchParams(window.location.search);
     var queryRoom = normalizeCode(params.get('room') || '');
     if (queryRoom) $('#inputRoom').value = queryRoom;
+    if (params.get('phonics') === '1') {
+      var sub = $('.join-sub');
+      if (sub) sub.innerHTML = '🐣 소리 덩어리 큰 타일을<br>순서대로 톡톡 눌러 단어를 완성해 보세요!';
+    }
     var session = Net.loadSession();
     if (session && session.roomCode && session.name) {
       if (!queryRoom || queryRoom === session.roomCode) {
@@ -821,6 +941,7 @@
   else init();
 
   window.ChaeumPuzzleStudent = {
-    state: function () { return S; }
+    state: function () { return S; },
+    onChunkTile: onChunkTile
   };
 })();

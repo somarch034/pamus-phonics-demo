@@ -579,6 +579,7 @@
   var R = {
     room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
     rt: null, joinTimer: null, view: '', lastHoldKey: '', wasHolder: false,
+    holdPhKey: '',
     lastBoomKey: '', lastRoundKey: '', passLockUntil: 0, passLockTimer: null,
     leaveOpen: false, conn: null,
     /* 연결 감시 · 자동 재연결 · 방 닫힘 */
@@ -789,12 +790,10 @@
     /* 폭탄이 나에게 왔는지 */
     var holding = (st.phase === 'playing' && st.roundState === 'active' && st.holderId === R.playerId);
     if (holding) {
-      var hkey = (st.roundIndex || 0) + ':' + (st.word || '');
+      var hkey = (st.roundIndex || 0) + ':' + (st.word || '') + ':' + (st.blank ? st.blank.display : '');
       if (R.lastHoldKey !== hkey) {
         R.lastHoldKey = hkey;
         setHeard($('#rmHeard'), '', '');
-        $('#rmWord').textContent = st.word || '';
-        $('#rmWordSub').textContent = st.sub || '';
         $('#rmMicNote').textContent = micBlocked() ? micIssueNote() : '';
         $('#rmTap').classList.toggle('urgent', micBlocked());
         var wrap = $('#rmBombWrap');
@@ -816,9 +815,76 @@
       }
       R.wasHolder = false;
       R.lastHoldKey = '';
+      R.holdPhKey = '';
     }
 
     render();
+  }
+
+  /* 🐣 파닉스 빈칸 (폰) — 큰 빈칸 단어 + 왕 큰 터치 보기 4개 */
+  function isPhonicsHold(st) { return !!(st && st.blank && st.blank.display); }
+  function blankWordHtml(display) {
+    var s = String(display || '');
+    var html = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === '_') html += '<span class="ph-char ph-blank">_</span>';
+      else if (ch === ' ') html += '<span class="ph-char ph-space"> </span>';
+      else html += '<span class="ph-char">' + esc(ch) + '</span>';
+    }
+    return html;
+  }
+  function setHoldMode(ph) {
+    var hz = $('#rmHold'); if (hz) hz.classList.toggle('is-phonics', !!ph);
+    ['#rmWordRow', '#rmWordSub', '#rmHeard', '#rmMic', '#rmTap', '#rmMicNote'].forEach(function (s) {
+      var el = $(s); if (el) el.hidden = !!ph;
+    });
+    var phEl = $('#rmPhonics'); if (phEl) phEl.hidden = !ph;
+  }
+  function renderHoldingWord(st) {
+    if (!st) return;
+    var ph = isPhonicsHold(st);
+    setHoldMode(ph);
+    if (ph) {
+      var key = (st.roundIndex || 0) + ':' + st.blank.display;
+      if (R.holdPhKey !== key) {
+        R.holdPhKey = key;
+        $('#rmPhWord').innerHTML = blankWordHtml(st.blank.display);
+        var html = '';
+        (st.blank.choices || []).forEach(function (letter, i) {
+          html += '<button type="button" class="rm-ph-choice card-' + (i % 4) + '" data-letter="' + esc(letter) + '" aria-label="보기 ' + esc(letter) + '">' + esc(letter) + '</button>';
+        });
+        $('#rmPhChoices').innerHTML = html;
+        setHeard($('#rmPhNote'), '빈칸에 들어갈 글자를 톡!', '');
+        var hr = $('#rmHolderLine'); if (hr) hr.textContent = '빈칸을 채워 폭탄을 넘겨요!';
+      }
+    } else {
+      R.holdPhKey = '';
+      $('#rmWord').textContent = st.word || '';
+      $('#rmWordSub').textContent = st.sub || '';
+      var hr2 = $('#rmHolderLine'); if (hr2) hr2.textContent = '내가 폭탄을 들고 있어요!';
+    }
+  }
+  function onPhChoice(btn) {
+    var st = R.state;
+    if (!st || !canAct() || !isPhonicsHold(st)) return;
+    if (!btn || btn.disabled || btn.classList.contains('is-right')) return;
+    var letter = String(btn.getAttribute('data-letter') || '').toLowerCase();
+    var ans = String(st.blank.answer || '').toLowerCase();
+    var note = $('#rmPhNote');
+    if (!letter) return;
+    if (letter === ans) {
+      btn.classList.add('is-right');
+      try { SFX.correct(); } catch (e) { }
+      setHeard(note, '정답! “' + letter + '” → 휙!', 'ok');
+      sendPass('tap', letter);
+    } else {
+      btn.classList.remove('is-wrong'); void btn.offsetWidth; btn.classList.add('is-wrong');
+      setTimeout(function () { btn.classList.remove('is-wrong'); }, 520);
+      try { SFX.wrong(); } catch (e) { }
+      shake($('#rmPhonics'));
+      setHeard(note, '❌ 다시! 다른 글자를 골라 봐요', 'bad');
+    }
   }
 
   function showBoomOverlay(boom) {
@@ -965,7 +1031,9 @@
     $('#rmLobbyName').textContent = (me && me.name) || R.name;
     $('#rmLobbySub').textContent = st ? '방에 입장했어요! 🎉 (' + st.players.length + '명 참가 중)' : '방에 입장했어요! 🎉';
     var td = teamOf(me);
-    var hint = '폭탄을 들면 마이크를 눌러 단어를 말하고 휙! 넘겨요. 도화선이 다 타면 펑!';
+    var hint = (st && st.settings && st.settings.phonics)
+      ? '폭탄을 들면 빈칸에 들어갈 글자를 큰 보기 4개에서 톡! 누르면 바로 패스! 도화선이 다 타면 펑!'
+      : '폭탄을 들면 마이크를 눌러 단어를 말하고 휙! 넘겨요. 도화선이 다 타면 펑!';
     if (td) hint = td.emoji + ' ' + td.name + ' 소속! 폭탄이 우리 팀에서 덜 터지게! ' + hint;
     if (st && st.settings) {
       hint += ' · ' + st.settings.short + ' · ' + st.totalRounds + '폭탄 · ' + st.settings.fuseLabel;
@@ -1000,9 +1068,10 @@
     $('#rmPaused').hidden = !(st.paused && st.roundState === 'active');
 
     if (holding) {
-      $('#rmWord').textContent = st.word || '';
-      $('#rmWordSub').textContent = st.sub || '';
+      renderHoldingWord(st);
     } else {
+      R.holdPhKey = '';
+      setHoldMode(false);
       var hp = playerById(st.holderId);
       var nm = hp ? hp.name : '친구';
       var td = hp ? teamOf(hp) : null;
@@ -1057,6 +1126,7 @@
     var wrap = $('#rmBombWrap');
     if (wrap) { wrap.classList.remove('drop-in'); void wrap.offsetWidth; wrap.classList.add('fly-away'); }
     setHeard($('#rmHeard'), mode === 'tap' ? '터치 패스! 휙!' : '좋아요! “' + heard + '” → 휙!', 'ok');
+    if (isPhonicsHold(st)) setHeard($('#rmPhNote'), '정답! “' + (heard || '') + '” → 휙!', 'ok');
     clearTimeout(R.passLockTimer);
     R.passLockTimer = setTimeout(function () { if (R.view === 'play') renderRoomPlay(); }, 950);
   }
@@ -1134,6 +1204,8 @@
 
   /* ---------- events ------------------------------------------------------- */
   document.addEventListener('click', function (e) {
+    var phBtn = e.target.closest ? e.target.closest('.rm-ph-choice') : null;
+    if (phBtn) { onPhChoice(phBtn); return; }
     if (e.target.closest('[data-leave]')) { openLeaveConfirm(); return; }
     if (e.target.closest('#rmLeaveNo')) { closeLeaveConfirm(); return; }
     if (e.target.closest('#rmLeaveYes')) { doLeave(); return; }
@@ -1145,6 +1217,10 @@
   $('#rmMic').addEventListener('click', onRmMicClick);
   $('#rmTap').addEventListener('click', function () { if (canAct()) sendPass('tap', '(터치 패스)'); });
   $('#rmHintListen').addEventListener('click', function () {
+    var st = R.state;
+    if (canAct() && st) { speak(st.word); pulse(this); }
+  });
+  $('#rmPhListen').addEventListener('click', function () {
     var st = R.state;
     if (canAct() && st) { speak(st.word); pulse(this); }
   });
@@ -1166,7 +1242,7 @@
   window.addEventListener('online', onResume);
 
   /* ---------- boot --------------------------------------------------------- */
-  window.__phone = { R: R, MIC: MIC, sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin };
+  window.__phone = { R: R, MIC: MIC, sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin, onPhChoice: onPhChoice };
   // 새로고침 · 탭 복원 자동 재입장 — 같은 방·같은 playerId 이면 보드가 기존 자리(펑! 횟수·패스)를 그대로 돌려줘요
   var saved = loadIdentity();
   if (saved) {
