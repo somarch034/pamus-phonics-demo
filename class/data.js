@@ -278,7 +278,7 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 5, title: "수동태", status: "ready",
           units: [
-            { no: 1, title: "수동태의 형태와 쓰임", hint: "be + p.p.", yt: "o9oJicJTlDs",
+            { no: 1, title: "수동태의 형태와 쓰임", hint: "be + p.p.", yt: "aR2zUS5TLuo",
               keywords: ["수동태", "형태", "쓰임", "be + p.p.", "과거분사", "by"] },
             { no: 2, title: "수동태의 여러 가지 형태", hint: "부정문 · 의문문 · 진행 · 완료", yt: "Y42m7IxUNrE",
               keywords: ["수동태", "수동태의 여러 가지 형태", "부정문", "의문문", "진행형", "완료"] },
@@ -476,13 +476,13 @@ window.CHAEUM_CLASS_DATA = {
         {
           no: 4, title: "수동태", status: "ready",
           units: [
-            { no: 1, title: "수동태의 쓰임 I", hint: "수동태의 기본 구조 · 수동태로 쓸 수 없는 동사", yt: "d2y0CMfz7VY",
+            { no: 1, title: "수동태의 쓰임 I", hint: "수동태의 기본 구조 · 수동태로 쓸 수 없는 동사", yt: "ka2SoajzDaU",
               keywords: ["수동태", "능동태", "수동태의 쓰임", "be p.p.", "be동사 + p.p.", "p.p.", "과거분사", "수동태로 쓸 수 없는 동사", "happen", "occur", "arrive", "appear", "disappear", "remain", "belong to", "resemble", "lack", "fit", "cost"] },
             { no: 2, title: "수동태의 쓰임 II", hint: "조동사·완료형의 수동태", yt: "Xr5hhOT96PI",
               keywords: ["수동태", "수동태의 쓰임", "조동사 수동태", "완료형 수동태", "완료형의 수동태", "have been p.p.", "has been p.p.", "had been p.p.", "조동사 + be + p.p.", "being p.p.", "진행형 수동태"] },
-            { no: 3, title: "구동사·SVOO 문형의 수동태", hint: "전치사구를 동반하는 동사 · SVOO", yt: "L_TbcXmym9k",
+            { no: 3, title: "구동사·SVOO 문형의 수동태", hint: "전치사구를 동반하는 동사 · SVOO", yt: "Ld029L3bfJQ",
               keywords: ["수동태", "구동사 수동태", "SVOO 문형의 수동태", "4형식 수동태", "전치사구", "전치사구를 동반하는 동사의 수동태", "see A as B", "be seen as", "간접목적어", "직접목적어"] },
-            { no: 4, title: "SVOC 문형의 수동태", hint: "사역동사 make → be made + to부정사", yt: "fBWcSzdMghU",
+            { no: 4, title: "SVOC 문형의 수동태", hint: "사역동사 make → be made + to부정사", yt: "aNCbB5P5fiI",
               keywords: ["수동태", "SVOC 문형의 수동태", "5형식 수동태", "사역동사", "make", "be made to", "to부정사", "지각동사", "목적격보어", "목적격 보어"] },
             { no: 5, title: "주의해야 할 수동태", hint: "주의해야 할 수동태", yt: "",
               keywords: ["수동태", "주의해야 할 수동태"] }
