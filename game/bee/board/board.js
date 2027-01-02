@@ -159,7 +159,7 @@
         gameMode: B.gameMode, totalRounds: B.totalRounds
       },
       roster: B.roster.map(function (e) {
-        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom };
+        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom, group: e.group || '' };
       })
     };
   }
@@ -216,7 +216,7 @@
         var code = String(r.code || '').replace(/\D/g, '').slice(0, 4);
         want.push({
           rid: r.rid || genRid(), code: code, name: String(r.name).slice(0, 10), slot: +r.slot,
-          levelId: lv.id, from: from, to: to, custom: !!r.custom
+          levelId: lv.id, from: from, to: to, custom: !!r.custom, group: String(r.group || '').slice(0, 14)
         });
       });
       B.roster = [];
@@ -363,10 +363,13 @@
     CORE.levels().forEach(function (lv) {
       var o = document.createElement('option');
       o.value = lv.id;
-      o.textContent = lv.name + ' · ' + lv.ko + ' (' + lv.count + '단어)';
+      o.textContent = lv.name;
+      o.title = lv.name + ' (' + lv.ko + ') · ' + lv.count + '단어';
       sel.appendChild(o);
     });
     sel.value = B.levelId;
+    var cur = CORE.levelById(B.levelId);
+    if (cur) sel.title = cur.name + ' · ' + cur.ko + ' (' + cur.count + '단어 · Set 1~' + cur.sets.length + ')';
   }
   function fillSetSelects() {
     var n = CORE.setCountOf(B.levelId);
@@ -747,7 +750,7 @@
       if (!nm) return;
       if (B.roster.some(function (r) { return nameKey(r.name) === nameKey(nm); })) { skipped++; return; }
       var slot = firstFreeSlot(); if (slot < 0) { skipped++; return; }
-      B.roster.push({ rid: genRid(), code: genCode(), name: nm, slot: slot, levelId: B.levelId, from: B.from, to: B.to, custom: false });
+      B.roster.push({ rid: genRid(), code: genCode(), name: nm, slot: slot, levelId: B.levelId, from: B.from, to: B.to, custom: false, group: '' });
       added++;
     });
     if (added) { saveRoster(); broadcastState(); renderAll(); }
@@ -755,6 +758,74 @@
     if (skipped) msg += ' (' + skipped + '명 건너뜀 — 중복 이름·정원 초과)';
     toast(msg, 2300);
     return added;
+  }
+
+  /* ---- 학생별·반별 이름 → 위 단계·Set 범위로 카드·#4자리 번호 생성 ----
+     입력 예: "효효, 지우, 서연"  또는  "초등 A반: 민수, 지우, 서연" (여러 반은 ; 또는 / 로 구분) */
+  function parseNameGroups(text) {
+    var out = [];
+    var raw = String(text || '').replace(/\r/g, '');
+    var segments = raw.split(/[\n;；]+|\s\/\s|\//);
+    segments.forEach(function (seg) {
+      seg = String(seg || '').trim();
+      if (!seg) return;
+      var m = seg.match(/^(.{1,16}?)\s*[:：]\s*(.+)$/);
+      var group = '', namesPart = seg;
+      if (m) { group = m[1].trim().replace(/\s+/g, ' ').slice(0, 14); namesPart = m[2]; }
+      var names;
+      if (group) names = /[,，、]/.test(namesPart) ? namesPart.split(/[,，、]+/) : namesPart.split(/\s+/);
+      else names = /[,，、]/.test(namesPart) ? namesPart.split(/[,，、]+/) : [namesPart];
+      names.forEach(function (nm) {
+        nm = String(nm || '').trim().replace(/\s+/g, ' ').slice(0, 10);
+        if (nm) out.push({ name: nm, group: group });
+      });
+    });
+    return out;
+  }
+  function addStudentsFromInput(text, silent) {
+    var list = parseNameGroups(text);
+    var added = 0, updated = 0, skipped = 0, newCodes = [];
+    list.forEach(function (it) {
+      var exist = null;
+      for (var i = 0; i < B.roster.length; i++) if (nameKey(B.roster[i].name) === nameKey(it.name)) { exist = B.roster[i]; break; }
+      if (exist) {
+        exist.levelId = B.levelId; exist.from = B.from; exist.to = B.to; exist.custom = false;
+        if (it.group) exist.group = it.group;
+        var ep = playerByRid(exist.rid);
+        if (ep) syncPlayerFromEntry(ep, exist);
+        updated++;
+        return;
+      }
+      if (B.roster.length >= MAX) { skipped++; return; }
+      var slot = firstFreeSlot(); if (slot < 0) { skipped++; return; }
+      var code = genCode();
+      B.roster.push({ rid: genRid(), code: code, name: it.name, slot: slot, levelId: B.levelId, from: B.from, to: B.to, custom: false, group: it.group || '' });
+      added++; newCodes.push(code);
+    });
+    if (added || updated) { saveRoster(); broadcastState(); renderAll(); }
+    if (!silent) {
+      var msg = added ? (added + '명 카드·번호 생성! ' + newCodes.map(function (c) { return '#' + c; }).join(' ')) : '';
+      if (updated) msg += (msg ? ' · ' : '') + updated + '명 범위 업데이트(번호 유지)';
+      if (!msg) msg = '추가된 학생이 없어요.';
+      if (skipped) msg += ' (' + skipped + '명 건너뜀 — 정원 25명)';
+      toast(msg, 2400);
+    }
+    return { added: added, updated: updated, skipped: skipped, codes: newCodes };
+  }
+  function saveAndGenerate() {
+    if (B.phase !== 'lobby') return;
+    var inp = $('#addNamesInput');
+    var raw = inp ? inp.value : '';
+    var res = (raw && raw.trim()) ? addStudentsFromInput(raw, true) : { added: 0, updated: 0, skipped: 0 };
+    saveNow(true);
+    flashSaveStatus();
+    if (inp) inp.value = '';
+    var msg = '저장됐어요! (방금)';
+    if (res.added) msg += ' · ' + res.added + '명 번호 생성!';
+    if (res.updated) msg += ' · ' + res.updated + '명 범위 업데이트(번호 유지)';
+    if (res.skipped) msg += ' (' + res.skipped + '명 건너뜀 — 정원 25명)';
+    toast(msg, 2600);
+    if ($('#saveModal') && !$('#saveModal').hidden) renderSaveCurrentSummary();
   }
 
   function fillReSetSelects(levelId, from, to) {
@@ -822,7 +893,7 @@
       if (B.roster.length >= MAX) return err('정원(25명 = 5×5)이 가득 찼어요!');
       var slot = firstFreeSlot();
       if (slot < 0) return err('빈 자리가 없어요! (최대 25명 = 5×5)');
-      var entry = { rid: genRid(), code: code, name: name, slot: slot, levelId: levelId, from: from, to: to, custom: custom };
+      var entry = { rid: genRid(), code: code, name: name, slot: slot, levelId: levelId, from: from, to: to, custom: custom, group: '' };
       B.roster.push(entry);
       toast(entry.name + '님 추가! 코드 #' + entry.code + ' · ' + deckShort(levelId, from, to), 2000);
     }
@@ -1142,7 +1213,7 @@
         gameMode: B.gameMode, totalRounds: B.totalRounds
       },
       roster: B.roster.map(function (e) {
-        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom };
+        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom, group: e.group || '' };
       })
     };
   }
@@ -1291,7 +1362,7 @@
       }
       var slot = +r.slot;
       if (!(slot >= 0 && slot < MAX) || usedSlot[slot]) slot = -1; else usedSlot[slot] = 1;
-      out.push({ rid: r.rid || genRid(), code: code, name: name, slot: slot, levelId: lv.id, from: from, to: to, custom: !!r.custom });
+      out.push({ rid: r.rid || genRid(), code: code, name: name, slot: slot, levelId: lv.id, from: from, to: to, custom: !!r.custom, group: String(r.group || '').slice(0, 14) });
     });
     out.forEach(function (e) {
       if (e.slot >= 0) return;
@@ -1421,13 +1492,6 @@
     try { SFX.blip(); } catch (e) { }
     toast('대회 칠판을 열었어요! 학생이 다 들어왔으면 [🎮 대회 시작!]을 눌러요.', 2200);
   }
-  function openHall() {
-    if (B.phase !== 'lobby') return;
-    B.qrOpen = false; B.uiStep = 'hall'; saveStep(); B.qrKey = '';
-    renderAll();
-    try { SFX.blip(); } catch (e) { }
-    toast('대회 칠판을 열었어요! 학생이 다 들어왔으면 [🎮 대회 시작!]을 눌러요.', 2200);
-  }
   function editSettings() {
     if (B.phase !== 'lobby') return;
     B.qrOpen = false; B.uiStep = 'setup'; saveStep();
@@ -1531,6 +1595,12 @@
       (B.teamCount ? ('팀전 ' + B.teamCount + '팀') : '개인전') +
       ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌') +
       ' · 최대 ' + MAX + '명';
+    var ac = $('#addRangeChip');
+    if (ac) {
+      var rt = (lv ? (lv.name + ' (' + lv.ko + ')') : B.levelId) + ' · Set ' + B.from + '~' + B.to + ' · ' + B.pool.length + '단어';
+      ac.textContent = '📚 ' + rt;
+      ac.title = '지금 단계·Set 범위: ' + rt + ' — [💾 저장 · 번호 생성]하면 이 범위로 카드가 만들어져요!';
+    }
     $('#setSummary').textContent = sum;
     var hm = $('#hallMeta');
     if (hm) {
@@ -1616,7 +1686,7 @@
         var p = playerByRid(e.rid);
         var joined = !!p;
         html += '<div class="hcell ' + (joined ? 'hcell-in' : 'hcell-wait') + '" data-slot="' + slot + '" data-rid="' + esc(e.rid) + '">' +
-          '<span class="hcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<span class="hcell-slot">' + pad2(slot + 1) + (e.group ? ' · ' + esc(e.group) : '') + '</span>' +
           '<div class="hcell-name">' + esc(e.name) + '</div>' +
           '<div class="hcell-code"># ' + esc(e.code) + '</div>' +
           '<div class="hcell-state">' + (joined ? '<span class="in-badge">✓ 입장 완료</span>' : '대기 중') + '</div>' +
@@ -1652,7 +1722,7 @@
         var p = playerByRid(e.rid);
         var joined = !!p;
         html += '<div class="qcell ' + (joined ? 'qcell-in' : 'qcell-wait') + '" data-slot="' + slot + '">' +
-          '<span class="qcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<span class="qcell-slot">' + pad2(slot + 1) + (e.group ? ' · ' + esc(e.group) : '') + '</span>' +
           '<span class="qcell-deck' + (e.custom ? ' custom' : '') + '">' + esc(deckShort(e.levelId, e.from, e.to)) + '</span>' +
           '<div class="qcell-name">' + esc(e.name) + '</div>' +
           '<div class="qcell-code"># ' + esc(e.code) + '</div>' +
@@ -2128,7 +2198,9 @@
     $('#hallQrBtn').addEventListener('click', openQr);
     $('#qrBackBtn').addEventListener('click', closeQr);
     $('#qrStartBtn').addEventListener('click', qrStartHall);
-    $('#saveNowBtn').addEventListener('click', function () { saveNow(); });
+    $('#saveGenBtn').addEventListener('click', saveAndGenerate);
+    var addInp = $('#addNamesInput');
+    if (addInp) addInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveAndGenerate(); } });
     $('#saveNowBtn2').addEventListener('click', function () { saveNow(); });
     $('#openSavesBtn').addEventListener('click', openSaveModal);
     $('#saveCloseBtn').addEventListener('click', closeSaveModal);
@@ -2188,8 +2260,7 @@
       else if (B.phase === 'reveal' && !B.finale) startRound();
       else if (B.phase === 'winner') onAgain();
     });
-    /* STEP 1 ↔ STEP 2 */
-    $('#openHallBtn').addEventListener('click', openHall);
+    /* STEP 1 ↔ QR 입장 창 ↔ STEP 2 (대회 열기! 버튼은 QR 입장 창에만 있어요) */
     $('#hallEditBtn').addEventListener('click', editSettings);
     $('#hallStartBtn').addEventListener('click', function () {
       if (B.phase !== 'lobby') return;
