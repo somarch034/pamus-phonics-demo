@@ -503,6 +503,7 @@
         R.local.saidSent = '';
         R.local.picked = null; R.local.pickedOk = null;
         R.local.spellSf = null; R.local.spellPlaced = 0; R.local.spellUsed = {}; R.local.spellStack = [];
+        R.local.chunkChunks = null; R.local.chunkTiles = null; R.local.chunkPlaced = 0; R.local.chunkUsed = {};
       }
     } else if (!st || !st.challenge) {
       R.local.chKey = '';
@@ -1070,6 +1071,7 @@
     R.local.quizKey = '';
     R.local.picked = null; R.local.pickedOk = null;
     R.local.spellSf = null; R.local.spellPlaced = 0; R.local.spellUsed = {}; R.local.spellStack = [];
+    R.local.chunkChunks = null; R.local.chunkTiles = null; R.local.chunkPlaced = 0; R.local.chunkUsed = {};
     $('#rmHeard').innerHTML = '';
     $('#rmNote').textContent = '';
     $('#rmChPlay').innerHTML = '';
@@ -1108,6 +1110,34 @@
       html += '<div class="sp-tools"><button type="button" class="pix-btn ghost small" id="rmSpUndo">⌫ 지우기</button>' +
         '<span class="sp-count" id="rmSpCount">' + R.local.spellPlaced + ' / ' + sf.total + '</span></div>';
       play.innerHTML = html;
+    } else if (mode === 'chunk') {
+      /* 🐣 파닉스 청크 — 소리 덩어리 큰 타일을 순서대로 톡톡! 틀리면 흔들림 + 다시 시도 */
+      var cChunks = ch.chunks || [];
+      var cTiles = ch.tiles || [];
+      R.local.chunkChunks = cChunks;
+      R.local.chunkTiles = cTiles;
+      R.local.chunkPlaced = Math.max(0, Math.min(cChunks.length, ch.filled || 0));
+      R.local.chunkUsed = {};
+      for (var ck = 0; ck < R.local.chunkPlaced; ck++) {
+        var cwant = cChunks[ck];
+        for (var cti = 0; cti < cTiles.length; cti++) {
+          if (!R.local.chunkUsed[cti] && String(cTiles[cti].c).toLowerCase() === String(cwant).toLowerCase()) {
+            R.local.chunkUsed[cti] = true; break;
+          }
+        }
+      }
+      var htmlC = '<div class="sp-hint"><span class="sp-mean sd">🐣 소리 덩어리를 순서대로!</span>' +
+        '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      htmlC += '<div class="sp-slots chunk" id="rmSpSlots">' + GM.chunkSlotsMarkup({ chunks: cChunks }, R.local.chunkPlaced) + '</div>';
+      htmlC += '<div class="sp-tiles chunk" id="rmSpTiles">';
+      cTiles.forEach(function (t, i) {
+        htmlC += '<button type="button" class="sp-tile chunk-tile' + (R.local.chunkUsed[i] ? ' used' : '') + '" data-chunk="' + i + '">' + esc(String(t.c).toLowerCase()) + '</button>';
+      });
+      htmlC += '</div>';
+      htmlC += '<p class="sp-note" id="rmChunkNote">순서대로 톡톡! 틀려도 다시 할 수 있어요</p>';
+      htmlC += '<div class="sp-tools"><span class="sp-count" id="rmSpCount">' + R.local.chunkPlaced + ' / ' + cChunks.length + '</span></div>';
+      play.innerHTML = htmlC;
+      play.hidden = false;
     } else if (mode === 'meaning') {
       R.local.picked = null; R.local.pickedOk = null;
       var html2 = '<div class="sp-hint"><span class="sp-mean sd">뜻을 고르세요!</span>' +
@@ -1192,6 +1222,57 @@
       SFX.wrong();
       GM.shake($('#rmChallenge'), 0.8);
       R.rt.send({ type: 'result', pass: false, heard: ch.word.w, wrong: tile.c });
+    }
+  }
+  /* 🐣 파닉스 청크 (학생 폰) — 소리 덩어리를 순서대로! 틀린 조각은 흔들림 + 다시 시도 (탈락 아님) */
+  function chunkPhoneCount() {
+    var c = $('#rmSpCount');
+    if (c && R.local.chunkChunks) c.textContent = R.local.chunkPlaced + ' / ' + R.local.chunkChunks.length;
+  }
+  function fillChunkPhoneSlot(idx, chunk) {
+    var el = document.querySelector('#rmSpSlots .chunk-slot[data-idx="' + idx + '"]');
+    if (!el) return;
+    el.textContent = String(chunk || '').toLowerCase();
+    el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled');
+  }
+  function onChunkTile(ti) {
+    var st = R.state, ch = st && st.challenge;
+    if (R.view !== 'challenge' || !ch || ch.mode !== 'chunk' || st.result || R.paused || R.local.resultSent) return;
+    var chunks = R.local.chunkChunks || [];
+    var tiles = R.local.chunkTiles || [];
+    if (!chunks.length || R.local.chunkPlaced >= chunks.length || R.local.chunkUsed[ti]) return;
+    var tile = tiles[ti]; if (!tile) return;
+    var tileEl = document.querySelector('#rmSpTiles .chunk-tile[data-chunk="' + ti + '"]');
+    var want = chunks[R.local.chunkPlaced];
+    var got = String(tile.c).toLowerCase();
+    if (got === String(want).toLowerCase()) {
+      var idx = R.local.chunkPlaced;
+      R.local.chunkUsed[ti] = true; R.local.chunkPlaced++;
+      if (tileEl) tileEl.classList.add('used');
+      fillChunkPhoneSlot(idx, want);
+      chunkPhoneCount();
+      var noteC = $('#rmChunkNote'); if (noteC) noteC.textContent = '톡! 순서대로 톡톡!';
+      try { SFX.pop(); } catch (e) { }
+      R.rt.send({ type: 'letter', ch: want, idx: idx, total: chunks.length, progress: R.local.chunkPlaced });
+      if (R.local.chunkPlaced >= chunks.length) {
+        try { SFX.firework(); } catch (e) { }
+        GM.fireworks(4);
+        var keyNow = R.local.chKey;
+        setTimeout(function () {
+          if (R.view !== 'challenge' || R.local.chKey !== keyNow) return;
+          if (!R.state || !R.state.challenge || R.state.result || R.local.resultSent) return;
+          R.local.resultSent = true;
+          R.rt.send({ type: 'result', pass: true, heard: ch.word.w });
+        }, 460);
+      }
+    } else {
+      if (tileEl) {
+        tileEl.classList.remove('wrong'); void tileEl.offsetWidth; tileEl.classList.add('wrong');
+        setTimeout(function () { tileEl.classList.remove('wrong'); }, 520);
+      }
+      try { SFX.wrong(); } catch (e) { }
+      GM.shake($('#rmChallenge'), 0.55);
+      var noteW = $('#rmChunkNote'); if (noteW) noteW.textContent = '❌ 다시! 순서대로 톡톡!';
     }
   }
   function onSpellUndo() {
@@ -1339,7 +1420,7 @@
       buildPhoneQuiz(ch, mode);
     }
     var wb = $('#rmChWordBox'), wm = $('#rmChMean'), play = $('#rmChPlay');
-    if (mode === 'spell') {
+    if (mode === 'spell' || mode === 'chunk') {
       wb.hidden = true;
       if (play) play.hidden = false;
     } else if (mode === 'meaning') {
@@ -1376,12 +1457,14 @@
       if (pass) {
         if (mode === 'meaning') sub = ch.word.w + ' = ' + ch.word.m + ' — 정답! 잠시 후 자동으로 넘어가요!';
         else if (mode === 'spell') sub = ch.word.w + ' — 스펠링 완벽! 잠시 후 자동으로 넘어가요!';
+        else if (mode === 'chunk') sub = ch.word.w + ' — 소리 덩어리 완벽! 잠시 후 자동으로 넘어가요!';
         else if (mode === 'sound') sub = ch.word.w + ' — 소리 통과! 잠시 후 자동으로 넘어가요!';
         else sub = ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!';
       } else {
         var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
         if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else if (mode === 'spell') sub = '❌ 한 글자만 틀렸어요! 정답: ' + ch.word.w + ' — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
+        else if (mode === 'chunk') sub = '아쉬워요! 정답: ' + ch.word.w + ' — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else if (mode === 'sound') sub = '아쉬워요! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else sub = '탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
       }
@@ -1393,7 +1476,7 @@
           if (mode === 'speak') {
             GM.connyDance({ size: 'phone' });
             jumpAvatar();
-          } else if (mode === 'spell') {
+          } else if (mode === 'spell' || mode === 'chunk') {
             GM.fireworks(4);
             jumpAvatar();
           } else if (mode === 'meaning') {
@@ -1637,7 +1720,11 @@
     // 폰 퀴즈(스펠링 타일 · 뜻 카드 · 지우기 · 발음 듣기) — 위임 클릭
     $('#rmChallenge').addEventListener('click', function (e) {
       var tile = e.target.closest('.sp-tile');
-      if (tile) { onSpellTile(+tile.dataset.tile); return; }
+      if (tile) {
+        if (tile.classList.contains('chunk-tile')) onChunkTile(+tile.dataset.chunk);
+        else onSpellTile(+tile.dataset.tile);
+        return;
+      }
       var undo = e.target.closest('#rmSpUndo');
       if (undo) { onSpellUndo(); return; }
       var card = e.target.closest('#rmMnGrid .mn-card');
@@ -1737,7 +1824,7 @@
     // debug / QA hooks
     window.__room = {
       R: R, toss: toss, sendResult: sendResult, matchWord: matchWord, render: render,
-      leaveRoom: leaveRoom, onSpellTile: onSpellTile, onMeaningPick: onMeaningPick,
+      leaveRoom: leaveRoom, onSpellTile: onSpellTile, onChunkTile: onChunkTile, onMeaningPick: onMeaningPick,
       onPhoneSaid: onPhoneSaid, isSoundMode: isSoundMode,
       getTransport: function () { return R.rt; },
       sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin

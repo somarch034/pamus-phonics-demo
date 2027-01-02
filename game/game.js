@@ -704,6 +704,23 @@
       html += '<div class="sp-tools"><button type="button" class="pix-btn ghost small" id="soloSpUndo">⌫ 지우기</button>' +
         '<span class="sp-count" id="soloSpCount">0 / ' + sf.total + '</span></div>';
       play.innerHTML = html;
+    } else if (mode === 'chunk') {
+      var pz = GM.chunkOf(word.w);
+      if (!pz) { buildSoloQuiz(word, 'spell'); return; }
+      sq = { mode: mode, chunks: pz.chunks, tiles: pz.tiles, used: {}, placed: 0, total: pz.total };
+      var htmlC = '<div class="sp-hint">';
+      if (word.m) htmlC += '<span class="sp-mean">뜻: ' + esc(word.m) + '</span>';
+      else htmlC += '<span class="sp-mean sd">🐣 소리 덩어리를 순서대로!</span>';
+      htmlC += '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+      htmlC += '<div class="sp-slots chunk" id="soloSpSlots">' + GM.chunkSlotsMarkup(pz, 0) + '</div>';
+      htmlC += '<div class="sp-tiles chunk" id="soloSpTiles">';
+      pz.tiles.forEach(function (t, i) {
+        htmlC += '<button type="button" class="sp-tile chunk-tile" data-chunk="' + i + '">' + esc(String(t.c).toLowerCase()) + '</button>';
+      });
+      htmlC += '</div>';
+      htmlC += '<p class="sp-note" id="soloChunkNote">순서대로 톡톡! 틀려도 다시 할 수 있어요</p>';
+      htmlC += '<div class="sp-tools"><span class="sp-count" id="soloSpCount">0 / ' + pz.total + '</span></div>';
+      play.innerHTML = htmlC;
     } else if (mode === 'meaning') {
       var mc = GM.buildChoices(word, state.pool);
       if (!mc) { buildSoloQuiz(word, 'spell'); return; }
@@ -732,7 +749,41 @@
   }
   function solospellCount() {
     var c = $('#soloSpCount');
-    if (c && sq && sq.sf) c.textContent = sq.placed + ' / ' + sq.sf.total;
+    if (!c || !sq) return;
+    var total = sq.sf ? sq.sf.total : (sq.total || 0);
+    c.textContent = sq.placed + ' / ' + total;
+  }
+  /* 🐣 파닉스 청크 — 소리 덩어리를 순서대로! 틀리면 흔들림 + 다시 시도 (탈락 아님) */
+  function onSoloChunkTile(ti) {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'chunk' || !sq || sq.mode !== 'chunk') return;
+    if (sq.placed >= sq.total || sq.used[ti]) return;
+    var tile = sq.tiles[ti]; if (!tile) return;
+    var tileEl = document.querySelector('#soloSpTiles .chunk-tile[data-chunk="' + ti + '"]');
+    var want = sq.chunks[sq.placed];
+    var got = String(tile.c).toLowerCase();
+    if (got === want) {
+      var idx = sq.placed;
+      sq.used[ti] = true; sq.placed++;
+      if (tileEl) tileEl.classList.add('used');
+      var slotEl = document.querySelector('#soloSpSlots .chunk-slot[data-idx="' + idx + '"]');
+      if (slotEl) { slotEl.textContent = want; slotEl.classList.add('filled'); }
+      solospellCount();
+      try { sfx.pop(); } catch (e) { }
+      if (sq.placed >= sq.total) {
+        try { sfx.firework(); } catch (e) { }
+        GM.fireworks(4);
+        var c0 = cur;
+        setTimeout(function () { if (cur === c0 && c0.stage === 'ask') judge(true, cur.word.w); }, 560);
+      }
+    } else {
+      if (tileEl) {
+        tileEl.classList.remove('wrong'); void tileEl.offsetWidth; tileEl.classList.add('wrong');
+        setTimeout(function () { tileEl.classList.remove('wrong'); }, 520);
+      }
+      try { sfx.wrong(); } catch (e) { }
+      GM.shake($('#challengeModal'), 0.55);
+      var note = $('#soloChunkNote'); if (note) note.textContent = '❌ 다시! 순서대로 톡톡!';
+    }
   }
   function onSoloTile(ti) {
     if (!cur || cur.stage !== 'ask' || cur.mode !== 'spell' || !sq) return;
@@ -917,7 +968,7 @@
     var mb = $('#chModeBadge');
     if (mb) { mb.hidden = false; mb.textContent = GM.modeShort(mode); mb.className = 'mode-badge m-' + mode; }
     var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
-    if (mode === 'spell' || mode === 'sound') {
+    if (mode === 'spell' || mode === 'chunk' || mode === 'sound') {
       wb.hidden = true;
     } else {
       wb.hidden = false;
@@ -928,7 +979,7 @@
         else { wm.hidden = true; wm.textContent = ''; }
       }
     }
-    if (mode === 'spell' || mode === 'meaning') {
+    if (mode === 'spell' || mode === 'chunk' || mode === 'meaning') {
       play.hidden = false; play.innerHTML = '';
       buildSoloQuiz(word, mode);
     } else if (mode === 'sound') {
@@ -1001,7 +1052,7 @@
       if (mode === 'speak') {
         GM.connyDance({ size: 'phone' });
         jumpSoloAvatar();
-      } else if (mode === 'spell') {
+      } else if (mode === 'spell' || mode === 'chunk') {
         try { sfx.firework(); } catch (e) { }
         GM.fireworks(5);
         jumpSoloAvatar();
@@ -1026,8 +1077,9 @@
       } else {
         var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
           : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
-            : (mode === 'sound' ? (word.w + ' ' + word.alpha.ipa + ' — 소리 완벽!')
-              : (word.w + ' — 잘 읽었어요!')));
+            : (mode === 'chunk' ? (word.w + ' — 소리 덩어리 완벽!')
+              : (mode === 'sound' ? (word.w + ' ' + word.alpha.ipa + ' — 소리 완벽!')
+                : (word.w + ' — 잘 읽었어요!'))));
         showResult(true, '정답! 통과!', okSub, '다음 차례 ▶');
       }
     } else {
@@ -1038,9 +1090,11 @@
       var ngSub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
         : (mode === 'spell'
           ? ((cur.wrongLetter ? ('❌ “' + cur.wrongLetter + '” — 한 글자만 틀렸어요! ') : '아쉬워요! ') + '정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
-          : (mode === 'sound'
-            ? ('아쉬워요! ' + word.w + ' ' + word.alpha.ipa + ' 소리였어요! — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
-            : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')));
+          : (mode === 'chunk'
+            ? ('아쉬워요! 정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
+            : (mode === 'sound'
+              ? ('아쉬워요! ' + word.w + ' ' + word.alpha.ipa + ' 소리였어요! — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
+              : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!'))));
       showResult(false, '탈락!', ngSub, '다음 차례 ▶', '💥');
       if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
     }
@@ -1459,7 +1513,11 @@
     if (chPlay) chPlay.addEventListener('click', function (e) {
       if (e.target.closest('[data-tts]')) { if (cur) speak(cur.word.say); return; }
       var tile = e.target.closest('.sp-tile');
-      if (tile) { onSoloTile(+tile.dataset.tile); return; }
+      if (tile) {
+        if (tile.classList.contains('chunk-tile')) onSoloChunkTile(+tile.dataset.chunk);
+        else onSoloTile(+tile.dataset.tile);
+        return;
+      }
       if (e.target.closest('#soloSpUndo')) { onSoloUndo(); return; }
       var card = e.target.closest('#soloMnGrid .mn-card');
       if (card) { onSoloPick(+card.dataset.i); return; }
@@ -1691,7 +1749,7 @@
     // debug hooks for QA (harmless)
     window.__game = {
       state: state, matchWord: matchWord, judge: judge, doRoll: doRoll, onNext: onNext,
-      onSoloTile: onSoloTile, onSoloPick: onSoloPick, onSoloUndo: onSoloUndo,
+      onSoloTile: onSoloTile, onSoloChunkTile: onSoloChunkTile, onSoloPick: onSoloPick, onSoloUndo: onSoloUndo,
       onSoloSoundListen: onSoloSoundListen, onSoloSoundOpt: onSoloSoundOpt, onSoloSoundNext: onSoloSoundNext,
       startGame: startGame, showWinner: showWinner, applyBgm: applyBgm,
       getCur: function () { return cur; }

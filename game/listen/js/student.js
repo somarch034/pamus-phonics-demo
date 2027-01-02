@@ -320,22 +320,54 @@
   }
 
   /* ---------------- 카드 렌더 ---------------- */
+  function isPhonicsRound(round) { return !!(round && round.phonics); }
+  function playPrompt() {
+    return isPhonicsRound(ST && ST.round) ? '들려주는 소리를 듣고 빈칸에 들어갈 글자를 톡!' : '들려주는 단어를 빨리 잡아 보세요!';
+  }
+  function blankWordHTML(display) {
+    var s = String(display || '');
+    var html = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === '_') html += '<span class="ph-char ph-blank">_</span>';
+      else if (ch === ' ') html += '<span class="ph-char ph-space"> </span>';
+      else html += '<span class="ph-char">' + esc(ch) + '</span>';
+    }
+    return html;
+  }
   function renderCards(round) {
     var grid = $('#cardGrid');
     if (!grid) return;
-    var opts = round.options || [];
     var html = '';
-    opts.forEach(function (w, i) {
-      var cls = 'word-card card-' + (i % 4);
-      if (wrongWords[w.toLowerCase()]) cls += ' is-wrong';
-      if (answered) cls += ' is-locked';
-      html += '<button type="button" class="' + cls + '" data-word="' + esc(w) + '" data-idx="' + i + '">' +
-        '<span class="word-text">' + esc(w) + '</span></button>';
-    });
+    if (isPhonicsRound(round)) {
+      /* 🐣 파닉스 빈칸 모드 — 큰 빈칸 단어 + 왕 큰 글자 보기 4개 */
+      grid.className = 'card-grid phonics-grid';
+      var ph = round.phonics;
+      html += '<div class="phonics-blank" id="phonicsBlank" aria-label="빈칸 단어">' + blankWordHTML(ph.display) + '</div>';
+      html += '<div class="phonics-choices">';
+      (ph.choices || []).forEach(function (letter, i) {
+        var cls = 'word-card phonics-letter card-' + (i % 4);
+        if (wrongWords[String(letter).toLowerCase()]) cls += ' is-wrong';
+        if (answered) cls += ' is-locked';
+        html += '<button type="button" class="' + cls + '" data-word="' + esc(letter) + '" data-idx="' + i + '" aria-label="보기 ' + esc(letter) + '">' +
+          '<span class="word-text">' + esc(letter) + '</span></button>';
+      });
+      html += '</div>';
+    } else {
+      grid.className = 'card-grid';
+      var opts = round.options || [];
+      opts.forEach(function (w, i) {
+        var cls = 'word-card card-' + (i % 4);
+        if (wrongWords[w.toLowerCase()]) cls += ' is-wrong';
+        if (answered) cls += ' is-locked';
+        html += '<button type="button" class="' + cls + '" data-word="' + esc(w) + '" data-idx="' + i + '">' +
+          '<span class="word-text">' + esc(w) + '</span></button>';
+      });
+    }
     grid.innerHTML = html;
     var fb = $('#feedback'); fb.hidden = true; fb.className = 'feedback-banner';
     $('#lockBadge').hidden = true;
-    $('#playStatus').textContent = '들려주는 단어를 빨리 잡아 보세요!';
+    $('#playStatus').textContent = playPrompt();
     applyLockState();
   }
 
@@ -443,7 +475,7 @@
     } else if (now() < lockUntil) {
       $('#playStatus').textContent = '잠깐 쉬었다가 다시 잡아 보세요!';
     } else {
-      $('#playStatus').textContent = '들려주는 단어를 빨리 잡아 보세요!';
+      $('#playStatus').textContent = playPrompt();
     }
     applyLockState();
   }
@@ -605,8 +637,13 @@
     } else {
       /* 주소의 ?room= 코드를 자동 입력 */
       try {
-        var q = new URLSearchParams(location.search).get('room');
+        var sp = new URLSearchParams(location.search);
+        var q = sp.get('room');
         if (q) $('#inputRoom').value = cleanCode(q);
+        if (sp.get('phonics') === '1') {
+          var sub = $('.join-sub');
+          if (sub) sub.innerHTML = '들려주는 소리를 듣고<br>빈칸에 들어갈 글자를 골라 보세요!';
+        }
       } catch (e) { /* ignore */ }
     }
   }

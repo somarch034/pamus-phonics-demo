@@ -350,6 +350,7 @@
     var mn = $('#modeNote');
     if (mn) {
       if (B.mode === 'sound') mn.innerHTML = '🎮 게임 옵션: <b>🔊 알파벳 소리</b> · 단어 없이 A~Z 소리만! 선생님 <b>⭕ 통과</b> → 폰에서 주사위!';
+      else if (B.mode === 'chunk') mn.innerHTML = '🎮 게임 옵션: <b>🐣 파닉스 청크</b> · 소리 덩어리 큰 타일을 순서대로 톡톡!';
       else if (MODE_NOTE_BASE) { mn.innerHTML = MODE_NOTE_BASE; var nv2 = $('#modeNoteVal'); if (nv2) nv2.textContent = GM.modeLabel(B.mode); }
     }
     var btns = document.querySelectorAll('.b-mode-btn');
@@ -450,7 +451,8 @@
         prev: B.challenge.prev, target: B.challenge.target, type: B.challenge.type,
         dice: B.challenge.dice, stage: B.challenge.stage, pass: B.challenge.pass,
         mode: B.challenge.mode || 'speak',
-        tiles: B.challenge.spell ? B.challenge.spell.tiles : null,
+        tiles: B.challenge.spell ? B.challenge.spell.tiles : (B.challenge.tiles || null),
+        chunks: B.challenge.chunks || null,
         filled: B.challenge.filled || 0,
         choices: B.challenge.choices || null,
         answer: (typeof B.challenge.answer === 'number') ? B.challenge.answer : -1,
@@ -958,7 +960,11 @@
       playerId: pid, word: word, prev: prev, target: target, type: type, dice: dice,
       stage: 'ask', pass: null, heardLast: '', mode: mode, filled: 0, picked: -1, pendingJudge: null
     };
-    if (mode === 'spell') {
+    if (mode === 'chunk') {
+      var pz = GM.chunkOf(word.w);
+      if (!pz) { ch.mode = 'spell'; var sf0 = GM.spellForm(word.w); ch.spell = { letters: sf0.letters, total: sf0.total, tiles: GM.makeTiles(sf0.letters) }; }
+      else { ch.chunks = pz.chunks; ch.tiles = pz.tiles; }
+    } else if (mode === 'spell') {
       var sf = GM.spellForm(word.w);
       ch.spell = { letters: sf.letters, total: sf.total, tiles: GM.makeTiles(sf.letters) };
     } else if (mode === 'meaning') {
@@ -996,10 +1002,25 @@
   }
   function handleLetter(msg) {
     var ch = B.challenge;
-    if (!ch || ch.stage !== 'ask' || ch.mode !== 'spell' || !ch.spell || B.paused) return;
+    if (!ch || ch.stage !== 'ask' || B.paused) return;
+    if (ch.mode !== 'spell' && ch.mode !== 'chunk') return;
     if (msg.playerId !== ch.playerId) return;
+    if (msg.undo) { if (ch.mode === 'spell') handleSpellUndo(msg); return; }
+    /* 🐣 파닉스 청크 — 소리 덩어리를 순서대로! 틀린 조각은 그냥 무시(폰에서 흔들림 + 다시 시도) */
+    if (ch.mode === 'chunk') {
+      if (!ch.chunks || !ch.chunks.length) return;
+      if (ch.filled >= ch.chunks.length) return;
+      var wantC = ch.chunks[ch.filled];
+      var gotC = String(msg.ch || '').toLowerCase();
+      if (gotC !== wantC) return;
+      var idxC = ch.filled;
+      ch.filled++;
+      fillChunkSlot(idxC, wantC);
+      broadcastState();
+      return;
+    }
+    if (!ch.spell) return;
     var letters = ch.spell.letters;
-    if (msg.undo) { handleSpellUndo(msg); return; }
     if (ch.filled >= letters.length) return;
     var want = letters.charAt(ch.filled);
     var got = String(msg.ch || '').toLowerCase().charAt(0);
@@ -1008,6 +1029,17 @@
     ch.filled++;
     enqueueLetterSlam(ch, idx, want);
     broadcastState();
+  }
+  /* 🐣 청크 칸 채우기 (보드) */
+  function chunkSlotEl(idx) { return document.querySelector('#chPlay .chunk-slot[data-idx="' + idx + '"]'); }
+  function fillChunkSlot(idx, chunk) {
+    var el = chunkSlotEl(idx);
+    if (!el) return;
+    el.textContent = String(chunk || '').toLowerCase();
+    el.classList.remove('filled');
+    void el.offsetWidth;
+    el.classList.add('filled');
+    try { SFX.pop(); } catch (e) { }
   }
   function handleSpellUndo(msg) {
     var ch = B.challenge;
@@ -1240,14 +1272,15 @@
     var icon, title, sub, nextLabel;
     var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
       : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
-        : (word.w + ' — 잘 읽었어요!'));
+        : (mode === 'chunk' ? (word.w + ' — 소리 덩어리 완벽!')
+          : (word.w + ' — 잘 읽었어요!')));
     if (pass) {
       SFX.correct();
       celebrateCell(p.pos);
       burstAtToken(p, 62, 1.1);
       if (mode === 'speak') {
         GM.connyDance({ size: 'board' });
-      } else if (mode === 'spell') {
+      } else if (mode === 'spell' || mode === 'chunk') {
         try { SFX.firework(); } catch (e) { }
         GM.fireworks(6);
         jumpToken(p);
@@ -1275,7 +1308,9 @@
       sub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
         : (mode === 'spell'
           ? ((ch.wrongLetter ? ('❌ “' + ch.wrongLetter + '” — 한 글자만 틀렸어요! ') : '아쉬워요! ') + '정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
-          : ('탈락! ' + fromTxt + '으로 슝~ 돌아가요!'));
+          : (mode === 'chunk'
+            ? ('아쉬워요! 정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아가요!')
+            : ('탈락! ' + fromTxt + '으로 슝~ 돌아가요!')));
       nextLabel = '다음 차례 ▶';
     }
     B.result = {
@@ -1573,6 +1608,16 @@
     html += '<p class="sp-note">📱 학생 폰에서 글자를 누르면 여기로 쾅! 쾅! 쾅! 떨어져요!</p>';
     return html;
   }
+  function chunkPlayHTML(ch) {
+    var pz = { chunks: ch.chunks || [] };
+    var html = '<div class="sp-hint">';
+    if (ch.word.m) html += '<span class="sp-mean">뜻: ' + esc(ch.word.m) + '</span>';
+    else html += '<span class="sp-mean sd">🐣 소리 덩어리를 순서대로!</span>';
+    html += '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
+    html += '<div class="sp-slots chunk" id="spSlots">' + GM.chunkSlotsMarkup(pz, ch.filled || 0) + '</div>';
+    html += '<p class="sp-note">📱 학생 폰에서 소리 덩어리를 순서대로 톡톡!</p>';
+    return html;
+  }
   function meaningPlayHTML(ch) {
     var html = '<div class="sp-hint"><span class="sp-mean sd">뜻을 골라요! 📱 학생 폰에서 카드를 눌러요</span>' +
       '<button type="button" class="pix-btn ghost small" data-tts="1">🔊 발음 듣기</button></div>';
@@ -1671,7 +1716,7 @@
     }
     var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
     var passBtn = $('#passBtn'), failBtn = $('#failBtn'), tjLabel = $('#judgeRow .tj-label');
-    if (mode === 'spell' || mode === 'sound') {
+    if (mode === 'spell' || mode === 'chunk' || mode === 'sound') {
       wb.hidden = true;
     } else {
       wb.hidden = false;
@@ -1684,6 +1729,7 @@
     }
     if (play) {
       if (mode === 'spell') { play.hidden = false; play.innerHTML = spellPlayHTML(ch); }
+      else if (mode === 'chunk') { play.hidden = false; play.innerHTML = chunkPlayHTML(ch); }
       else if (mode === 'meaning') { play.hidden = false; play.innerHTML = meaningPlayHTML(ch); }
       else if (mode === 'sound') { play.hidden = false; play.innerHTML = soundPlayHTML(ch); }
       else { play.hidden = true; play.innerHTML = ''; }
@@ -2423,7 +2469,8 @@
       rebuildTokens: rebuildTokens,
       soundPass: soundPass, soundAgain: soundAgain, soundNextAlpha: soundNextAlpha, soundListen: soundListen,
       soundSetOpt: soundSetOpt, startSoundChallenge: startSoundChallenge, pickAlpha: pickAlpha, beginTurn: beginTurn,
-      handleRoll: handleRoll, handleSaid: handleSaid
+      handleRoll: handleRoll, handleSaid: handleSaid,
+      chunkSlotEl: chunkSlotEl, fillChunkSlot: fillChunkSlot
     };
   }
 

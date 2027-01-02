@@ -642,3 +642,13 @@
 }
 
 .b-ch-card .tj-label { font-size: clamp(15px, 1.35vw, 21px); }
+
+/* ==========================================================================
+   🐣 파닉스 청크 (칠판 보드) — 소리 덩어리 칸 · 왕 큰 글자
+   ========================================================================== */
+.b-ch-card .sp-slots.chunk .sp-slot.chunk-slot {
+  width: auto; min-width: clamp(56px, 5.6vw, 86px); max-width: 260px; padding: 0 14px;
+  height: auto; min-height: clamp(62px, 6.4vw, 92px);
+  font-size: clamp(30px, 3.2vw, 46px); border-radius: 14px; border-style: dashed;
+}
+.b-ch-card .sp-slots.chunk .sp-slot.chunk-slot.filled { border-style: solid; border-color: #17603A; background: #D9F5E2; }

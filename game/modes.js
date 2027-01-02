@@ -14,9 +14,11 @@
     { id: 'meaning', label: '🇰🇷 뜻 누르기',          short: '🇰🇷 뜻 고르기' },
     { id: 'mix',     label: '🎲 섞기',               short: '🎲 섞기' },
     /* 🔊 알파벳 소리 모드 — 단어 0개! A~Z 단일 알파벳 + 대표 음가만 사용 (선생님 ⭕통과/❌다시 판정) */
-    { id: 'sound',   label: '🔊 알파벳 소리',         short: '🔊 알파벳 소리' }
+    { id: 'sound',   label: '🔊 알파벳 소리',         short: '🔊 알파벳 소리' },
+    /* 🐣 파닉스 청크 모드 — 한 글자씩이 아니라 소리 덩어리(2~4조각) 큰 타일을 순서대로 톡톡! */
+    { id: 'chunk',   label: '🐣 파닉스 청크',         short: '🐣 청크' }
   ];
-  var NOTE = '뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링! · 🔊 알파벳 소리는 단어 없이 A~Z 소리만!';
+  var NOTE = '뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링! · 🔊 알파벳 소리는 단어 없이 A~Z 소리만! · 🐣 파닉스 청크는 소리 덩어리 큰 타일!';
   var IDS = MODES.map(function (m) { return m.id; });
 
   function normMode(m) {
@@ -39,6 +41,7 @@
     mode = normMode(mode);
     var hasM = !!(word && word.m);
     if (mode === 'sound') return 'sound';      // 명시적으로 고른 알파벳 소리 모드만 (mix 에는 절대 섞지 않음)
+    if (mode === 'chunk') return 'chunk';      // 🐣 소리 덩어리 청크 타일 모드 (mix 에는 섞지 않음)
     if (mode === 'spell') return 'spell';
     if (mode === 'meaning') return hasM ? 'meaning' : 'spell';   // 파닉스(SD)는 자동 스펠링
     if (mode === 'mix') {
@@ -55,6 +58,32 @@
       var t = a[i]; a[i] = a[j]; a[j] = t;
     }
     return a;
+  }
+
+  /* ---------- 🐣 파닉스 청크 퍼즐 (공용 도우미 phonics_mode.js) ---------- */
+  /* 단어 → { chunks: ['c','at'], tiles: [{c:'at'},{c:'b'}...], total: 2 } (영단어 1개만) */
+  function chunkOf(word) {
+    var P = global.ChaeumPhonics;
+    var raw = String(word == null ? '' : word).trim();
+    if (!P || !/^[A-Za-z]+$/.test(raw) || raw.length < 2) return null;
+    var chunks = P.splitChunks(raw);
+    if (!chunks || chunks.length < 2) return null;
+    var tiles = (P.makeChunkTiles(raw) || []).map(function (t) { return { c: String(t.ch).toLowerCase() }; });
+    if (!tiles.length) return null;
+    return { chunks: chunks, tiles: tiles, total: chunks.length };
+  }
+  /* 청크 칸 마크업 — pz = { chunks: [...] } · filled = 채워진 조각 수 */
+  function chunkSlotsMarkup(pz, filled) {
+    filled = filled || 0;
+    var chunks = (pz && pz.chunks) || [];
+    var html = '<span class="sp-word chunk-word">';
+    for (var i = 0; i < chunks.length; i++) {
+      var on = i < filled;
+      html += '<span class="sp-slot chunk-slot' + (on ? ' filled' : '') + '" data-idx="' + i + '">' +
+        (on ? escHtml(chunks[i]) : '') + '</span>';
+    }
+    html += '</span>';
+    return html;
   }
 
   /* ---------- 스펠링 퍼즐 ------------------------------------------------ */
@@ -484,6 +513,7 @@
     ALPHABET: ALPHABET, ALPHA_AUDIO: ALPHA_AUDIO, ALPHA_CASES: ALPHA_CASES, ALPHA_RANGES: ALPHA_RANGES,
     alphaDeck: alphaDeck, alphaById: alphaById, alphaLabel: alphaLabel, alphaHTML: alphaHTML,
     alphaSay: alphaSay, playAlphaSound: playAlphaSound,
+    chunkOf: chunkOf, chunkSlotsMarkup: chunkSlotsMarkup,
     spellDisplay: spellDisplay, spellForm: spellForm, makeTiles: makeTiles, buildChoices: buildChoices,
     slotsMarkup: slotsMarkup, esc: escHtml,
     shake: shake, puff: puff, slamLetter: slamLetter, burst: burst, fireworks: fireworks,

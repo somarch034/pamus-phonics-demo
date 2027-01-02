@@ -34,6 +34,9 @@
   var Snd = window.ListenAudio;
   var Net = window.ListenNet;
   var QR = window.ListenQR;
+  var PHON = window.ChaeumPhonics;   /* 🐣 파닉스 빈칸 모드 공용 도우미 */
+  var PHONICS_LS = 'chaeum_listen_phonics_v1';
+  var BLANK_KINDS = ['first', 'middle', 'last'];   /* 라운드마다 첫소리 → 가운데 모음 → 끝소리 순환 */
 
   /* ---------------- 단어 덱 어댑터 (window.CHAEUM_GAME_WORDS) ---------------- */
   var SINGLE_WORD_RE = /^[A-Za-z]+$/;
@@ -96,6 +99,29 @@
     return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
+  /* ---------------- 🐣 파닉스 빈칸 모드 설정 (localStorage + URL ?phonics=1) ---------------- */
+  function loadPhonicsPref() {
+    var on = null;
+    try {
+      var q = new URLSearchParams(location.search).get('phonics');
+      if (q != null) on = (q === '1' || q === 'true');
+    } catch (e) { }
+    if (on == null) {
+      try { var ls = localStorage.getItem(PHONICS_LS); if (ls != null) on = (ls === '1'); } catch (e) { }
+    }
+    G.settings.phonics = !!on;
+  }
+  function savePhonicsPref() {
+    try { localStorage.setItem(PHONICS_LS, G.settings.phonics ? '1' : '0'); } catch (e) { }
+  }
+  function syncPhonicsUrl() {
+    try {
+      var u = new URL(location.href);
+      if (G.settings.phonics) u.searchParams.set('phonics', '1'); else u.searchParams.delete('phonics');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+    } catch (e) { }
+  }
+
   /* ---------------- 상수 & 상태 ---------------- */
   var PHASE = { SETUP: 'setup', LOBBY: 'lobby', PLAYING: 'playing', REVEAL: 'reveal', RESULT: 'result' };
   var ROUND_MS = 8000;       // 8초 카운트다운
@@ -109,7 +135,7 @@
   var G = {
     phase: PHASE.SETUP,
     roomCode: null,
-    settings: { rounds: 10, difficulty: 'easy', bookId: '', unitId: 'all', singleWordOnly: false },
+    settings: { rounds: 10, difficulty: 'easy', bookId: '', unitId: 'all', singleWordOnly: false, phonics: false },
     players: [],
     round: null,
     roundSeq: 0,
@@ -150,7 +176,10 @@
         s.difficulty === 'normal' ? '첫 글자·길이가 비슷한 단어를 섞어요' : '서로 다른 단어를 무작위로 섞어요') +
       '<div class="setting"><span class="setting-label">단어 책</span><select class="select" data-setting-select="bookId" aria-label="단어 책">' + bookOptions + '</select></div>' +
       '<div class="setting"><span class="setting-label">유닛</span><select class="select" data-setting-select="unitId" aria-label="유닛">' + unitOptions + '</select></div>' +
-      '<div class="setting"><span class="setting-label">출제 필터</span>' +
+      '<div class="setting setting-phonics"><span class="setting-label">🐣 파닉스</span>' +
+        '<label class="toggle"><input type="checkbox" data-setting-check="phonics"' + (s.phonics ? ' checked' : '') + '>' +
+        '<span class="toggle-track"></span><span class="toggle-text"><b>🐣 파닉스 빈칸 모드</b><small>듣고 빈칸 1글자 맞히기 (단어 4지선다 대신)</small></span></label></div>' +
+      '<div class="setting setting-single"><span class="setting-label">출제 필터</span>' +
         '<label class="toggle"><input type="checkbox" data-setting-check="singleWordOnly"' + (s.singleWordOnly ? ' checked' : '') + '>' +
         '<span class="toggle-track"></span><span class="toggle-text"><b>단일 영단어만 출제</b><small>공백·하이픈이 있는 숙어/구 제외</small></span></label></div>';
   }
@@ -184,6 +213,10 @@
       s.unitId = value || 'all';
     } else if (key === 'singleWordOnly') {
       s.singleWordOnly = !!value;
+    } else if (key === 'phonics') {
+      s.phonics = !!value;
+      savePhonicsPref();
+      syncPhonicsUrl();
     } else {
       return;
     }
@@ -335,6 +368,18 @@
     broadcastState();
   }
 
+  /* 🐣 파닉스 빈칸 문제 — 첫소리 → 가운데 모음 → 끝소리 순환 · 보기 4개 */
+  function buildPhonicsRound(word) {
+    if (!G.settings.phonics || !PHON) return null;
+    var kind = BLANK_KINDS[(G.roundSeq - 1 + BLANK_KINDS.length) % BLANK_KINDS.length];
+    var b = PHON.makeBlank(word.w, kind);
+    if (!b) return null;
+    return {
+      display: b.display, answer: b.answer, choices: b.choices,
+      blankIndex: b.blankIndex, kind: b.kind, word: b.word
+    };
+  }
+
   function handleAnswer(fromId, msg) {
     if (G.phase !== PHASE.PLAYING || !G.round || !G.host) return;
     var r = G.round;
@@ -343,7 +388,10 @@
     if (!p || !p.connected) return;
     if (r.correct.some(function (c) { return c.id === fromId; })) return;
     var pick = normalizeAnswer(msg.word);
-    var ok = pick !== '' && pick === normalizeAnswer(r.word);
+    /* 🐣 파닉스 빈칸 모드: 보낸 글자(letter)가 빈칸 정답인지로 판정 */
+    var ok = (r.phonics && r.phonics.answer)
+      ? (pick !== '' && pick === normalizeAnswer(r.phonics.answer))
+      : (pick !== '' && pick === normalizeAnswer(r.word));
     if (!ok) {
       p.wrong = (p.wrong || 0) + 1;
       G.host.send(fromId, { t: 'answer_result', ok: false, no: r.no, picked: String(msg.word == null ? '' : msg.word) });
@@ -445,6 +493,7 @@
       grp: word.grp || '',
       ipa: word.ipa || '',
       options: options,
+      phonics: buildPhonicsRound(word),   /* 🐣 파닉스 빈칸 모드일 때만 { display, choices, ... } */
       answerIdx: options.indexOf(word.w),
       difficulty: G.settings.difficulty,
       startedAt: t0,
@@ -579,6 +628,12 @@
         correct: r.correct.map(function (c) { return { id: c.id, name: c.name, timeSec: c.timeSec, pts: c.pts, first: c.first }; }),
         reason: r.reason,
         word: revealed ? r.word : null,
+        phonics: r.phonics ? {
+          display: r.phonics.display,
+          choices: r.phonics.choices,
+          blankIndex: r.phonics.blankIndex,
+          kind: r.phonics.kind
+        } : null,
         say: revealed ? r.say : null,
         meaning: revealed ? r.meaning : null,
         grp: revealed ? r.grp : null,
@@ -602,7 +657,8 @@
         bookName: book ? book.name : '',
         unitId: G.settings.unitId,
         unitLabel: unitLabel,
-        singleWordOnly: G.settings.singleWordOnly
+        singleWordOnly: G.settings.singleWordOnly,
+        phonics: !!G.settings.phonics
       },
       players: G.players.map(function (p) {
         return { id: p.id, name: p.name, score: p.score, connected: p.connected, correctCount: p.correctCount };
@@ -623,6 +679,7 @@
     try { base = new URL('../index.html', location.href).href; } catch (e) { base = '../index.html'; }
     var q = '?room=' + encodeURIComponent(code);
     if (Net.localOnly()) q += '&local=1';
+    if (G.settings.phonics) q += '&phonics=1';
     return base + q;
   }
 
@@ -722,7 +779,8 @@
     } else {
       var book = findBook(G.settings.bookId);
       poolInfo.innerHTML = '출제 가능 단어 <b>' + pool.length + '개</b> · ' + esc(book ? book.name : '') +
-        ' · 난이도 ' + (G.settings.difficulty === 'normal' ? '보통' : '쉬움') + ' · ' + G.settings.rounds + '라운드';
+        ' · 난이도 ' + (G.settings.difficulty === 'normal' ? '보통' : '쉬움') + ' · ' + G.settings.rounds + '라운드' +
+        (G.settings.phonics ? ' · 🐣 파닉스 빈칸' : '');
     }
     $('#btnStartGame').disabled = conn.length < 1 || pool.length < 4;
   }
@@ -972,6 +1030,8 @@
 
   function init() {
     initSettings();
+    loadPhonicsPref();
+    syncPhonicsUrl();
     renderSettingsForms();
     if (Snd) {
       Snd.mount($('#lobbyBgm'));
@@ -979,6 +1039,12 @@
     }
     bind();
     render();
+
+    /* debug / QA hooks (다른 게임 보드와 같은 방식) */
+    window.__listenBoard = {
+      G: G, publicState: publicState, startGame: startGame,
+      endRound: endRound, nextRound: nextRound, buildPhonicsRound: buildPhonicsRound
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

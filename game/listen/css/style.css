@@ -843,3 +843,28 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   .cloud, .speaker-ico, .wait-ico, .chip-reconnect { animation: none !important; }
 }
+
+/* ================= 🐣 파닉스 빈칸 모드 (듣고 빈칸 1글자) ================= */
+.card-grid.phonics-grid { display: flex; flex-direction: column; gap: 10px; }
+.phonics-blank {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 112px; padding: 10px 14px;
+  border: var(--border); border-radius: 24px; background: #F1EBFF;
+  box-shadow: 0 4px 0 rgba(59, 53, 80, .16);
+  font-weight: 900; font-size: clamp(50px, 16vw, 78px); letter-spacing: .04em; line-height: 1;
+  color: var(--ink);
+}
+.phonics-blank .ph-char { display: inline-block; }
+.phonics-blank .ph-blank { color: var(--main-deep); border-bottom: 7px solid var(--main-deep); padding: 0 4px 2px; }
+.phonics-blank .ph-space { width: .3em; }
+.phonics-choices {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px;
+  min-height: 240px;
+}
+.word-card.phonics-letter {
+  font-size: clamp(46px, 15vw, 78px); line-height: 1; text-transform: lowercase;
+  border-radius: 26px;
+}
+.word-card.phonics-letter.is-wrong { text-decoration: none; }
+.setting.setting-phonics .toggle-text b { color: #14633A; }
+.toggle input[data-setting-check="phonics"]:checked + .toggle-track { background: #35C170; }

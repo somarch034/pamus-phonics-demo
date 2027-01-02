@@ -911,3 +911,27 @@ body.theme-race .race-sky {
   .snd-board { flex-direction: column; }
   .snd-side { flex: 0 0 auto; width: 100%; }
 }
+
+/* ==========================================================================
+   🐣 파닉스 청크 모드 (소리 덩어리 큰 타일 · 타이핑 0%) — 혼자하기 · 보드 공용
+   ========================================================================== */
+.mode-badge.m-chunk { background: #D9F5E2; }
+.sp-slots.chunk { gap: 8px 10px; }
+.sp-slots.chunk .sp-slot.chunk-slot {
+  width: auto; min-width: calc(var(--slot) * 1.15); max-width: 200px; padding: 0 12px;
+  font-family: var(--f-en); font-size: calc(var(--slot) * .52); letter-spacing: .01em;
+}
+.sp-slots.chunk .sp-slot.chunk-slot.filled {
+  background: #D9F5E2; border-color: #17603A;
+  box-shadow: 0 3px 0 #17603A, inset 0 3px 0 rgba(255,255,255,.65);
+}
+.sp-tiles.chunk { gap: 10px; }
+.sp-tile.chunk-tile {
+  min-width: 78px; height: 76px; padding: 0 14px; border-radius: 18px;
+  font-size: 36px; font-weight: 700;
+  background: linear-gradient(160deg, #F7FFF9 0%, #D9F5E2 62%, #ACE8BF 100%);
+  border-color: #1E7A49; box-shadow: 0 5px 0 #17603A, inset 0 3px 0 rgba(255,255,255,.7);
+}
+.sp-tile.chunk-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 #17603A; }
+.sp-tile.chunk-tile.used { opacity: .2; transform: translateY(4px); box-shadow: 0 1px 0 #17603A; }
+.sp-tile.chunk-tile.wrong { animation: tileWobble .34s ease-in-out; background: #FFE3DF; border-color: #D14A3A; }
