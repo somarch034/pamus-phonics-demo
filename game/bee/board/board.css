@@ -200,7 +200,7 @@ body.in-lobby .b-brand-sub { display: none; }
   position: relative; min-width: 0; min-height: 0; overflow: hidden;
   border: 2px solid transparent; border-radius: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center;
-  padding: 14px 5px 1px; cursor: pointer; color: var(--on-dark);
+  padding: 22px 5px 1px; cursor: pointer; color: var(--on-dark);
   background: linear-gradient(180deg, #332C60 0%, #241E49 100%) padding-box, linear-gradient(135deg, #FFE9A8 0%, #F4C95D 35%, #D99B26 100%) border-box;
   box-shadow: 0 4px 0 rgba(8, 6, 22, .5);
   transition: transform .08s ease, box-shadow .25s ease, background .25s ease;
@@ -886,7 +886,7 @@ body.in-lobby .b-brand-sub { display: none; }
   .b-panel-title { font-size: 16px; margin-bottom: 4px; }
   .b-bulk-input { height: 32px; }
   .b-roster-panel .b-hint.b-rule { font-size: 10.5px; margin-top: 3px; padding-top: 3px; }
-  .lcell { padding-top: 12px; }
+  .lcell { padding-top: 20px; }
   .lcell-name, .lcell-code { font-size: clamp(12px, 1.3vw, 19px); }
   .setup-cta { padding: 5px 8px 6px 14px; gap: 8px; }
   .setup-cta-note { font-size: 11.5px; }
