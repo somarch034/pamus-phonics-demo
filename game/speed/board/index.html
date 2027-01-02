@@ -8,8 +8,8 @@
 <meta name="description" content="채움 플레이그라운드 스피드 단어 만들기 실시간 칠판 보드 — 학생 폰이 알파벳 카드 컨트롤러가 되는 교실 멀티플레이! QR만 찍으면 바로 참가, 선착순 1등 +1점, 개인전·팀전(2~4팀), 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../speed.css?v=3">
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="../speed.css?v=5">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body class="board-page theme-speed">
 
@@ -98,6 +98,13 @@
           <select id="selTime" aria-label="한 단어 제한 시간 선택"></select>
           <select id="selTeam" aria-label="개인전·팀전 선택"></select>
         </div>
+        <div class="b-phonics-row">
+          <button type="button" class="phonics-toggle" id="phonicsToggle" aria-pressed="false">
+            <span class="pt-ico" aria-hidden="true">🐣</span>
+            <span class="pt-txt"><b>🐣 파닉스 청크</b><small>소리 덩어리 큰 버튼 · 타이핑 0%</small></span>
+            <span class="pt-sw" aria-hidden="true"></span>
+          </button>
+        </div>
         <div class="b-setup-row">
           <span class="bgm-group">
             <span class="bgm-label">🎵 배경음악</span>
@@ -131,6 +138,7 @@
         <div class="b-stage">
           <div class="b-stage-top">
             <span class="b-stage-hint" id="bStageHint">🔊 단어를 듣고 알파벳을 모아요!</span>
+            <span class="b-phonics-badge" id="bPhonicsBadge" hidden>🐣 파닉스 청크</span>
           </div>
           <button type="button" class="b-listen-btn" id="bListenBtn">🔊 <span>다시 듣기</span></button>
           <div class="slots b-slots" id="bSlots" aria-label="단어 칸"></div>
@@ -187,9 +195,10 @@
 <script src="../data.js?v=1"></script>
 <script src="../config.js?v=1"></script>
 <script src="../core.js?v=2"></script>
+<script src="../../phonics_mode.js?v=1"></script>
 <script src="../qr.js?v=3"></script>
 <script src="../sfx.js?v=2"></script>
 <script src="../realtime.js?v=2"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
 </body>
 </html>

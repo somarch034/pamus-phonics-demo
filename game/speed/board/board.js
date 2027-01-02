@@ -15,6 +15,7 @@
   var CORE = window.ChaeumSpeedCore;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var PHON = window.ChaeumPhonics;   /* 🐣 파닉스 청크 모드 공용 도우미 */
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) {
@@ -35,6 +36,7 @@
   /* ---------- state -------------------------------------------------------- */
   var B = {
     room: '', deckId: 'sd1_u1', roundsSel: 10, timeSel: 15, teamCount: 0,
+    phonics: false,                        // 🐣 파닉스 청크 모드 (타이핑 0% · 소리 덩어리 큰 버튼)
     phase: 'lobby',                        // lobby | playing | winner
     players: [],                           // {id, name, conny, score, team, connected}
     totalRounds: 10, roundIndex: 0, roundState: 'idle',   // idle | active | reveal | done
@@ -142,11 +144,17 @@
     if (pTeam != null && ['0', '2', '3', '4'].indexOf(String(pTeam)) >= 0) B.teamCount = +pTeam;
     else if ([0, 2, 3, 4].indexOf(ls.teamCount) >= 0) B.teamCount = ls.teamCount;
     else B.teamCount = CFG.defaults.teamCount;
+
+    /* 🐣 파닉스 청크 모드 — URL(?phonics=1/0) → 저장값 → 기본 OFF */
+    var pPh = params.get('phonics');
+    if (pPh != null) B.phonics = (pPh === '1' || pPh === 'true');
+    else if (ls.phonics != null) B.phonics = !!ls.phonics;
+    else B.phonics = false;
   }
   function saveSettings() {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        deckId: B.deckId, roundsSel: B.roundsSel, timeSel: B.timeSel, teamCount: B.teamCount
+        deckId: B.deckId, roundsSel: B.roundsSel, timeSel: B.timeSel, teamCount: B.teamCount, phonics: !!B.phonics
       }));
     } catch (e) { }
   }
@@ -155,7 +163,8 @@
       '&deck=' + encodeURIComponent(B.deckId) +
       '&rounds=' + B.roundsSel +
       '&time=' + B.timeSel +
-      '&team=' + B.teamCount;
+      '&team=' + B.teamCount +
+      '&phonics=' + (B.phonics ? '1' : '0');
     try { history.replaceState(null, '', location.pathname + q); } catch (e) { }
   }
   function joinUrl() {
@@ -164,7 +173,8 @@
       '&deck=' + encodeURIComponent(B.deckId) +
       '&rounds=' + B.roundsSel +
       '&time=' + B.timeSel +
-      '&team=' + B.teamCount;
+      '&team=' + B.teamCount +
+      '&phonics=' + (B.phonics ? '1' : '0');
   }
   function renderQR() {
     var url = joinUrl();
@@ -225,6 +235,14 @@
     $('#selRounds').disabled = !editable;
     $('#selTime').disabled = !editable;
     $('#selTeam').disabled = !editable;
+    var pt = $('#phonicsToggle');
+    if (pt) {
+      pt.disabled = !editable;
+      pt.classList.toggle('on', !!B.phonics);
+      pt.setAttribute('aria-pressed', B.phonics ? 'true' : 'false');
+    }
+    var pbBadge = $('#bPhonicsBadge');
+    if (pbBadge) pbBadge.hidden = !B.phonics;
     $('#skipBtn').disabled = !(B.phase === 'playing' && !B.paused);
     $('#toLobbyBtn').disabled = B.phase === 'lobby';
     var pb = $('#pauseBtn');
@@ -235,7 +253,8 @@
     }
     var deck = getDeck(B.deckId);
     var note = '🎴 ' + deck.short + ' · ' + B.roundsSel + '문제 · ' + B.timeSel + '초 · ' +
-      (B.teamCount ? '⚔️ ' + B.teamCount + '팀전' : '👤 개인전') + ' · 선착순 1등 = +1점!';
+      (B.teamCount ? '⚔️ ' + B.teamCount + '팀전' : '👤 개인전') +
+      (B.phonics ? ' · 🐣 파닉스 청크(소리 덩어리 톡톡!)' : ' · 알파벳 1글자 3×3') + ' · 선착순 1등 = +1점!';
     var mn = $('#modeNote'); if (mn) mn.textContent = note;
     var ts = $('#teamSummary');
     if (ts) ts.textContent = B.teamCount ? ('⚔️ 팀전 · ' + B.teamCount + '팀') : '👤 개인전';
@@ -321,7 +340,7 @@
       room: B.room, phase: B.phase, paused: !!B.paused,
       settings: {
         deckId: B.deckId, label: deck.label, short: deck.short, group: deck.group,
-        rounds: B.roundsSel, time: B.timeSel
+        rounds: B.roundsSel, time: B.timeSel, phonics: !!B.phonics
       },
       totalRounds: B.totalRounds, roundIndex: B.roundIndex, roundState: B.roundState,
       timeLeft: B.timeLeft,
@@ -330,7 +349,10 @@
         return { id: p.id, name: p.name, conny: p.conny, score: p.score, team: p.team, connected: p.connected };
       }),
       teams: B.teamCount ? CORE.teamScores(B.players, B.teamCount) : null,
-      round: (B.phase === 'playing' && B.round) ? { slots: B.round.slots, pool: B.round.pool, say: B.round.say } : null,
+      round: (B.phase === 'playing' && B.round) ? {
+        slots: B.round.slots, pool: B.round.pool, say: B.round.say,
+        phonics: !!B.round.phonics, chunks: B.round.chunks || null
+      } : null,
       roundWinner: B.roundWinner,
       reveal: B.reveal,
       winnerId: B.winnerId, winnerLabel: B.winnerLabel, rank: B.rank
@@ -523,9 +545,14 @@
     hideCheer();
     B.roundIndex++;
     var item = B.queue[B.roundIndex - 1];
+    var ph = !!B.phonics && !!PHON;
+    var chunks = ph ? PHON.splitChunks(item.w) : null;
+    if (ph && (!chunks || chunks.length < 2)) { ph = false; chunks = null; }   /* 짧은 단어 예외 안전 */
     B.round = {
       word: item.w, say: item.say || item.w, m: item.m || '', grp: item.grp || '', ipa: item.ipa || '',
-      pool: CORE.buildPool(item.w), slots: item.w.length
+      phonics: ph, chunks: chunks,
+      pool: ph ? PHON.makeChunkTiles(item.w, 2) : CORE.buildPool(item.w),
+      slots: ph ? chunks.length : item.w.length
     };
     B.reveal = null; B.roundWinner = null;
     B.roundState = 'active';
@@ -758,15 +785,18 @@
      ====================================================================== */
   function renderStage() {
     var n = B.round ? B.round.slots : 0;
-    $('#bRound').textContent = 'ROUND ' + B.roundIndex + ' / ' + B.totalRounds;
+    var isPh = !!(B.round && B.round.phonics);
+    $('#bRound').textContent = 'ROUND ' + B.roundIndex + ' / ' + B.totalRounds + (isPh ? ' · 🐣' : '');
     updateStageLive();
     var hint = $('#bStageHint'), foot = $('#bStageFoot'), slots = $('#bSlots');
     var st = B.roundState;
+    slots.classList.toggle('phonics', isPh);
     slots.style.setProperty('--n', n || 1);
     if (st === 'reveal' && B.reveal) {
       var w = String(B.reveal.word || '').toLowerCase();
+      var pieces = (isPh && B.round && B.round.chunks && B.round.chunks.length) ? B.round.chunks : w.split('');
       var cls = B.roundWinner ? 'slot ok' : 'slot filled';
-      slots.innerHTML = w.split('').map(function (ch) { return '<div class="' + cls + '">' + esc(ch) + '</div>'; }).join('');
+      slots.innerHTML = pieces.map(function (ch) { return '<div class="' + cls + '">' + esc(ch) + '</div>'; }).join('');
       var line = B.reveal.meaning || [B.reveal.grp, B.reveal.ipa].filter(Boolean).join(' · ');
       if (B.roundWinner) {
         hint.innerHTML = '🏆 <b>' + esc(B.roundWinner.name) + '</b>님 선착순 정답! <b>+1점</b>';
@@ -779,8 +809,9 @@
       var dots = '';
       for (var i = 0; i < n; i++) dots += '<div class="slot empty">·</div>';
       slots.innerHTML = dots;
-      hint.innerHTML = B.paused ? '⏸ 선생님이 잠깐 멈췄어요 — <b>▶ 계속</b>을 누르면 이어져요!' : '🔊 단어를 듣고 알파벳을 모아요! <b>선착순 1등 +1점!</b>';
-      foot.innerHTML = n ? ('총 <b>' + n + '</b>글자 · ' + B.timeSel + '초 안에 가장 먼저 제출!') : '';
+      hint.innerHTML = B.paused ? '⏸ 선생님이 잠깐 멈췄어요 — <b>▶ 계속</b>을 누르면 이어져요!'
+        : (isPh ? '🐣 소리 덩어리를 순서대로 톡톡! <b>선착순 1등 +1점!</b>' : '🔊 단어를 듣고 알파벳을 모아요! <b>선착순 1등 +1점!</b>');
+      foot.innerHTML = n ? ('총 <b>' + n + '</b>' + (isPh ? '조각' : '글자') + ' · ' + B.timeSel + '초 안에 가장 먼저 제출!') : '';
     }
     $('#bListenBtn').disabled = !(B.phase === 'playing' && B.round && B.roundState === 'active');
   }
@@ -1112,6 +1143,16 @@
       if (B.teamCount) rebalanceTeams(); else B.players.forEach(function (p) { p.team = -1; });
       saveSettings(); syncUrl(); syncSettingsUI(); B.qrKey = ''; broadcastState(); renderAll();
       toast(B.teamCount ? ('⚔️ 팀전 ' + B.teamCount + '팀! 학생들이 자동으로 팀에 배정됐어요') : '👤 개인전으로 바꿨어요', 1900);
+    });
+    var phToggle = $('#phonicsToggle');
+    if (phToggle) phToggle.addEventListener('click', function () {
+      if (B.phase !== 'lobby') { toast('파닉스 모드는 로비에서만 바꿀 수 있어요!', 1800); return; }
+      B.phonics = !B.phonics;
+      saveSettings(); syncUrl(); syncSettingsUI(); B.qrKey = ''; broadcastState(); renderAll();
+      try { SFX.warm(); SFX.pop(); } catch (e) { }
+      toast(B.phonics
+        ? '🐣 파닉스 청크 모드 ON — 학생 폰이 소리 덩어리 큰 버튼 4~6개로 바뀌어요!'
+        : '🔤 일반 모드 — 알파벳 1글자 3×3 카드로 돌아왔어요!', 2300);
     });
     $('#copyLinkBtn').addEventListener('click', function () {
       var url = joinUrl();

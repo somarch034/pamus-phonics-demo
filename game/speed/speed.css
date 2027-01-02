@@ -546,3 +546,54 @@ body.theme-speed::before {
   body.theme-speed .speed-sky .sbub { animation: none; transform: translate3d(0, calc(-1 * var(--ry, 40vh)), 0); }
   body.theme-speed .speed-sky .sbub .bb, body.theme-speed .speed-sky .sspark { animation: none; }
 }
+
+/* ==========================================================================
+   🐣 파닉스 청크 모드 (타이핑 0% · 소리 덩어리 큰 타일) — 혼자하기 · 보드 · 폰 공용
+   ========================================================================== */
+.phonics-row { margin: 8px 0 2px; }
+.phonics-toggle {
+  width: 100%; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
+  padding: 8px 11px; font-family: var(--f-ko); color: var(--ink);
+  background: #FFFBF0; border: 2.5px solid var(--sand-dark); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--sand-dark);
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease;
+}
+.phonics-toggle:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sand-dark); }
+.phonics-toggle .pt-ico { font-size: 23px; line-height: 1; flex: 0 0 auto; }
+.phonics-toggle .pt-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.phonics-toggle .pt-txt b { font-weight: 400; font-size: 15px; line-height: 1.2; }
+.phonics-toggle .pt-txt small { font-size: 11px; line-height: 1.25; color: var(--ink-soft); }
+.phonics-toggle .pt-sw {
+  position: relative; width: 44px; height: 26px; flex: 0 0 auto; border-radius: 999px;
+  background: #E5D6BD; border: 2px solid var(--sand-dark); transition: background .15s ease;
+}
+.phonics-toggle .pt-sw::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: #FFFDF6; box-shadow: 0 1px 0 rgba(138,74,35,.35); transition: transform .16s ease;
+}
+.phonics-toggle.on { background: #E9FBEF; border-color: #1E8A4C; box-shadow: 0 3px 0 #1E8A4C; }
+.phonics-toggle.on .pt-txt b { color: #14633A; }
+.phonics-toggle.on .pt-sw { background: #35C170; border-color: #14633A; }
+.phonics-toggle.on .pt-sw::after { transform: translateX(18px); }
+.phonics-toggle:disabled { opacity: .55; cursor: not-allowed; }
+.phonics-toggle:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+/* 🐣 소리 덩어리 큰 타일 — 4~6장, 2~3열(--cols), 왕 큰 글자 */
+.deck-grid.phonics { --gap: 12px; }
+.deck-grid.phonics .acard {
+  border-radius: 26px; aspect-ratio: 1 / 0.9;
+  font-size: clamp(30px, calc(46vw / var(--cols)), 56px); letter-spacing: .01em;
+  background: linear-gradient(160deg, #F7FFF9 0%, #D9F5E2 62%, #ACE8BF 100%);
+  border-color: #1E7A49; box-shadow: 0 5px 0 #17603A, inset 0 2px 0 #fff;
+}
+.deck-grid.phonics .acard:active { box-shadow: 0 2px 0 #17603A; }
+.deck-grid.phonics .acard.used { box-shadow: 0 1px 0 #17603A; }
+
+/* 🐣 단어 칸 — 소리 덩어리 길이에 맞춰 늘어나는 칸 */
+.slots.phonics { gap: 6px; }
+.slots.phonics .slot {
+  width: auto; flex: 1 1 0; min-width: 40px; max-width: 150px; padding: 0 6px;
+  aspect-ratio: auto; height: 58px; border-radius: 14px;
+  font-size: clamp(22px, 9vw, 36px); letter-spacing: .01em;
+}
+.slots.phonics .slot.empty { flex: 0 0 54px; }

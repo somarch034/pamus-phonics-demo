@@ -8,8 +8,8 @@
 <meta name="description" content="제1회 채움 스펠링비 챔피언십 실시간 칠판 보드 — 5×5 참가자 명단·4자리 코드 발급, 학생별 VOCA 단계·Set 범위, O/X 생존 칠판, 최후의 1인까지! 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="../bee.css?v=5">
-<link rel="stylesheet" href="board.css?v=8">
+<link rel="stylesheet" href="../bee.css?v=7">
+<link rel="stylesheet" href="board.css?v=9">
 </head>
 <body class="board-page">
 
@@ -53,6 +53,7 @@
       <div class="b-stat b-stat-round"><small>ROUND</small><b><span id="roundNum">0</span><span class="round-total" id="roundTotalWrap" hidden><i>/</i><span id="roundTotal">10</span></span></b></div>
       <div class="b-stat b-stat-alive" id="aliveStat"><small>생존</small><b><span id="aliveNum">0</span><i>/</i><span id="totalNum">0</span></b></div>
       <div class="b-timer" id="timerBox"><b id="timerNum">20</b><small>초</small></div>
+      <span class="phonics-badge" id="phonicsBadge" hidden>🐣 파닉스 빈칸</span>
     </div>
     <div class="b-phase" id="phaseTag">학생 입장을 기다려요</div>
     <div class="b-ctrl">
@@ -88,7 +89,13 @@
     <div class="setup-grid">
       <div class="setup-left">
         <div class="b-panel b-set-panel frame-gold">
-          <h2 class="b-panel-title">대회 설정 <small>(전체 기본값)</small></h2>
+          <h2 class="b-panel-title">대회 설정 <small>(전체 기본값)</small>
+            <button type="button" class="phonics-toggle phonics-inline" id="phonicsToggle" aria-pressed="false" title="🐣 파닉스 빈칸 모드 — 타이핑 0% · 학생 폰 큰 보기를 톡!">
+              <span class="pt-ico" aria-hidden="true">🐣</span>
+              <span class="pt-txt"><b>🐣 파닉스 빈칸 모드</b></span>
+              <span class="pt-sw" aria-hidden="true"></span>
+            </button>
+          </h2>
           <div class="scope-bar" id="scopeBar" role="group" aria-label="대회 설정">
             <span class="scope-kicker">대회 구분</span>
             <div class="scope-seg" role="radiogroup" aria-label="학원 대회 또는 반별 대회">
@@ -392,10 +399,11 @@
 
 <script src="../data.js?v=2"></script>
 <script src="../config.js?v=3"></script>
-<script src="../core.js?v=5"></script>
+<script src="../core.js?v=6"></script>
+<script src="../../phonics_mode.js?v=1"></script>
 <script src="../qr.js?v=4"></script>
 <script src="../sfx.js?v=4"></script>
 <script src="../realtime.js?v=4"></script>
-<script src="board.js?v=7"></script>
+<script src="board.js?v=8"></script>
 </body>
 </html>

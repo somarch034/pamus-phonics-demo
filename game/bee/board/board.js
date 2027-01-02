@@ -15,6 +15,7 @@
   var CORE = window.ChaeumBeeCore;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var PHON = window.ChaeumPhonics;   /* 🐣 파닉스 빈칸 모드 공용 도우미 */
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = CORE.esc;
@@ -33,6 +34,8 @@
     room: '', levelId: 'basic1', from: 1, to: 40, timeSec: 20, teamCount: 0,
     scope: 'academy', labels: { academy: '', 'class': '' },   // 대회 구분: 학원 대회 | 반별 대회
     gameMode: 'survival', totalRounds: 10,                   // 경기 규칙: survival 최후의 1인 | score 다득점
+    phonicsBlank: false,        // 🐣 파닉스 빈칸 모드 — 학생 폰이 큰 보기 4개 터치로 답해요 (타이핑 0%)
+    _lsPhonics: false, _urlPhonics: false,
     phase: 'lobby',             // lobby | round | reveal | winner
     round: 0, pool: [],
     roster: [],                 // [{rid, code, name, slot, levelId, from, to, custom}]
@@ -58,7 +61,8 @@
   function cfg() {
     return {
       levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
-      scope: B.scope, label: B.labels[B.scope] || '', gameMode: B.gameMode, totalRounds: B.totalRounds
+      scope: B.scope, label: B.labels[B.scope] || '', gameMode: B.gameMode, totalRounds: B.totalRounds,
+      phonicsBlank: !!B.phonicsBlank
     };
   }
   function scopeBadgeHTML(si) {
@@ -156,7 +160,7 @@
         levelId: B.levelId, from: B.from, to: B.to,
         scope: B.scope, label: B.labels[B.scope] || '',
         labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
-        gameMode: B.gameMode, totalRounds: B.totalRounds
+        gameMode: B.gameMode, totalRounds: B.totalRounds, phonicsBlank: !!B.phonicsBlank
       },
       roster: B.roster.map(function (e) {
         return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom, group: e.group || '' };
@@ -204,6 +208,7 @@
         B.gameMode = CORE.cleanMode(o.config.gameMode || B.gameMode);
         B.totalRounds = CORE.cleanRounds(o.config.totalRounds || B.totalRounds);
       }
+      if (!B._urlPhonics && !B._lsPhonics && o.config.phonicsBlank != null) B.phonicsBlank = !!o.config.phonicsBlank;
     }
     if (Array.isArray(o.roster)) {
       var want = [];
@@ -268,6 +273,14 @@
     B.gameMode = CORE.cleanMode(params.get('mode') || ls.gameMode || 'survival');
     B.totalRounds = CORE.cleanRounds(params.get('rounds') || ls.totalRounds || 10);
 
+    /* ---- 🐣 파닉스 빈칸 모드 (타이핑 0% · 큰 보기 4개) ---- */
+    B._lsPhonics = ls.phonicsBlank != null;
+    B._urlPhonics = params.get('phonics') != null;
+    var pPh = params.get('phonics');
+    if (pPh != null) B.phonicsBlank = (pPh === '1' || pPh === 'true');
+    else if (ls.phonicsBlank != null) B.phonicsBlank = !!ls.phonicsBlank;
+    else B.phonicsBlank = false;
+
     var raw = {
       levelId: params.get('level') || ls.levelId || 'basic1',
       from: params.get('from') || ls.from || 1,
@@ -286,7 +299,7 @@
       levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
       scope: B.scope, label: B.labels[B.scope] || '',
       labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
-      gameMode: B.gameMode, totalRounds: B.totalRounds
+      gameMode: B.gameMode, totalRounds: B.totalRounds, phonicsBlank: !!B.phonicsBlank
     };
   }
   function saveSettings() {
@@ -504,10 +517,12 @@
       /* 대회 구분 + 경기 규칙 — 폰이 hello/state를 받으면 바로 배지·리본을 그려요 */
       scope: si.scope, scopeLabel: si.label, eventTitle: si.title, winnerTitle: si.winnerTitle, scopeBadge: si.badge,
       gameMode: mi.mode, totalRounds: mi.totalRounds, finishEarly: !!B.finishEarly,
+      phonicsBlank: !!B.phonicsBlank,
       config: {
         levelId: B.levelId, levelName: lv ? lv.name : '', levelKo: lv ? lv.ko : '',
         from: B.from, to: B.to, wordCount: B.pool.length, time: B.timeSec, teamCount: B.teamCount,
-        scope: si.scope, eventTitle: si.title, gameMode: mi.mode, totalRounds: mi.totalRounds
+        scope: si.scope, eventTitle: si.title, gameMode: mi.mode, totalRounds: mi.totalRounds,
+        phonicsBlank: !!B.phonicsBlank
       },
       players: B.players.slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (p) {
         var pLv = CORE.levelById(p.levelId || B.levelId);
@@ -550,7 +565,8 @@
     try {
       B.rt.send({
         type: 'word', _to: p.id, playerId: p.id, round: B.round,
-        w: cur.w, m: cur.m, s: cur.s, leftMs: currentRemain()
+        w: cur.w, m: cur.m, s: cur.s, leftMs: currentRemain(),
+        phonicsBlank: !!B.phonicsBlank, blank: cur.blank || null
       });
     } catch (e) { }
   }
@@ -1014,7 +1030,15 @@
       var pk = CORE.norm(pick.w);
       p.seen[pk] = 1;
       usedThisRound[pk] = 1;
-      B.current[p.id] = { w: pick.w, m: pick.m, s: pick.s };
+      /* 🐣 파닉스 빈칸 — 라운드마다 빈칸 위치를 돌려가며(first → middle → last → auto) 핵심 1글자 */
+      var blank = null;
+      if (B.phonicsBlank && PHON) {
+        var kinds = ['first', 'middle', 'last', 'auto'];
+        var kind = kinds[(Math.max(1, B.round) - 1) % kinds.length];
+        blank = PHON.makeBlank(pick.w, kind);
+        if (!blank || blank.answer == null || blank.display.indexOf('_') < 0) blank = null;
+      }
+      B.current[p.id] = { w: pick.w, m: pick.m, s: pick.s, blank: blank };
       p.hasWord = true; p.answered = false; p.result = null; p.lastAnswer = '';
     });
   }
@@ -1243,7 +1267,7 @@
         levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
         scope: B.scope, label: B.labels[B.scope] || '',
         labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
-        gameMode: B.gameMode, totalRounds: B.totalRounds
+        gameMode: B.gameMode, totalRounds: B.totalRounds, phonicsBlank: !!B.phonicsBlank
       },
       roster: B.roster.map(function (e) {
         return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom, group: e.group || '' };
@@ -1266,7 +1290,8 @@
     var si = CORE.scopeInfo(c.scope, (c.labels && c.labels[c.scope]) || c.label || '');
     var mi = CORE.modeInfo(c.gameMode, c.totalRounds);
     return si.title + ' · ' + (lv ? lv.name : c.levelId) + ' Set ' + c.from + '~' + c.to + ' · ' + c.time + '초 · ' +
-      (c.teamCount ? ('팀전 ' + c.teamCount + '팀') : '개인전') + ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + 'R') : '서바이벌');
+      (c.teamCount ? ('팀전 ' + c.teamCount + '팀') : '개인전') + ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + 'R') : '서바이벌') +
+      (c.phonicsBlank ? ' · 🐣 파닉스 빈칸' : '');
   }
   function saveNow(silent) {
     if (B.phase !== 'lobby') return;
@@ -1410,10 +1435,12 @@
     var rawLabel = labels ? (labels[c.scope] != null ? labels[c.scope] : '') : (c.label || '');
     var nc = CORE.normalizeConfig({
       levelId: c.levelId, from: c.from, to: c.to, time: c.time, teamCount: c.teamCount,
-      scope: c.scope, label: rawLabel, gameMode: c.gameMode, totalRounds: c.totalRounds
+      scope: c.scope, label: rawLabel, gameMode: c.gameMode, totalRounds: c.totalRounds,
+      phonicsBlank: c.phonicsBlank
     });
     B.levelId = nc.levelId; B.from = nc.from; B.to = nc.to; B.timeSec = nc.time; B.teamCount = nc.teamCount;
     B.scope = nc.scope; B.gameMode = nc.gameMode; B.totalRounds = nc.totalRounds;
+    B.phonicsBlank = !!nc.phonicsBlank;
     B.labels = {
       academy: CORE.cleanLabel(labels ? labels.academy : (nc.scope !== 'class' ? c.label : ''), 'academy'),
       'class': CORE.cleanLabel(labels ? labels['class'] : (nc.scope === 'class' ? c.label : ''), 'class')
@@ -1623,11 +1650,21 @@
     renderCompUI();
     var lv = CORE.levelById(B.levelId);
     var mi = modeInfo();
+    var note = B.phonicsBlank ? ' · 🐣 파닉스 빈칸' : '';
     var sum = (lv ? lv.name + ' (' + lv.ko + ')' : B.levelId) + ' · Set ' + B.from + '~' + B.to +
       ' · ' + B.pool.length + '단어 · ' + B.timeSec + '초 · ' +
       (B.teamCount ? ('팀전 ' + B.teamCount + '팀') : '개인전') +
       ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌') +
-      ' · 최대 ' + MAX + '명';
+      ' · 최대 ' + MAX + '명' + note;
+    var pt = $('#phonicsToggle');
+    if (pt) {
+      pt.disabled = !editable;
+      pt.classList.toggle('on', !!B.phonicsBlank);
+      pt.setAttribute('aria-pressed', B.phonicsBlank ? 'true' : 'false');
+    }
+    var pbadge = $('#phonicsBadge');
+    if (pbadge) pbadge.hidden = !B.phonicsBlank;
+    document.body.classList.toggle('phonics-mode', !!B.phonicsBlank);
     var ac = $('#addRangeChip');
     if (ac) {
       var rt = (lv ? (lv.name + ' (' + lv.ko + ')') : B.levelId) + ' · Set ' + B.from + '~' + B.to + ' · ' + B.pool.length + '단어';
@@ -1639,7 +1676,8 @@
     if (hm) {
       hm.textContent = (lv ? lv.name : B.levelId) + ' · Set ' + B.from + '~' + B.to + ' · ' + B.timeSec + '초 · ' +
         (B.teamCount ? ('팀전 ' + B.teamCount + '팀') : '개인전') +
-        ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌');
+        ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + '라운드') : '서바이벌') +
+        (B.phonicsBlank ? ' · 🐣 파닉스 빈칸' : '');
     }
   }
 
@@ -2205,6 +2243,19 @@
     }
     $('#modeSurvivalBtn').addEventListener('click', function () { onModePick('survival'); });
     $('#modeScoreBtn').addEventListener('click', function () { onModePick('score'); });
+
+    /* ---- 🐣 파닉스 빈칸 모드 토글 (타이핑 0% · 학생 폰이 큰 보기 4개 터치로 답해요) ---- */
+    var phBtn = $('#phonicsToggle');
+    if (phBtn) phBtn.addEventListener('click', function () {
+      if (B.phase !== 'lobby') return;
+      B.phonicsBlank = !B.phonicsBlank;
+      saveSettings(); saveRoster(); syncUrl(); B.qrKey = '';
+      broadcastState(); renderAll();
+      try { SFX.warm(); SFX.pop(); } catch (e) { }
+      toast(B.phonicsBlank
+        ? '🐣 파닉스 빈칸 모드 ON — 학생 폰이 빈칸 단어 + 큰 보기 4개 터치로 바뀌어요!'
+        : '⌨️ 일반 타이핑 모드로 돌아왔어요!', 2200);
+    });
     $('#selRounds').addEventListener('change', function () {
       if (B.phase !== 'lobby') return;
       B.totalRounds = CORE.cleanRounds(this.value);

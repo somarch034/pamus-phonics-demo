@@ -15,6 +15,7 @@
   var CORE = window.ChaeumSpeedCore;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var PHON = window.ChaeumPhonics;   /* 🐣 파닉스 청크 모드 공용 도우미 (아래 청크 타일) */
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) {
@@ -111,6 +112,7 @@
      ====================================================================== */
   var SOLO_TOTAL = 10, SOLO_TIME = 15;
   var SOLO_LS = 'chaeum_speed_solo_v1';
+  var SOLO_PHONICS_LS = 'chaeum_speed_solo_phonics';
   var BGM_LS = 'chaeum_speed_solo_bgm';
   var BGM_TRACK_LS = 'chaeum_speed_solo_bgm_track';
   var BGM_RANDOM = 'random';
@@ -157,6 +159,7 @@
   var S = {
     deckId: 'sd1_u1', queue: [], idx: -1, score: 0, correct: 0, word: null,
     pool: [], cardById: {}, slots: [], used: {},
+    phonics: false, chunks: null, slotCount: 0,
     timeLimit: SOLO_TIME, timeLeft: SOLO_TIME, deadline: 0,
     tickId: null, autoId: null, phase: 'join', revealed: false, lockUntil: 0
   };
@@ -192,13 +195,35 @@
     var d = CORE.deckById(S.deckId);
     $('#soloInfo').textContent = d.label + ' · ' + d.items.length + '단어 · ' + d.items.slice(0, 5).map(function (it) { return it.w; }).join(', ') + ' …';
   }
-  function soloSave() { try { localStorage.setItem(SOLO_LS, JSON.stringify({ deckId: S.deckId })); } catch (e) { } }
+  function soloSave() { try { localStorage.setItem(SOLO_LS, JSON.stringify({ deckId: S.deckId, phonics: !!S.phonics })); } catch (e) { } }
+  function soloPhonicsSync() {
+    var btn = $('#soloPhonicsBtn');
+    if (btn) {
+      btn.classList.toggle('on', !!S.phonics);
+      btn.setAttribute('aria-pressed', S.phonics ? 'true' : 'false');
+    }
+    var hint = $('#soloModeHint');
+    if (hint) hint.textContent = S.phonics
+      ? '10문제 · 한 단어 15초 · 🐣 소리 덩어리 큰 버튼을 순서대로 톡톡!'
+      : '10문제 · 한 단어 15초 · 혼자 연습하는 모드예요';
+  }
   function soloInit() {
     try {
       var o = JSON.parse(localStorage.getItem(SOLO_LS) || '{}') || {};
       if (o.deckId && CORE.decks().some(function (d) { return d.id === o.deckId; })) S.deckId = o.deckId;
+      if (o.phonics != null) S.phonics = !!o.phonics;
+      var sp = localStorage.getItem(SOLO_PHONICS_LS);
+      if (sp != null) S.phonics = (sp === '1');
     } catch (e) { }
-    soloGroupFill(); soloDeckFill();
+    soloGroupFill(); soloDeckFill(); soloPhonicsSync();
+    var phBtn = $('#soloPhonicsBtn');
+    if (phBtn) phBtn.addEventListener('click', function () {
+      if (S.phase === 'game') return;
+      S.phonics = !S.phonics;
+      try { localStorage.setItem(SOLO_PHONICS_LS, S.phonics ? '1' : '0'); } catch (e) { }
+      try { SFX.pop(); } catch (e) { }
+      soloSave(); soloPhonicsSync();
+    });
     $('#soloGroup').addEventListener('change', function () {
       var list = CORE.groupDecks(this.value);
       if (list.length) S.deckId = list[0].id;
@@ -225,19 +250,23 @@
   }
   function pulse(el) { if (!el) return; el.classList.remove('playing'); void el.offsetWidth; el.classList.add('playing'); }
 
-  /* 🔤 알파벳 타일 — 기본 3열 3×3 그리드(카드가 많으면 4~5열 자동) · 모음은 은은한 파스텔 */
-  function fillCardGrid(box, pool) {
+  /* 🔤 알파벳 타일 — 기본 3열 3×3 그리드(카드가 많으면 4~5열 자동) · 모음은 은은한 파스텔
+     🐣 파닉스 청크 모드 — 소리 덩어리 큰 타일 4~6장(2~3열), 글자 크기 왕 크게 */
+  function fillCardGrid(box, pool, phonics) {
     if (!box) return;
     box.innerHTML = '';
     var list = pool || [];
-    var cols = CORE.gridCols ? CORE.gridCols(list.length) : 3;
+    var cols = phonics ? (list.length <= 4 ? 2 : 3) : (CORE.gridCols ? CORE.gridCols(list.length) : 3);
+    box.classList.toggle('phonics', !!phonics);
     box.style.setProperty('--cols', String(cols));
     box.style.setProperty('--rows', String(Math.max(1, Math.ceil(list.length / cols))));
     list.forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'acard' + ('aeiou'.indexOf(String(c.ch).toLowerCase()) >= 0 ? ' vowel' : '');
-      b.dataset.card = String(c.id); b.textContent = c.ch;
+      var txt = String(c.ch);
+      b.className = 'acard' + (!phonics && txt.length === 1 && 'aeiou'.indexOf(txt.toLowerCase()) >= 0 ? ' vowel' : '');
+      b.dataset.card = String(c.id); b.textContent = txt;
+      if (phonics) b.setAttribute('aria-label', '소리 덩어리 ' + txt);
       box.appendChild(b);
     });
     box.scrollLeft = 0; box.scrollTop = 0;
@@ -257,13 +286,22 @@
     S.idx++;
     if (S.idx >= S.queue.length) return soloFinish();
     S.word = S.queue[S.idx];
-    S.pool = CORE.buildPool(S.word.w);
+    if (S.phonics && PHON) {
+      S.chunks = PHON.splitChunks(S.word.w);
+      S.pool = PHON.makeChunkTiles(S.word.w, 2);
+      S.slotCount = S.chunks.length;
+    } else {
+      S.chunks = null;
+      S.pool = CORE.buildPool(S.word.w);
+      S.slotCount = S.word.w.length;
+    }
     S.cardById = {}; S.pool.forEach(function (c) { S.cardById[c.id] = c; });
     S.slots = []; S.used = {}; S.revealed = false; S.lockUntil = 0;
     S.timeLeft = S.timeLimit; S.deadline = Date.now() + S.timeLimit * 1000;
     $('#soloResult').hidden = true;
-    setFb($('#soloFb'), '듣고 알파벳 카드를 톡톡!', '');
-    fillCardGrid($('#soloCards'), S.pool);
+    setFb($('#soloFb'), soloPrompt(), '');
+    fillCardGrid($('#soloCards'), S.pool, !!S.phonics);
+    $('#soloSlots').classList.toggle('phonics', !!(S.phonics && S.chunks && S.chunks.length));
     renderSoloTop(); renderSoloSlots(); renderSoloCards();
     try { SFX.blip(); } catch (e) { }
     speak(S.word.say || S.word.w);
@@ -283,12 +321,14 @@
     $('#soloScore').innerHTML = '⭐ <b>' + S.score + '</b>점';
     setTimerEl($('#soloTimer'), S.timeLeft);
   }
+  function soloPrompt() { return (S.phonics && S.chunks) ? '듣고 소리 덩어리를 순서대로 톡톡!' : '듣고 알파벳 카드를 톡톡!'; }
   function renderSoloSlots() {
-    var el = $('#soloSlots'); var n = S.word ? S.word.w.length : 0;
+    var el = $('#soloSlots'); var w0 = S.word ? S.word.w : '';
+    var n = S.slotCount || w0.length;
     el.style.setProperty('--n', n || 1);
     if (S.revealed && S.word) {
-      var w = String(S.word.w).toLowerCase();
-      el.innerHTML = w.split('').map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
+      var pieces = (S.phonics && S.chunks && S.chunks.length) ? S.chunks : String(S.word.w).toLowerCase().split('');
+      el.innerHTML = pieces.map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
       return;
     }
     var html = '';
@@ -317,20 +357,33 @@
   function soloTapCard(id, btn) {
     if (S.phase !== 'game' || S.revealed || !S.word) return;
     if (S.used[id]) return;
-    if (S.slots.length >= S.word.w.length) { setFb($('#soloFb'), '칸이 다 찼어요! [제출!] 을 눌러요!', 'bad'); return; }
+    var cap = S.slotCount || S.word.w.length;
+    if (S.slots.length >= cap) { setFb($('#soloFb'), '칸이 다 찼어요! [제출!] 을 눌러요!', 'bad'); return; }
+    /* 🐣 파닉스 청크 — 소리 덩어리를 순서대로! 틀린 조각을 누르면 흔들림 + 다시 시도 */
+    if (S.phonics && S.chunks && S.chunks.length) {
+      var want = S.chunks[S.slots.length];
+      var got = S.cardById[id] ? S.cardById[id].ch : '';
+      if (got !== want) {
+        try { SFX.wrong(); } catch (e) { }
+        setFb($('#soloFb'), '❌ 다시 생각해 봐요! 순서대로 톡톡!', 'bad');
+        shake(btn); shake($('#soloSlots'));
+        return;
+      }
+    }
     S.slots.push(id); S.used[id] = true;
     try { SFX.pop(); } catch (e) { }
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
-    setFb($('#soloFb'), S.slots.length === S.word.w.length ? '다 만들었어요! [제출!] 을 눌러요!' : '듣고 알파벳 카드를 톡톡!', '');
+    setFb($('#soloFb'), S.slots.length === cap ? '다 만들었어요! [제출!] 을 눌러요!' : soloPrompt(), '');
     renderSoloSlots(); renderSoloCards();
   }
   function soloRemoveSlot(i) {
     if (S.phase !== 'game' || S.revealed) return;
+    if (S.phonics && S.chunks && S.chunks.length && i !== S.slots.length - 1) return;   /* 청크는 마지막 조각부터 차례로 */
     var cid = S.slots[i];
     if (cid == null) return;
     S.slots.splice(i, 1); delete S.used[cid];
     try { SFX.flipBack(); } catch (e) { }
-    setFb($('#soloFb'), '듣고 알파벳 카드를 톡톡!', '');
+    setFb($('#soloFb'), soloPrompt(), '');
     renderSoloSlots(); renderSoloCards();
   }
   function soloErase() {
@@ -339,7 +392,8 @@
   }
   function soloSubmit() {
     if (S.phase !== 'game' || S.revealed || !S.word) return;
-    if (S.slots.length !== S.word.w.length) return;
+    var cap = S.slotCount || S.word.w.length;
+    if (S.slots.length !== cap) return;
     if (Date.now() < S.lockUntil) return;
     var text = S.slots.map(function (id) { return S.cardById[id].ch; }).join('');
     if (norm(text) === norm(S.word.w)) {
@@ -408,6 +462,7 @@
     room: roomParam, playerId: null, name: '', joined: false, joining: false, state: null,
     paused: false, rt: null, joinTimer: null, view: '', avKey: '', poolKey: '',
     slots: [], cardById: {}, used: {}, roundLen: 0, revealed: false,
+    phonics: false, chunks: null,
     lockUntil: 0, lockTimer: null, leaveOpen: false, lastRound: -1,
     lastMsgAt: 0, lastSyncAt: 0, syncDueAt: 0, stale: false, recoverAt: 0, auto: false
   };
@@ -549,18 +604,22 @@
     shake($('#rmSlots'));
     R.lockTimer = setTimeout(function () { if (R.view === 'play') renderRoomPlay(); }, 400);
   }
+  function roomPrompt() { return (R.phonics && R.chunks) ? '듣고 소리 덩어리를 순서대로 톡톡!' : '듣고 알파벳 카드를 톡톡!'; }
   function afterState() {
     var st = R.state;
     R.paused = !!(st && st.paused);
     if (st && st.phase === 'playing' && st.round && st.round.slots) {
-      if (R.poolKey !== st.roundIndex) {
+      var ph = !!(st.settings && st.settings.phonics);
+      if (R.poolKey !== st.roundIndex || R.phonics !== ph) {
         R.poolKey = st.roundIndex;
+        R.phonics = ph;
+        R.chunks = (ph && st.round.chunks) ? st.round.chunks : null;
         R.slots = []; R.used = {}; R.revealed = false; R.lockUntil = 0;
         R.cardById = {};
         (st.round.pool || []).forEach(function (c) { R.cardById[c.id] = c; });
         R.roundLen = st.round.slots || 0;
         buildRoomPool(st);
-        setFb($('#rmFb'), '듣고 알파벳 카드를 톡톡!', '');
+        setFb($('#rmFb'), roomPrompt(), '');
         try { SFX.blip(); } catch (e) { }
         speak(st.round.say);
       }
@@ -700,7 +759,10 @@
     $('#rmLobbyName').textContent = (me && me.name) || R.name;
     $('#rmLobbySub').textContent = st ? '방에 입장했어요! 🎉 (' + st.players.length + '명 참가 중)' : '방에 입장했어요! 🎉';
     var td = teamOf(me);
-    var hint = '단어 발음을 듣고 알파벳 카드를 톡톡 눌러 단어를 만들어요! 가장 먼저 제출하면 +1점!';
+    var phOn = !!(st && st.settings && st.settings.phonics);
+    var hint = phOn
+      ? '🐣 소리 덩어리를 순서대로 톡톡 눌러 단어를 만들어요! 가장 먼저 제출하면 +1점!'
+      : '단어 발음을 듣고 알파벳 카드를 톡톡 눌러 단어를 만들어요! 가장 먼저 제출하면 +1점!';
     if (td) hint = td.emoji + ' ' + td.name + ' 소속! 친구들과 힘을 합쳐 점수를 모아요!';
     if (st && st.settings) {
       hint += ' · ' + st.settings.short + ' · ' + st.totalRounds + '문제 · ' + st.settings.time + '초';
@@ -712,7 +774,8 @@
 
   /* ---------- room play (builder) ----------------------------------------- */
   function buildRoomPool(st) {
-    fillCardGrid($('#rmCards'), st.round.pool || []);
+    fillCardGrid($('#rmCards'), st.round.pool || [], R.phonics);
+    var sl = $('#rmSlots'); if (sl) sl.classList.toggle('phonics', !!(R.phonics && R.chunks && R.chunks.length));
   }
   function updateRoomSlots() {
     var el = $('#rmSlots'); var n = R.roundLen || 0;
@@ -721,7 +784,8 @@
     var st = R.state;
     if (R.revealed && st && st.reveal) {
       var w = String(st.reveal.word || '').toLowerCase();
-      el.innerHTML = w.split('').map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
+      var pieces = (R.phonics && R.chunks && R.chunks.length) ? R.chunks : w.split('');
+      el.innerHTML = pieces.map(function (ch) { return '<div class="slot ok">' + esc(ch) + '</div>'; }).join('');
       return;
     }
     var html = '';
@@ -759,7 +823,7 @@
     if (!st || !st.players || !st.round) return;
     roomTags();
     var me = myPlayer();
-    $('#rmRound').textContent = 'ROUND ' + (st.roundIndex || 0) + '/' + (st.totalRounds || 0);
+    $('#rmRound').textContent = 'ROUND ' + (st.roundIndex || 0) + '/' + (st.totalRounds || 0) + (R.phonics ? ' · 🐣' : '');
     $('#rmScore').innerHTML = '⭐ <b>' + ((me && me.score) || 0) + '</b>점';
     setTimerEl($('#rmTimer'), st.timeLeft != null ? st.timeLeft : 0);
     renderTeamBar($('#rmTeams'));
@@ -807,20 +871,32 @@
     if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused || R.revealed) return;
     if (R.used[cardId]) return;
     if (R.slots.length >= R.roundLen) { setFb($('#rmFb'), '칸이 다 찼어요! [제출!] 을 눌러요!', 'bad'); return; }
+    /* 🐣 파닉스 청크 — 소리 덩어리를 순서대로! 틀린 조각을 누르면 흔들림 + 다시 시도 */
+    if (R.phonics && R.chunks && R.chunks.length) {
+      var want = R.chunks[R.slots.length];
+      var got = R.cardById[cardId] ? R.cardById[cardId].ch : '';
+      if (got !== want) {
+        try { SFX.wrong(); } catch (e) { }
+        setFb($('#rmFb'), '❌ 다시 생각해 봐요! 순서대로 톡톡!', 'bad');
+        shake(btn); shake($('#rmSlots'));
+        return;
+      }
+    }
     R.slots.push(cardId); R.used[cardId] = true;
     try { SFX.pop(); } catch (e) { }
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
-    setFb($('#rmFb'), R.slots.length === R.roundLen ? '다 만들었어요! [제출!] 을 눌러요!' : '듣고 알파벳 카드를 톡톡!', '');
+    setFb($('#rmFb'), R.slots.length === R.roundLen ? '다 만들었어요! [제출!] 을 눌러요!' : roomPrompt(), '');
     renderRoomPlay();
   }
   function removeSlot(i) {
     var st = R.state;
     if (!st || st.phase !== 'playing' || st.roundState !== 'active' || st.paused || R.revealed) return;
+    if (R.phonics && R.chunks && R.chunks.length && i !== R.slots.length - 1) return;   /* 청크는 마지막 조각부터 차례로 */
     var cid = R.slots[i];
     if (cid == null) return;
     R.slots.splice(i, 1); delete R.used[cid];
     try { SFX.flipBack(); } catch (e) { }
-    setFb($('#rmFb'), '듣고 알파벳 카드를 톡톡!', '');
+    setFb($('#rmFb'), roomPrompt(), '');
     renderRoomPlay();
   }
   function eraseLast() {

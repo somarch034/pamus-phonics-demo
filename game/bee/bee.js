@@ -17,6 +17,7 @@
   var CORE = window.ChaeumBeeCore;
   var SFX = window.ChaeumSfx;
   var RT = window.ChaeumRealtime;
+  var PHON = window.ChaeumPhonics;   /* 🐣 파닉스 빈칸 모드 공용 도우미 */
   var esc = CORE.esc;
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
@@ -29,7 +30,8 @@
     playerId: null, name: '', joined: false, joining: false,
     state: null, view: '',
     rt: null, joinTimer: null, toastTimer: null, tickTimer: null,
-    word: null,                 // { round, w, m }
+    word: null,                 // { round, w, m, blank }
+    phonicsPick: '',            // 🐣 파닉스 빈칸 모드 — 고른 글자 보기
     localRound: 0, deadline: 0, frozenMs: null, paused: false,
     answer: '', submitted: false, submittedAuto: false,
     resultData: null,           // { round, correct, timeout, word, meaning, answer, alive, streak }
@@ -231,7 +233,7 @@
     if (!st || !st.config) return '선생님 설정을 받는 중...';
     var c = st.config;
     var t = c.teamCount ? ('팀전 ' + c.teamCount + '팀') : '개인전';
-    return c.levelName + ' (' + c.levelKo + ') · Set ' + c.from + '~' + c.to + ' · ' + c.wordCount + '단어 · ' + c.time + '초 · ' + t;
+    return c.levelName + ' (' + c.levelKo + ') · Set ' + c.from + '~' + c.to + ' · ' + c.wordCount + '단어 · ' + c.time + '초 · ' + t + (c.phonicsBlank ? ' · 🐣 파닉스 빈칸' : '');
   }
   function levelNameOf(id) { var lv = CORE.levelById(id); return lv ? lv.name : (id || ''); }
   function levelKoOf(id) { var lv = CORE.levelById(id); return lv ? lv.ko : ''; }
@@ -495,12 +497,16 @@
 
   function onWord(msg) {
     var round = +msg.round || 0;
-    R.word = { round: round, w: String(msg.w || ''), m: String(msg.m || '') };
+    var st = R.state;
+    var phOn = !!(msg.phonicsBlank || (st && st.config && st.config.phonicsBlank));
+    var blank = msg.blank || null;
+    if (phOn && !blank && PHON && msg.w) blank = PHON.makeBlank(msg.w, 'auto');
+    R.word = { round: round, w: String(msg.w || ''), m: String(msg.m || ''), blank: phOn ? blank : null };
     R.localRound = round;
     R.deadline = Date.now() + (+msg.leftMs || 0);
     R.frozenMs = null;
     R.submitted = false; R.submittedAuto = false;
-    R.answer = ''; R.resultData = null; R.lastTickSec = -1; R.syncRound = round;
+    R.answer = ''; R.phonicsPick = ''; R.resultData = null; R.lastTickSec = -1; R.syncRound = round;
     if (R.state && R.state.paused) { R.paused = true; R.frozenMs = Math.max(0, +msg.leftMs || 0); }
     else R.paused = false;
     if (R.spokenRound !== round) {
@@ -663,6 +669,7 @@
   }
   function onKey(k) {
     if (R.view !== 'play' || R.submitted || R.paused) return;
+    if (phonicsOn()) return;   /* 🐣 파닉스 빈칸 모드에서는 키보드 대신 큰 보기 4개 */
     if (k === '←') {
       if (R.answer.length) {
         R.answer = R.answer.slice(0, -1);
@@ -747,9 +754,14 @@
         : ('방에 입장했어요! (' + n.length + '/' + (CFG.maxPlayers || 25) + '명 참가 중 · 생존 ' + aliveN + '명)'))
       : '방에 입장했어요!';
     var lr = $('#lobbyRule');
-    if (lr) lr.innerHTML = mi.isScore
-      ? '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">+1점</b> · 틀려도 <b class="t-x">탈락 없이</b> 다음 라운드 계속! · 정답 많은 순 <b>1등</b>!'
-      : '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!';
+    var phLobby = !!(st && st.config && st.config.phonicsBlank);
+    if (lr) lr.innerHTML = phLobby
+      ? (mi.isScore
+        ? '🐣 <b>파닉스 빈칸 모드</b> — 빈칸에 알맞은 글자를 <b>큰 보기 4개</b>에서 톡!<br>맞히면 <b class="t-ok">+1점</b> · 틀려도 <b class="t-x">탈락 없이</b> 다음 라운드 계속!'
+        : '🐣 <b>파닉스 빈칸 모드</b> — 빈칸에 알맞은 글자를 <b>큰 보기 4개</b>에서 톡!<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!')
+      : (mi.isScore
+        ? '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">+1점</b> · 틀려도 <b class="t-x">탈락 없이</b> 다음 라운드 계속! · 정답 많은 순 <b>1등</b>!'
+        : '라운드마다 <b>내 단어</b>가 랜덤으로 나와요.<br>맞히면 <b class="t-ok">O 생존</b> · 틀리거나 시간 초과면 <b class="t-x">X 탈락</b>!');
     var tb = $('#lobbyTeam');
     var td = teamOf(me);
     if (td) {
@@ -760,10 +772,38 @@
     $('#lobbyConfig').textContent = me ? ('내 단어 범위 · ' + deckLongOf(me)) : cfgText();
   }
 
+  /* ---------- 🐣 파닉스 빈칸 모드 ---------- */
+  function phonicsOn() {
+    var st = R.state;
+    return !!(R.word && R.word.blank) || !!(st && st.config && st.config.phonicsBlank);
+  }
+  function renderPhonicsUI() {
+    var bl = R.word && R.word.blank;
+    var wEl = $('#phonicsWord'), cEl = $('#phonicsChoices');
+    if (!wEl || !cEl) return;
+    if (!bl) { wEl.innerHTML = ''; cEl.innerHTML = ''; return; }
+    var locked = R.submitted || R.paused;
+    var w = R.word.w || '';
+    var pick = R.phonicsPick || '';
+    var html = '';
+    for (var i = 0; i < w.length; i++) {
+      if (i === bl.blankIndex) html += '<span class="ph-box blank' + (pick ? ' filled' : '') + '">' + (pick ? esc(pick) : '_') + '</span>';
+      else html += '<span class="ph-box">' + esc(w[i]) + '</span>';
+    }
+    wEl.innerHTML = html;
+    var ch = '';
+    (bl.choices || []).forEach(function (c) {
+      ch += '<button type="button" class="choice-btn' + (pick === c ? ' on' : '') + '" data-choice="' + esc(c) + '"' +
+        (locked ? ' disabled' : '') + ' aria-label="보기 ' + esc(c) + '">' + esc(c) + '</button>';
+    });
+    cEl.innerHTML = ch;
+  }
+
   function renderPlay() {
     var st = R.state, me = myPlayer();
     if (!st || !me || !R.word) return;
-    $('#playRound').textContent = 'ROUND ' + st.round;
+    var ph = phonicsOn();
+    $('#playRound').textContent = 'ROUND ' + st.round + (ph ? ' · 🐣' : '');
     var pt = $('#playTeam');
     var td = teamOf(me);
     if (td) { pt.hidden = false; pt.style.background = td.bg; pt.style.backgroundImage = 'none'; pt.innerHTML = '<i class="team-dot" style="background:' + td.color + '"></i>' + esc(td.name); }
@@ -771,18 +811,38 @@
     var pd = $('#playDeck');
     if (pd) { pd.textContent = deckShortOf(me); pd.hidden = !pd.textContent; }
     $('#meaning').textContent = R.word.m || '';
-    renderSlots();
+    var ms = $('#meaningSub');
+    if (ms) ms.textContent = ph ? '뜻을 보고, 빈칸에 들어갈 글자를 큰 보기에서 톡!' : '뜻을 보고, 들리는 단어를 철자해요!';
+    var slotsEl = $('#slots'), kb = $('#keyboard'), pad = $('#phonicsPad'), pw = $('#phonicsWord'), pb = $('#playPhonicsBadge');
+    if (ph) {
+      if (slotsEl) slotsEl.hidden = true;
+      if (pw) pw.hidden = false;
+      if (kb) kb.hidden = true;
+      if (pad) pad.hidden = false;
+      if (pb) pb.hidden = false;
+      renderPhonicsUI();
+    } else {
+      if (slotsEl) slotsEl.hidden = false;
+      if (pw) pw.hidden = true;
+      if (kb) kb.hidden = false;
+      if (pad) pad.hidden = true;
+      if (pb) pb.hidden = true;
+      renderSlots();
+    }
     var locked = R.submitted || R.paused;
     var keys = document.querySelectorAll('#keyboard .key');
     for (var i = 0; i < keys.length; i++) keys[i].disabled = locked;
     $('#playPaused').hidden = !R.paused;
     var sb = $('#submitBtn'), cb = $('#clearBtn');
-    cb.disabled = locked || !R.answer.length;
-    sb.disabled = R.submitted || R.paused || !R.answer.length;
+    var hasAns = ph ? !!R.phonicsPick : !!R.answer.length;
+    cb.disabled = locked || !hasAns;
+    cb.textContent = ph ? '← 지우기' : '← 지우기';
+    sb.disabled = R.submitted || R.paused || !hasAns;
     sb.textContent = R.submitted ? '제출 완료!' : (R.paused ? '잠깐 멈춤' : '제출!');
     var note = $('#playNote');
     if (R.submitted) note.textContent = '제출 완료! 결과를 기다리는 중...';
     else if (R.paused) note.textContent = '선생님이 잠깐 멈췄어요. 곧 이어서!';
+    else if (ph) note.textContent = '보기를 톡 누르고 [제출!] · 제출은 한 번만! 시간이 끝나면 자동으로 제출돼요.';
     else note.textContent = '제출은 한 번만! 시간이 끝나면 자동으로 제출돼요.';
     var tts = $('#ttsBtn');
     if (tts && !tts.disabled) tts.setAttribute('aria-label', '발음 듣기: ' + (R.word.w || ''));
@@ -793,6 +853,7 @@
     var n = Math.max(w.length, R.answer.length, 1);
     var el = $('#slots');
     if (!el) return;
+    if (R.word && R.word.blank) { el.hidden = true; return; }
     var avail = Math.min(window.innerWidth, 560) - 66;
     var slot = Math.floor(avail / n) - 4;
     slot = Math.max(14, Math.min(36, slot));
@@ -843,7 +904,7 @@
     var your = $('#resultYour');
     if (correct) your.textContent = '✔ "' + word + '" 정확해요!' + (streak >= 2 ? ' · ' + streak + '연속 정답!' : '');
     else if (answer) your.textContent = '내 답: ' + answer + ' → 정답은 "' + word + '"';
-    else your.textContent = '답을 적지 못했어요 → 정답은 "' + word + '"';
+    else your.textContent = (R.word && R.word.blank ? '보기를 고르지 못했어요' : '답을 적지 못했어요') + ' → 정답은 "' + word + '"';
     var sc = $('#resultScore');
     if (sc) {
       sc.hidden = !isScore;
@@ -1110,10 +1171,29 @@
   });
   $('#clearBtn').addEventListener('click', function () {
     if (R.view !== 'play' || R.submitted || R.paused) return;
+    if (phonicsOn()) {
+      if (!R.phonicsPick && !R.answer.length) return;
+      R.phonicsPick = ''; R.answer = '';
+      try { SFX.keyBack(); } catch (e) { }
+      renderPlay();
+      return;
+    }
     if (!R.answer.length) return;
     R.answer = '';
     try { SFX.keyBack(); } catch (e) { }
     renderSlots(); renderPlay();
+  });
+  var phChoicesEl = $('#phonicsChoices');
+  if (phChoicesEl) phChoicesEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.choice-btn'); if (!b) return;
+    if (R.view !== 'play' || R.submitted || R.paused) return;
+    var bl = R.word && R.word.blank; if (!bl) return;
+    var letter = b.dataset.choice || '';
+    var w = (R.word.w || '').toLowerCase();
+    R.phonicsPick = letter;
+    R.answer = w.slice(0, bl.blankIndex) + letter + w.slice(bl.blankIndex + 1);
+    try { SFX.keyTap(); } catch (e) { }
+    renderPlay();
   });
   $('#submitBtn').addEventListener('click', function () { doSubmit(false); });
 

@@ -178,7 +178,8 @@
     var label = cleanLabel(raw.label, scope);
     var gameMode = cleanMode(raw.gameMode);
     var totalRounds = cleanRounds(raw.totalRounds);
-    return { levelId: levelId, from: from, to: to, time: time, teamCount: tc, scope: scope, label: label, gameMode: gameMode, totalRounds: totalRounds };
+    var phonicsBlank = (raw.phonicsBlank === true || raw.phonicsBlank === 1 || raw.phonicsBlank === '1' || raw.phonicsBlank === 'true');
+    return { levelId: levelId, from: from, to: to, time: time, teamCount: tc, scope: scope, label: label, gameMode: gameMode, totalRounds: totalRounds, phonicsBlank: phonicsBlank };
   }
   function parseQuery(search) {
     var p = new URLSearchParams(search || '');
@@ -191,7 +192,8 @@
       scope: p.get('scope') || undefined,
       label: p.get('label') != null ? p.get('label') : undefined,
       gameMode: p.get('mode') || undefined,
-      totalRounds: p.get('rounds') || undefined
+      totalRounds: p.get('rounds') || undefined,
+      phonicsBlank: p.get('phonics') != null ? p.get('phonics') : undefined
     });
   }
   function configQuery(cfg, room) {
@@ -204,6 +206,7 @@
     if (c.label) q += '&label=' + encodeURIComponent(c.label);
     q += '&mode=' + c.gameMode;
     if (c.gameMode === 'score') q += '&rounds=' + c.totalRounds;
+    if (c.phonicsBlank) q += '&phonics=1';
     return q;
   }
 

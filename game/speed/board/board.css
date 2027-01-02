@@ -313,3 +313,25 @@
   .bgm-label { display: none; }
   .b-game-grid { grid-template-columns: minmax(0, 1fr) 224px; }
 }
+
+/* ==========================================================================
+   🐣 파닉스 청크 모드 — 보드 설정 토글 · 무대 뱃지 · 덩어리 칸
+   ========================================================================== */
+.b-phonics-row { margin-top: 6px; }
+.b-phonics-row .phonics-toggle { padding: 6px 9px; border-radius: 13px; }
+.b-phonics-row .phonics-toggle .pt-ico { font-size: 20px; }
+.b-phonics-row .phonics-toggle .pt-txt b { font-size: 13.5px; }
+.b-phonics-row .phonics-toggle .pt-txt small { font-size: 10.5px; }
+.b-phonics-row .phonics-toggle .pt-sw { width: 38px; height: 23px; }
+.b-phonics-row .phonics-toggle .pt-sw::after { width: 16px; height: 16px; }
+.b-phonics-row .phonics-toggle.on .pt-sw::after { transform: translateX(15px); }
+.b-phonics-badge {
+  margin-left: auto; flex: 0 0 auto; font-size: clamp(12px, 1.15vw, 15px); color: #14633A;
+  background: #E9FBEF; border: 2px solid #1E8A4C; border-radius: 999px; padding: 1px 11px;
+  box-shadow: 0 2px 0 rgba(30, 138, 76, .35); white-space: nowrap;
+}
+.b-slots.phonics .slot {
+  width: auto; flex: 1 1 0; min-width: 96px; max-width: 260px; padding: 0 14px;
+  font-size: clamp(30px, 4vw, 60px); letter-spacing: .01em;
+}
+.b-slots.phonics .slot.empty { flex: 0 0 140px; }

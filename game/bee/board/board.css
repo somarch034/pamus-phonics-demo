@@ -1064,3 +1064,32 @@ body.in-lobby .b-brand-sub { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .lcell-in, .cell-win, .winb-trophy img, .cell-ok .cell-body::before, .modal-card.winb-card::before { animation: none !important; }
 }
+
+/* ==========================================================================
+   🐣 파닉스 빈칸 모드 — 보드 설정 토글 자리 · 헤더 뱃지
+   ========================================================================== */
+.b-phonics-row { margin-top: 6px; }
+.b-setup .b-add-box { gap: 3px; margin-top: 4px; padding: 5px 9px 6px; }
+.b-setup .b-add-box .b-add-hint { font-size: 11px; line-height: 1.32; }
+.phonics-toggle.phonics-inline {
+  width: auto; margin-left: auto; flex: 0 0 auto; padding: 2px 6px 2px 8px; gap: 6px;
+  border-radius: 999px; box-shadow: 0 2px 0 rgba(138, 90, 12, .4);
+}
+.phonics-toggle.phonics-inline .pt-ico { font-size: 14px; }
+.phonics-toggle.phonics-inline .pt-txt b { font-size: 12px; white-space: nowrap; }
+.phonics-toggle.phonics-inline .pt-sw { width: 34px; height: 20px; }
+.phonics-toggle.phonics-inline .pt-sw::after { width: 14px; height: 14px; }
+.phonics-toggle.phonics-inline.on .pt-sw::after { transform: translateX(14px); }
+.b-phonics-row .phonics-toggle { padding: 5px 9px; border-radius: 12px; }
+.b-phonics-row .phonics-toggle .pt-ico { font-size: 19px; }
+.b-phonics-row .phonics-toggle .pt-txt b { font-size: 13.5px; }
+.b-phonics-row .phonics-toggle .pt-txt small { font-size: 10.5px; }
+.b-phonics-row .phonics-toggle .pt-sw { width: 38px; height: 23px; }
+.b-phonics-row .phonics-toggle .pt-sw::after { width: 16px; height: 16px; }
+.b-phonics-row .phonics-toggle.on .pt-sw::after { transform: translateX(15px); }
+.phonics-badge {
+  flex: 0 0 auto; font-size: 13px; line-height: 1.1; white-space: nowrap;
+  color: #3A2606; background: linear-gradient(180deg, #FFE78F, #F4C95D);
+  border: 2px solid #8A5A0C; border-radius: 999px; padding: 5px 11px;
+  box-shadow: 0 2px 0 #6F4C0E, 0 0 14px rgba(244, 201, 93, .35);
+}

@@ -8,7 +8,7 @@
 <meta name="description" content="제1회 채움 스펠링비 챔피언십 — 5×5 서바이벌! 칠판의 내 4자리 코드번호로 입장, 내 단어 범위의 VOCA 단어를 듣고 철자해요. 맞히면 O 생존, 틀리거나 시간 초과면 X 탈락 — 최후의 1인까지!">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="bee.css?v=6">
+<link rel="stylesheet" href="bee.css?v=7">
 </head>
 <body class="bee-page">
 
@@ -135,12 +135,17 @@
         <span>발음 듣기</span>
       </button>
       <p class="meaning" id="meaning">…</p>
-      <p class="meaning-sub">뜻을 보고, 들리는 단어를 철자해요!</p>
+      <p class="meaning-sub" id="meaningSub">뜻을 보고, 들리는 단어를 철자해요!</p>
       <div class="slots" id="slots" aria-label="입력한 글자"></div>
+      <div class="phonics-word" id="phonicsWord" hidden aria-label="빈칸 단어"></div>
       <p class="play-deck" id="playDeck"></p>
       <div class="play-paused-cover" id="playPaused" hidden>잠깐 멈췄어요 · 곧 이어서!</div>
     </div>
+    <div class="phonics-badge-line" id="playPhonicsBadge" hidden>🐣 파닉스 빈칸 — 알맞은 글자를 큰 보기에서 톡!</div>
     <div class="keyboard" id="keyboard" aria-label="알파벳 키보드"></div>
+    <div class="phonics-pad" id="phonicsPad" hidden>
+      <div class="phonics-choices" id="phonicsChoices" role="group" aria-label="빈칸에 들어갈 글자 고르기"></div>
+    </div>
     <div class="play-actions">
       <button type="button" class="btn ghost" id="clearBtn">← 지우기</button>
       <button type="button" class="btn primary big" id="submitBtn">제출!</button>
@@ -250,9 +255,10 @@
 
 <script src="data.js?v=2"></script>
 <script src="config.js?v=3"></script>
-<script src="core.js?v=5"></script>
+<script src="core.js?v=6"></script>
+<script src="../phonics_mode.js?v=1"></script>
 <script src="sfx.js?v=4"></script>
 <script src="realtime.js?v=4"></script>
-<script src="bee.js?v=6"></script>
+<script src="bee.js?v=7"></script>
 </body>
 </html>
