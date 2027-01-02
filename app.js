@@ -773,6 +773,7 @@
       lSave.classList.remove('disabled');
       lBuildCoupon();
       lLaunchFireworks();
+      cntLottoScratch(); /* 2027-01-02: 복권을 다 긁어 당첨 결과가 열린 순간 1회 */
     }
   }
 
@@ -898,6 +899,14 @@
     }, { passive: false });
   }
 
+  /* 2027-01-02: 당첨증 사진 저장 버튼(📸) 탭 — 결과가 열린 상태에서 누를 때만 1회 */
+  if (lSave) {
+    lSave.addEventListener('click', function () {
+      if (!lRevealed) return;
+      cntLottoSave();
+    });
+  }
+
   window.addEventListener('resize', function () {
     lResizeFc();
     if (!lBox || !lCanvas || lRevealed) return;
@@ -912,7 +921,8 @@
   /* ======================================================================
      4.5) 숨김 방문 카운터 — 학부모 화면 변화 0px · 개인정보 전송 0건
      - 무료 공개 카운터 Abacus(https://abacus.jasoncameron.dev) · 가입 없음 · CORS *
-     - 보내는 값: 카운터 이름만 (visits, visits_YYYYMMDD, trailer_play, trailer_1~3, preview_play, preview_<id>)
+     - 보내는 값: 카운터 이름만 (visits, visits_YYYYMMDD, trailer_play, trailer_1~3, preview_play, preview_<id>,
+       lotto_scratch, lotto_scratch_YYYYMMDD, lotto_save, lotto_save_YYYYMMDD)
        IP·기기·이름·전화번호 등 어떤 개인정보도 보내지 않음 (referrer도 안 보냄)
      - 같은 탭에서 새로고침 연타해도 sessionStorage 플래그로 1회만 셈
      - 조회는 work/web_counter_info.md 의 curl 명령으로 (화면에는 아무것도 표시하지 않음)
@@ -964,6 +974,19 @@
     if (!id) return;
     cntHit('preview_play');
     cntHit('preview_' + String(id).replace(/[^a-z0-9_]/gi, ''));
+  }
+
+  /* 2027-01-02 추가 — 신학기 파닉스 등록 선물 복권
+     - lotto_scratch: 복권을 60% 이상 긁어 당첨 결과가 열린 순간 (lCheckCleared · 같은 복권은 다시 안 열림)
+     - lotto_save: 당첨증 사진 저장 버튼(📸) 탭 */
+  function cntLottoScratch() {
+    cntHit('lotto_scratch');
+    cntHit('lotto_scratch_' + cntKstYmd());
+  }
+
+  function cntLottoSave() {
+    cntHit('lotto_save');
+    cntHit('lotto_save_' + cntKstYmd());
   }
 
   /* ======================================================================
