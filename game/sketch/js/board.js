@@ -125,6 +125,7 @@
     roundSeq: 0,
     usedWords: {},
     strokes: [],
+    paperAr: 1.6,          /* 출제자 그림 종이의 가로÷세로 비율 — 출제자 폰이 알려줘요(가로 16:10, 세로는 더 길쭉). 기본은 칠판 비율 16:10 (#101732) */
     host: null,
     transport: { peerReady: false, peers: 0, broadcast: false, localOnly: false },
     leaveTimers: {},
@@ -136,24 +137,37 @@
 
   var boardCanvas = null, boardCtx = null;
   var BW = 1600, BH = 1000;
+  var DEFAULT_PAPER_AR = 1.6;   /* 칠판 캔버스 비율 1600:1000 = 16:10 */
 
-  /* ---------------- 캔버스 그리기 ---------------- */
+  /* ---------------- 캔버스 그리기 ----------------
+     출제자 폰 그림칸 비율(G.paperAr)에 맞춘 '종이 사각형'을 칠판 버퍼(1600×1000) 안에 contain 으로 잡아요.
+     → 가로(16:10 근처)면 캔버스 전체, 세로로 계속 그린 그림이면 가운데 세로 기둥.
+     정규화 좌표(0~1)는 늘 종이 기준이라 어떤 비율이어도 늘어나지 않아요(찌그러짐 0 · #101732). */
+  function boardPaperRect(W, H) {
+    var ar = Number(G.paperAr) || DEFAULT_PAPER_AR;
+    var canvasAr = W / H;
+    if (Math.abs(canvasAr - ar) < 0.002) return { x: 0, y: 0, w: W, h: H };
+    if (canvasAr > ar) { var w = H * ar; return { x: (W - w) / 2, y: 0, w: w, h: H }; }
+    var h = W / ar; return { x: 0, y: (H - h) / 2, w: W, h: h };
+  }
+
   function paintSegment(ctx2, W, H, color, size, a, b) {
+    var r = boardPaperRect(W, H);
     ctx2.save();
     if (color === 'erase') ctx2.globalCompositeOperation = 'destination-out';
     ctx2.strokeStyle = color;
     ctx2.fillStyle = color;
-    ctx2.lineWidth = Math.max(1, size * W);
+    ctx2.lineWidth = Math.max(1, size * r.w);
     ctx2.lineCap = 'round';
     ctx2.lineJoin = 'round';
     if (!b) {
       ctx2.beginPath();
-      ctx2.arc(a[0] * W, a[1] * H, Math.max(1, size * W / 2), 0, Math.PI * 2);
+      ctx2.arc(r.x + a[0] * r.w, r.y + a[1] * r.h, Math.max(1, size * r.w / 2), 0, Math.PI * 2);
       ctx2.fill();
     } else {
       ctx2.beginPath();
-      ctx2.moveTo(a[0] * W, a[1] * H);
-      ctx2.lineTo(b[0] * W, b[1] * H);
+      ctx2.moveTo(r.x + a[0] * r.w, r.y + a[1] * r.h);
+      ctx2.lineTo(r.x + b[0] * r.w, r.y + b[1] * r.h);
       ctx2.stroke();
     }
     ctx2.restore();
@@ -314,7 +328,7 @@
     if (G.host) { try { G.host.close(); } catch (e) { /* ignore */ } G.host = null; }
     var code = Net.randomRoomCode();
     G.roomCode = code;
-    G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.usedWords = {}; G.strokes = [];
+    G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.usedWords = {}; G.strokes = []; G.paperAr = DEFAULT_PAPER_AR;
     G.qrKey = '';
     G.phase = PHASE.LOBBY;
     G.transport = { role: 'host', peerReady: false, peers: 0, broadcast: !!window.BroadcastChannel, localOnly: Net.localOnly() };
@@ -339,7 +353,7 @@
     G.phase = PHASE.SETUP;
     G.roomCode = null;
     G.qrKey = '';
-    G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.strokes = []; G.usedWords = {};
+    G.players = []; G.order = []; G.round = null; G.roundSeq = 0; G.strokes = []; G.usedWords = {}; G.paperAr = DEFAULT_PAPER_AR;
     renderBoardCanvas();
     render();
     applyBgmRule();
@@ -392,6 +406,7 @@
       }
       case 'answer': handleAnswer(fromId, msg); break;
       case 'draw': handleDraw(fromId, msg); break;
+      case 'paper': handlePaperAr(fromId, msg); break;
       case 'undo_req': handleUndoReq(fromId); break;
       case 'clear_req': handleClearReq(fromId); break;
     }
@@ -428,7 +443,7 @@
     G.host.send(clientId, { t: 'state', state: publicState(), welcome: true });
     /* 그림 스냅샷은 다시 붙은 '출제자 폰'에만 — 맞히는 학생 폰은 이제 그림 없이 단어만 봐요 (#99101) */
     if (G.phase === PHASE.PLAYING && G.round && G.round.scribeId === clientId) {
-      G.host.send(clientId, { t: 'canvas_snapshot', strokes: G.strokes });
+      G.host.send(clientId, { t: 'canvas_snapshot', strokes: G.strokes, ar: G.paperAr });
     }
   }
 
@@ -531,6 +546,25 @@
     return null;
   }
 
+  /* 출제자 폰 그림칸의 종이 비율을 받아요(가로 16:10 · 세로 플레이). 바뀌면 이미 그린 획까지 새 비율로 다시 그려요. */
+  function applyPaperAr(ar) {
+    var n = Number(ar);
+    if (!isFinite(n) || n < 0.3 || n > 4) return false;
+    n = Math.round(n * 1000) / 1000;
+    if (Math.abs(n - G.paperAr) < 0.004) return false;
+    G.paperAr = n;
+    renderBoardCanvas();
+    updatePaperEmpty();
+    return true;
+  }
+
+  function handlePaperAr(fromId, msg) {
+    if (!G.round || !G.host) return;
+    if (G.phase !== PHASE.PLAYING && G.phase !== PHASE.PAUSED) return;
+    if (fromId !== G.round.scribeId) return;
+    applyPaperAr(msg && msg.ar);
+  }
+
   function handleDraw(fromId, msg) {
     if (G.phase !== PHASE.PLAYING || !G.round || !G.host) return;
     if (fromId !== G.round.scribeId) return;
@@ -551,6 +585,7 @@
       clean.push([Math.round(clamp(nx, 0, 1) * 10000) / 10000, Math.round(clamp(ny, 0, 1) * 10000) / 10000]);
     }
     if (!clean.length) return;
+    applyPaperAr(msg.ar);   /* 출제자 그림칸 비율이 다르면 먼저 종이 사각형을 바꾸고 기존 획을 다시 그려요 */
 
     var st = findStroke(id);
     if (!st) {
@@ -659,6 +694,7 @@
     };
     G.phase = PHASE.PLAYING;
     G.strokes = [];
+    G.paperAr = DEFAULT_PAPER_AR;   /* 새 라운드 = 새 종이. 첫 draw·paper 메시지에서 출제자 폰 비율로 바뀝니다 */
     renderBoardCanvas();
     sendSecret(scribeId);
     G.lastTickBroadcast = 0;
@@ -711,6 +747,7 @@
     G.phase = PHASE.LOBBY;
     G.round = null;
     G.strokes = [];
+    G.paperAr = DEFAULT_PAPER_AR;
     renderBoardCanvas();
     broadcastState();
     applyBgmRule();

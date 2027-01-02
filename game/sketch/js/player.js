@@ -71,7 +71,12 @@
   var pattern = null;       // 직접 쓰기: 글자 수 빈칸 패턴 ['_','_',' ','-', ...]
 
   var scribeCanvas, scribeCtx;   /* 맞히는 학생 폰은 그림 미러 캔버스가 없어요 (단어만 표시 · #99101) */
-  var SW = 1000, SH = 625;
+  var SW = 1000, SH = 625;       /* 캔버스 기본 해상도(비상용) — 실제 버퍼는 칸 크기에 맞춰 layoutCanvas() 가 잡아요 (#101732) */
+  var paperAr = 0;               /* 이번 라운드 그림 종이의 가로÷세로 비율 — 칸에 처음 배치될 때 칸 비율로 정하고, 그리기 시작하면 유지 */
+  var paperRect = null;          /* 버퍼 픽셀 안의 종이 사각형 { x, y, w, h } — 칸 비율이 종이와 다르면 contain 여백 */
+  var paperSentAr = 0;           /* 보드에 마지막으로 알린 종이 비율 — 같은 값은 다시 보내지 않아요 */
+  var portraitOk = false;        /* [세로로 계속하기] — 회전 잠금이 걸린 학생용 */
+  var orientLockTried = false;   /* screen.orientation.lock('landscape') 는 지원 브라우저에서만 한 번 조용히 시도 */
 
   var tool = { color: '#2b2b33', size: PEN_SIZE };
   var drawing = false;
@@ -114,23 +119,26 @@
     el.classList.add('shake');
   }
 
-  /* ---------------- 캔버스 페인팅 ---------------- */
+  /* ---------------- 캔버스 페인팅 ----------------
+     종이 사각형(paperRect) 안에 정규화 좌표(0~1)를 매핑해요. 가로 모드에서는 칸이 보드(16:10)와 거의 같은 비율이라
+     종이가 칸을 꽉 채우고, 세로 플레이에서는 칸이 길쭉한 만큼 종이도 그 비율로 커져요. 보드는 같은 비율로 contain (#101732) */
   function paintSegment(ctx2, W, H, color, size, a, b) {
+    var r = paperRect || { x: 0, y: 0, w: W, h: H };
     ctx2.save();
     if (color === 'erase') ctx2.globalCompositeOperation = 'destination-out';
     ctx2.strokeStyle = color;
     ctx2.fillStyle = color;
-    ctx2.lineWidth = Math.max(1, size * W);
+    ctx2.lineWidth = Math.max(1, size * r.w);
     ctx2.lineCap = 'round';
     ctx2.lineJoin = 'round';
     if (!b) {
       ctx2.beginPath();
-      ctx2.arc(a[0] * W, a[1] * H, Math.max(1, size * W / 2), 0, Math.PI * 2);
+      ctx2.arc(r.x + a[0] * r.w, r.y + a[1] * r.h, Math.max(1, size * r.w / 2), 0, Math.PI * 2);
       ctx2.fill();
     } else {
       ctx2.beginPath();
-      ctx2.moveTo(a[0] * W, a[1] * H);
-      ctx2.lineTo(b[0] * W, b[1] * H);
+      ctx2.moveTo(r.x + a[0] * r.w, r.y + a[1] * r.h);
+      ctx2.lineTo(r.x + b[0] * r.w, r.y + b[1] * r.h);
       ctx2.stroke();
     }
     ctx2.restore();
@@ -153,13 +161,78 @@
 
   function paint() {
     /* 출제자 화면(그림판)이 보일 때만 캔버스를 다시 그려요 — 맞히는 학생 폰은 캔버스 작업 0 */
-    if (scribeCtx && !$('#subScribe').hidden) paintStrokes(scribeCtx, SW, SH, strokes);
+    if (scribeCtx && !$('#subScribe').hidden) paintStrokes(scribeCtx, scribeCanvas.width, scribeCanvas.height, strokes);
     updateCanvasHints();
+  }
+
+  /* 출제자 그림칸 크기 맞춤 — 칸(CSS) 크기에 맞춰 버퍼를 잡고, 종이 비율(paperAr) 안에 contain 으로 그려요.
+     · 아직 아무것도 안 그렸으면 종이 비율을 지금 칸 비율로 다시 잡아요(세로→가로 회전해도 안전).
+     · 한 번 그리기 시작하면 종이 비율 고정 — 그린 뒤 회전해도 그림이 늘어나지 않아요. */
+  function layoutCanvas(force) {
+    if (!scribeCanvas || !scribeCtx) return;
+    var box = scribeCanvas.getBoundingClientRect();
+    if (box.width < 8 || box.height < 8) return;   /* 숨겨진 동안에는 아무것도 안 함 */
+    var boxAr = box.width / box.height;
+    var arChanged = false;
+    if (!paperAr || !strokes.length) {
+      var nextAr = Math.round(boxAr * 1000) / 1000;
+      if (!paperAr || Math.abs(nextAr - paperAr) > 0.004) { paperAr = nextAr; arChanged = true; }
+    }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var bw = Math.max(8, Math.round(box.width * dpr));
+    var bh = Math.max(8, Math.round(box.height * dpr));
+    var bufChanged = (scribeCanvas.width !== bw || scribeCanvas.height !== bh);
+    if (bufChanged) { scribeCanvas.width = bw; scribeCanvas.height = bh; }
+    var w = bw, h = bh, x = 0, y = 0;
+    if (paperAr && Math.abs(boxAr - paperAr) > 0.002) {
+      if (boxAr > paperAr) { w = bh * paperAr; x = (bw - w) / 2; }
+      else { h = bw / paperAr; y = (bh - h) / 2; }
+    }
+    paperRect = { x: x, y: y, w: w, h: h };
+    if (bufChanged || arChanged || force) paint();
+    if (isScribeNow() && net && joined && Math.abs(paperAr - paperSentAr) > 0.0005) {
+      paperSentAr = paperAr;
+      net.send({ t: 'paper', ar: paperAr });
+    }
+  }
+  var layoutRaf = 0;
+  function queueLayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(function () { layoutRaf = 0; layoutCanvas(false); });
   }
 
   function updateCanvasHints() {
     var sh = $('#scribeCanvasHint');
     if (sh) sh.hidden = strokes.length > 0 || !(ST && ST.phase === 'playing');
+  }
+
+  /* ---------------- 가로 플레이 · 회전 안내 (#101732) ---------------- */
+  function isLandscapeNow() {
+    return !!(window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
+  }
+  function setPortraitOk(v) {
+    portraitOk = !!v;
+    document.body.classList.toggle('portrait-ok', portraitOk);
+    try {
+      if (portraitOk) sessionStorage.setItem('chaeum-sketch-portrait-ok', '1');
+      else sessionStorage.removeItem('chaeum-sketch-portrait-ok');
+    } catch (e) { /* ignore */ }
+  }
+  function onViewportChange() {
+    if (isLandscapeNow() && portraitOk) setPortraitOk(false);   /* 한 번이라도 가로로 돌리면 다음엔 다시 안내해요 */
+    queueLayout();
+  }
+  function tryLockLandscape() {
+    /* 안드로이드 Chrome(전체화면) 등 지원 브라우저에서만 조용히 시도 — iOS Safari 등 미지원은 그냥 회전 안내로 유도 */
+    try {
+      if (!window.screen || !screen.orientation || typeof screen.orientation.lock !== 'function') return;
+      var p = screen.orientation.lock('landscape');
+      if (p && typeof p.catch === 'function') p.catch(function () { /* 미지원·거부 — 무시 */ });
+    } catch (e) { /* ignore */ }
+  }
+  function clearPlayBody() {
+    document.body.classList.remove('is-play');
+    document.body.classList.remove('is-paused');
   }
 
   /* ---------------- 입장 / 퇴장 ---------------- */
@@ -222,6 +295,8 @@
     teardownNet(false);
     closedFlag = false;
     autoJoin = false;
+    orientLockTried = false;
+    clearPlayBody();
     clearSession();
     ST = null; tick = null; secret = null; myCorrect = null; wrongChoices = {}; strokes = []; lastRoundNo = 0;
     $('#panelRoom').hidden = true;
@@ -236,6 +311,7 @@
     if (closedFlag) return;
     closedFlag = true;
     autoJoin = false;
+    clearPlayBody();
     clearSession();
     teardownNet(false);
     ST = null; tick = null; secret = null;
@@ -314,7 +390,8 @@
         strokes = (msg.strokes || []).map(function (s) {
           return { id: s.id, color: s.color, size: s.size, pts: (s.pts || []).map(function (p) { return [p[0], p[1]]; }) };
         });
-        paint();
+        if (msg.ar) { var snappedAr = Number(msg.ar); if (isFinite(snappedAr) && snappedAr > 0) paperAr = snappedAr; }   /* 보드가 쓰던 종이 비율 그대로 이어서 */
+        layoutCanvas(true);
         break;
       case 'room_closed':
         onRoomClosed(msg.reason);
@@ -369,6 +446,9 @@
     wrongChoices = {};
     pendingChoiceIdx = null;
     strokes = [];
+    paperAr = 0;            /* 새 라운드 = 새 종이 — 지금 칸 비율로 다시 (가로면 보드 16:10 그대로, 세로면 그 비율) */
+    paperRect = null;
+    paperSentAr = 0;
     tick = null;
     typed = [];
     pattern = null;
@@ -435,8 +515,8 @@
       if (!Array.isArray(pts[k]) || pts[k].length < 2) continue;
       var pt = [pts[k][0], pts[k][1]];
       st.pts.push(pt);
-      if (isNew || st.pts.length === 1) paintSegment(scribeCtx, SW, SH, st.color, st.size, pt, null);
-      else paintSegment(scribeCtx, SW, SH, st.color, st.size, st.pts[st.pts.length - 2], pt);
+      if (isNew || st.pts.length === 1) paintSegment(scribeCtx, scribeCanvas.width, scribeCanvas.height, st.color, st.size, pt, null);
+      else paintSegment(scribeCtx, scribeCanvas.width, scribeCanvas.height, st.color, st.size, st.pts[st.pts.length - 2], pt);
     }
     updateCanvasHints();
   }
@@ -465,6 +545,11 @@
     var subs = [$('#subLobby'), $('#subScribe'), $('#subGuess'), $('#subReveal'), $('#subResult'), $('#subClosed')];
     subs.forEach(function (el) { el.hidden = true; });
     $('#pauseVeil').hidden = phase !== 'paused';
+    /* 🎮 게임 시작 후(플레이·일시정지)에만 가로 플레이 레이아웃·세로 회전 안내를 켜요 — 로비·정답 공개·결과는 기존 세로 그대로 */
+    var inPlay = (phase === 'playing' || phase === 'paused');
+    document.body.classList.toggle('is-play', inPlay);
+    document.body.classList.toggle('is-paused', phase === 'paused');
+    if (inPlay && !orientLockTried) { orientLockTried = true; tryLockLandscape(); }
 
     var subKey = phase + '|' + (isScribe ? 's' : 'g') + '|' + (r ? r.no : 0);
     if (subKey !== lastSubKey) {
@@ -536,12 +621,15 @@
 
   function renderScribe() {
     renderSecret();
-    paint();
+    layoutCanvas(true);   /* 칸 크기·종이 비율을 먼저 맞추고 그린 획까지 다시 (가로↔세로 전환 즉시 반영 · #101732) */
   }
 
   function renderGuess(state) {
     var r = state.round;
     if (!r) return;
+    var gpEl = $('#subGuess');
+    var modeKey = r.difficulty === 'choice' ? 'choice' : 'write';
+    if (gpEl.getAttribute('data-mode') !== modeKey) gpEl.setAttribute('data-mode', modeKey);   /* 가로 레이아웃 분기(#101732) */
     $('#guessScribe').textContent = r.scribeName || '?';
     $('#guessRound').textContent = '라운드 ' + r.no;
 
@@ -677,9 +765,14 @@
   }
 
   function canvasPoint(ev) {
-    var rect = scribeCanvas.getBoundingClientRect();
-    var x = rect.width ? (ev.clientX - rect.left) / rect.width : 0;
-    var y = rect.height ? (ev.clientY - rect.top) / rect.height : 0;
+    /* 손가락 위치를 '종이 사각형(paperRect)' 기준 0~1 좌표로 — 칸에 여백(contain)이 있어도 정확히 그 자리에 찍혀요 */
+    var box = scribeCanvas.getBoundingClientRect();
+    var r = paperRect || { x: 0, y: 0, w: scribeCanvas.width || SW, h: scribeCanvas.height || SH };
+    var bw = scribeCanvas.width || SW, bh = scribeCanvas.height || SH;
+    var px = box.width ? (ev.clientX - box.left) * (bw / box.width) : 0;
+    var py = box.height ? (ev.clientY - box.top) * (bh / box.height) : 0;
+    var x = r.w ? (px - r.x) / r.w : 0;
+    var y = r.h ? (py - r.y) / r.h : 0;
     return [
       Math.round(Math.max(0, Math.min(1, x)) * 10000) / 10000,
       Math.round(Math.max(0, Math.min(1, y)) * 10000) / 10000
@@ -692,7 +785,7 @@
   var drawQueue = null, drawRaf = 0;
   function sendDrawNow(st, pt) {
     if (!net) return;
-    net.send({ t: 'draw', id: st.id, color: st.color, size: st.size, p: pt });
+    net.send({ t: 'draw', id: st.id, color: st.color, size: st.size, p: pt, ar: paperAr || 0 });
   }
   /* pointermove 는 초당 60~120번 와요 — 점을 모아서 프레임(≈16ms)마다 한 번만 보내요.
      (메인 스레드·데이터 채널이 밀려 색 버튼·그리기 반응이 늦어지는 것을 막음) */
@@ -706,7 +799,7 @@
     if (drawRaf) { cancelAnimationFrame(drawRaf); drawRaf = 0; }
     var q = drawQueue; drawQueue = null;
     if (!q || !net || !q.pts.length) return;
-    var msg = { t: 'draw', id: q.id, color: q.color, size: q.size, p: q.pts[q.pts.length - 1] };
+    var msg = { t: 'draw', id: q.id, color: q.color, size: q.size, p: q.pts[q.pts.length - 1], ar: paperAr || 0 };
     if (q.pts.length > 1) msg.ps = q.pts;
     net.send(msg);
   }
@@ -723,7 +816,7 @@
     lastPt = canvasPoint(ev);
     var st = { id: id, color: tool.color, size: tool.size, pts: [lastPt] };
     strokes.push(st);
-    paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, null);
+    paintSegment(scribeCtx, scribeCanvas.width, scribeCanvas.height, st.color, st.size, lastPt, null);
     sendDrawNow(st, lastPt);
     updateCanvasHints();
   }
@@ -737,7 +830,7 @@
     var st = strokes[strokes.length - 1];
     if (!st) return;
     st.pts.push(pt);
-    paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, pt);
+    paintSegment(scribeCtx, scribeCanvas.width, scribeCanvas.height, st.color, st.size, lastPt, pt);
     lastPt = pt;
     queueDraw(st, pt);
   }
@@ -882,6 +975,19 @@
     scribeCtx = scribeCanvas.getContext('2d');
     /* 맞히는 학생 폰에는 그림 미러 캔버스가 없어요 (index.html 에서 제거 · #99101) */
 
+    /* 📐 출제자 그림칸 크기 추적 — 회전(가로↔세로)·창 크기 변화·패널 등장에 맞춰 버퍼와 종이 비율을 다시 (#101732) */
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(function () { queueLayout(); }).observe(scribeCanvas); } catch (e) { /* ignore */ }
+    }
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', function () {
+      onViewportChange();
+      setTimeout(function () { layoutCanvas(true); }, 120);
+      setTimeout(function () { layoutCanvas(true); }, 420);   /* iOS Safari 는 회전 직후 크기 반영이 조금 늦어요 */
+    });
+    try { portraitOk = sessionStorage.getItem('chaeum-sketch-portrait-ok') === '1'; } catch (e) { portraitOk = false; }
+    document.body.classList.toggle('portrait-ok', portraitOk);
+
     var params = new URLSearchParams(location.search);
     if (params.get('room')) $('#inputRoom').value = cleanCode(params.get('room'));
     try {
@@ -900,6 +1006,9 @@
       el.value = cleanCode(el.value);
     });
     $('#btnBackToJoin').addEventListener('click', backToJoin);
+    /* 📱 세로 회전 안내에서 '세로로 계속하기' — 회전 잠금 걸린 학생은 세로 플레이(그림칸 확대)로 이어가요 */
+    var btnPortraitOk = $('#btnPortraitOk');
+    if (btnPortraitOk) btnPortraitOk.addEventListener('click', function () { setPortraitOk(true); queueLayout(); });
 
     /* 출제자 도구 — 색은 손끝이 닿는 즉시(pointerdown) 바꿔요 (탭 지연 0ms · #99102) */
     function pickColor(btn) {
@@ -1014,7 +1123,8 @@
       ST: function () { return ST; },
       stale: function () { return stale; },
       net: function () { return net; },
-      closedFlag: function () { return closedFlag; }
+      closedFlag: function () { return closedFlag; },
+      paper: function () { return { ar: paperAr, rect: paperRect, buf: scribeCanvas ? [scribeCanvas.width, scribeCanvas.height] : null, portraitOk: portraitOk }; }
     };
 
     /* 새로고침·탭 복원 자동 재입장 — 같은 방에서 같은 이름이면 보드가 자리·점수를 그대로 돌려줘요 */

@@ -1133,6 +1133,192 @@ body.is-drawing .canvas-wrap, body.is-drawing .canvas-wrap canvas { touch-action
 .guess-panel .pad-btn { font-size: 16.5px; padding: 15px 6px; }
 .guess-panel .answer-msg { margin-top: auto; }
 
+/* ================= 14. 플레이 화면: 가로(Landscape) 전용 + 세로 회전 안내 (#101732 · #101735) =================
+   - 이름 입력·로비·정답 공개·결과 화면은 기존 세로 그대로.
+   - 게임 시작 후 출제자(#subScribe)·맞히는 학생(#subGuess)만 화면을 꽉 채우는 플레이 레이아웃.
+   - 가로(예 844×390): 출제자 = 왼쪽 초대형 그림판 + 오른쪽 슬림 툴바 / 학생 = 2×2 초대형 단어 버튼(직접 쓰기는 빈칸+알파벳 패드 2단).
+   - 세로: '폰을 가로로 돌려 주세요!' 안내. [세로로 계속하기]를 누르면 세로 플레이(그림칸이 남는 높이를 전부 사용).
+   - 그림칸 비율(paperAr)은 player.js 가 칸에 맞춰 정하고 보드에 알려요 → 보드는 같은 비율로 contain(찌그러짐 0). */
+
+/* 출제자 패널의 머리/도구 묶음 (세로 = 위에서 아래로 쌓임 · 가로 = 오른쪽 한 칼럼) */
+.scribe-head, .scribe-tools { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* 플레이 중에는 화면 높이를 꽉 채우는 flex 체인 (푸터는 숨겨 무대를 넓힘) */
+body.is-play { padding-bottom: 0; }
+body.is-play .app.player-app { height: 100vh; height: 100dvh; min-height: 0; }
+body.is-play .footer { display: none; }
+body.is-play .player-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.is-play #panelRoom { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.is-play .room-panel > .subpanel { flex: 1 1 auto; min-height: 0; }
+body.is-play #subGuess { position: relative; }
+
+/* --- 14-1. 세로 플레이 (회전 안내에서 '세로로 계속하기'를 고른 경우 등) — 그림칸이 남는 높이를 전부 차지 --- */
+@media (orientation: portrait) {
+  body.is-play .topbar { padding: 6px 14px 4px; }
+  body.is-play .brand-logo { width: 38px; height: 38px; border-radius: 13px; font-size: 22px; }
+  body.is-play .brand-text strong { font-size: 18px; }
+  body.is-play .brand-text span { display: none; }
+  body.is-play .player-main { padding: 2px 12px 6px; }
+  body.is-play .scribe-panel { gap: 6px; }
+  body.is-play .scribe-head { gap: 5px; }
+  body.is-play .scribe-panel .badge { font-size: 13px; padding: 4px 12px 4px 8px; }
+  body.is-play .scribe-panel .timer-pill { font-size: 18px; padding: 4px 12px 4px 8px; }
+  body.is-play .scribe-panel .word-card { padding: 7px 14px 8px; border-radius: 18px; }
+  body.is-play .scribe-panel .word-label { font-size: 11.5px; }
+  body.is-play .scribe-panel .word-main { font-size: 34px; line-height: 1.05; }
+  body.is-play .scribe-panel .word-hint { font-size: 17px; margin-top: 0; }
+  body.is-play .scribe-panel .word-chips { margin-top: 3px; }
+  body.is-play .scribe-wrap { flex: 1 1 0; min-height: 110px; aspect-ratio: auto; border-radius: 16px; }
+  body.is-play .scribe-tools { gap: 6px; }
+  body.is-play .scribe-tools .palette { gap: 8px; padding: 0; }
+  body.is-play .scribe-tools .swatch { width: 42px; height: 42px; }
+  body.is-play .scribe-tools .tool-btn { font-size: 14px; padding: 8px 10px; }
+  body.is-play .scribe-tools .scribe-note { font-size: 11.5px; }
+}
+
+/* --- 14-2. 가로 플레이 (844×390 · 932×430 · 800×360 같은 폰 가로) --- */
+@media (orientation: landscape) {
+  body.is-play .topbar { padding: 3px 12px 2px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); gap: 8px; flex-wrap: nowrap; }
+  body.is-play .brand { gap: 6px; }
+  body.is-play .brand-logo { width: 28px; height: 28px; border-radius: 10px; font-size: 16px; box-shadow: 0 2px 0 var(--ink); }
+  body.is-play .brand-text strong { font-size: 15px; }
+  body.is-play .brand-text span { display: none; }
+  body.is-play .hall-link { padding: 5px 10px; font-size: 12px; gap: 4px; box-shadow: 0 2px 0 var(--ink); }
+  body.is-play .hall-link .ico { width: 1.05em; height: 1.05em; }
+  body.is-play .topbar-actions { gap: 6px; }
+  body.is-play .topbar-actions .chip { font-size: 11px; padding: 3px 8px; }
+  body.is-play .player-main { max-width: none; padding: 3px 10px 6px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+
+  /* ── 출제자: 왼쪽 초대형 그림판 + 오른쪽 슬림 툴바 ── */
+  body.is-play .scribe-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(172px, 29vw, 250px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "canvas head" "canvas tools";
+    gap: 5px 8px;
+    min-height: 0;
+  }
+  body.is-play .scribe-head { grid-area: head; gap: 4px; }
+  body.is-play .scribe-wrap { grid-area: canvas; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; border-radius: 16px; }
+  body.is-play .scribe-tools { grid-area: tools; justify-content: center; gap: clamp(4px, 1.5vh, 8px); }
+
+  body.is-play .scribe-panel .play-head { gap: 6px; }
+  body.is-play .scribe-panel .badge { font-size: 12.5px; padding: 3px 10px 3px 7px; gap: 4px; box-shadow: 0 2px 0 rgba(61, 58, 75, .2); }
+  body.is-play .scribe-panel .badge .ico { width: 1.15em; height: 1.15em; }
+  body.is-play .scribe-panel .timer-pill { font-size: clamp(15px, 4.6vh, 20px); padding: 3px 10px 3px 7px; gap: 3px; box-shadow: 0 2px 0 rgba(61, 58, 75, .2); }
+  body.is-play .scribe-panel .timer-pill .ico { width: 1.05em; height: 1.05em; }
+  body.is-play .scribe-panel .word-card { padding: 5px 10px 6px; border-radius: 16px; }
+  body.is-play .scribe-panel .word-label { font-size: 10.5px; line-height: 1.2; }
+  body.is-play .scribe-panel .word-main { font-size: clamp(22px, 7.4vh, 32px); line-height: 1.05; text-shadow: 2px 2px 0 #fff; overflow-wrap: anywhere; }
+  body.is-play .scribe-panel .word-hint { font-size: clamp(13px, 4.1vh, 16px); margin-top: 0; line-height: 1.2; }
+  body.is-play .scribe-panel .word-chips { margin-top: 2px; gap: 4px; }
+  body.is-play .scribe-panel .word-chips .chip { font-size: 10px; padding: 1px 7px; border-width: 1.5px; }
+
+  body.is-play .scribe-tools .palette { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: clamp(4px, 1.7vh, 8px) 9px; padding: 2px 0; }
+  body.is-play .scribe-tools .swatch { width: clamp(32px, 11.2vh, 42px); height: clamp(32px, 11.2vh, 42px); border-width: 2.5px; }
+  body.is-play .scribe-tools .swatch-eraser { font-size: clamp(16px, 5vh, 22px); }
+  body.is-play .scribe-tools .tool-row { gap: 6px; }
+  body.is-play .scribe-tools .tool-btn { font-size: clamp(11.5px, 3.5vh, 14px); padding: clamp(4px, 1.5vh, 8px) 6px; gap: 3px; white-space: nowrap; }
+  body.is-play .scribe-tools .scribe-note { font-size: 10px; line-height: 1.25; gap: 4px; }
+  body.is-play .scribe-tools .scribe-note .ico { width: 1.15em; height: 1.15em; flex: none; }
+
+  /* ── 맞히는 학생 · 객관식: 2×2 초대형 파스텔 단어 버튼 ── */
+  body.is-play #subGuess { gap: 5px 8px; }
+  body.is-play #subGuess[data-mode="choice"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  body.is-play #subGuess[data-mode="choice"] .play-head,
+  body.is-play #subGuess[data-mode="choice"] .scribe-line,
+  body.is-play #subGuess[data-mode="choice"] .answer-msg { grid-column: 1 / -1; }
+  body.is-play #subGuess[data-mode="choice"] .scribe-line { text-align: center; margin: 0; font-size: 12.5px; line-height: 1.2; }
+  body.is-play #subGuess[data-mode="choice"] .scribe-line b { font-size: 14px; }
+  body.is-play #subGuess[data-mode="choice"] #answerChoice {
+    grid-column: 1 / -1; grid-row: 3 / 5;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: clamp(6px, 1.8vh, 10px); min-height: 0;
+  }
+  body.is-play #subGuess[data-mode="choice"] .choice-btn {
+    min-height: 0; height: 100%; padding: 6px 12px;
+    font-size: clamp(24px, 9vh, 44px); line-height: 1.08; border-radius: 22px; box-shadow: 0 4px 0 var(--ink);
+  }
+  body.is-play #subGuess[data-mode="choice"] .choice-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  body.is-play #subGuess[data-mode="choice"] .answer-msg { margin: 0; min-height: 18px; font-size: 13.5px; line-height: 1.2; }
+
+  /* ── 맞히는 학생 · 직접 쓰기: 왼쪽 빈칸·입력·버튼 / 오른쪽 알파벳 패드 ── */
+  body.is-play #subGuess[data-mode="write"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 4px 0;
+  }
+  body.is-play #subGuess[data-mode="write"] .scribe-line { text-align: center; margin: 0; font-size: 12.5px; line-height: 1.2; }
+  body.is-play #subGuess[data-mode="write"] .scribe-line b { font-size: 14px; }
+  body.is-play #subGuess[data-mode="write"] #answerWrite {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "blank pad" "input pad" "actions pad";
+    column-gap: 10px; row-gap: 6px;
+  }
+  body.is-play #subGuess[data-mode="write"] .blank-row { grid-area: blank; justify-content: center; min-height: 0; gap: 5px; }
+  body.is-play #subGuess[data-mode="write"] .blank-box { width: clamp(30px, 4.6vw, 42px); height: clamp(40px, 12.5vh, 54px); font-size: clamp(22px, 6.4vh, 30px); border-radius: 12px; }
+  body.is-play #subGuess[data-mode="write"] .blank-gap { width: 12px; }
+  body.is-play #subGuess[data-mode="write"] .input-readonly { grid-area: input; font-size: clamp(18px, 5.4vh, 24px); min-height: clamp(38px, 11vh, 50px); padding: 6px 10px; }
+  body.is-play #subGuess[data-mode="write"] .pad-actions { grid-area: actions; align-self: end; gap: 8px; }
+  body.is-play #subGuess[data-mode="write"] .pad-btn { font-size: clamp(13px, 3.8vh, 16px); padding: clamp(7px, 2.4vh, 12px) 6px; }
+  body.is-play #subGuess[data-mode="write"] .alpha-pad {
+    grid-area: pad; min-height: 0; height: 100%;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: clamp(4px, 1.3vh, 7px);
+  }
+  body.is-play #subGuess[data-mode="write"] .alpha-pad .key { height: auto; min-height: 0; font-size: clamp(17px, 5.2vh, 24px); border-radius: 12px; }
+  body.is-play #subGuess[data-mode="write"] .answer-msg { margin: 0; min-height: 18px; font-size: 13.5px; line-height: 1.2; }
+
+  /* 정답 배너는 가로에서는 버튼 위에 살짝 떠 있는 카드로 (pop-in 이 transform 을 덮어쓰지 않게 전용 키프레임) */
+  body.is-play #subGuess .answered-banner {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
+    width: min(82%, 430px); padding: 12px 16px; box-shadow: 0 8px 0 rgba(61, 58, 75, .18);
+    animation: pop-in-center .25s ease both;
+  }
+}
+@keyframes pop-in-center {
+  from { transform: translate(-50%, -50%) scale(.85); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* 아주 낮은 가로 화면(568×320 등)은 팁 문구를 접어 그림칸을 더 넓혀요 */
+@media (orientation: landscape) and (max-height: 345px) {
+  body.is-play .scribe-tools .scribe-note { display: none; }
+}
+
+/* --- 14-3. 게임 중 세로로 들고 있으면 '폰을 가로로 돌려 주세요!' 안내 ---
+   회전 잠금이 켜진 학생은 [세로로 계속하기]로 닫고 세로 플레이(그림칸 확대)를 이어가요. */
+.rotate-veil { display: none; }
+@media (orientation: portrait) {
+  body.is-play:not(.is-paused):not(.portrait-ok) .rotate-veil {
+    display: flex; position: fixed; inset: 0; z-index: 70;
+    align-items: center; justify-content: center; padding: 22px;
+    background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .92) 0%, rgba(255, 243, 247, .97) 62%), rgba(255, 243, 247, .97);
+  }
+}
+.rotate-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  max-width: 330px; padding: 22px 22px 18px;
+  background: var(--card); border: 3px solid var(--ink); border-radius: 30px; box-shadow: var(--shadow-lg);
+  animation: pop-in .28s ease both;
+}
+.rotate-art { width: 116px; height: 116px; display: block; }
+.rotate-phone { transform-box: view-box; transform-origin: 60px 60px; animation: rotate-phone 2.6s ease-in-out infinite; }
+@keyframes rotate-phone { 0%, 18% { transform: rotate(0deg); } 55%, 82% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+.rotate-card h2 { font-size: 25px; line-height: 1.2; letter-spacing: -0.01em; }
+.rotate-card p { font-size: 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+.rotate-skip { margin-top: 8px; font-size: 13px; padding: 8px 16px; box-shadow: 0 3px 0 var(--ink); background: #fff; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   .sketch-sky .sky-cloud { animation: none; transform: translate3d(var(--rest, 0vw), 0, 0); }
