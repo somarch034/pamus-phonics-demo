@@ -848,13 +848,17 @@ body.is-drawing .canvas-wrap, body.is-drawing .canvas-wrap canvas { touch-action
   pointer-events: none; white-space: nowrap;
 }
 
-.palette { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 2px 0; }
+.palette { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 2px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* 🎨 색 버튼: 손끝이 닿는 순간 바로 반짝 — transition 0, 탭 강조·300ms 지연 제거 (#99102) */
 .swatch {
   width: 46px; height: 46px; border-radius: 50%;
   border: 3px solid var(--ink); background: var(--sw, #2b2b33);
   box-shadow: 0 3px 0 rgba(61, 58, 75, .3);
   position: relative; padding: 0;
-  transition: transform .1s ease;
+  transition: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  cursor: pointer;
 }
 .swatch:active { transform: scale(.94); }
 .swatch.is-active { transform: translateY(-4px) scale(1.08); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
@@ -1094,6 +1098,40 @@ body.is-drawing .canvas-wrap, body.is-drawing .canvas-wrap canvas { touch-action
   .brand-text strong { font-size: 19px; }
   .board-main { padding-top: 2px; }
 }
+
+/* ================= 13. 맞히는 학생(출제자 제외) = '단어만 크게' (#99101) =================
+   그림 미러 캔버스를 없앤 자리를 단어 보기 / 알파벳 패드가 꽉 채워요. 상단(배지·타이머·출제자 한 줄)은 최소 정보만. */
+.guess-panel { min-height: calc(100vh - 140px); min-height: calc(100dvh - 140px); }
+.guess-panel .choice-grid {
+  flex: 1 1 auto;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  align-content: stretch;
+}
+.guess-panel .choice-btn {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 112px; padding: 16px 10px;
+  font-size: 31px; line-height: 1.12; border-radius: 24px;
+  box-shadow: 0 5px 0 var(--ink);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.guess-panel .choice-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+/* 네 단어를 크레용 파스텔 4색으로 (알파벳 패드 네 줄과 같은 색 순서) */
+.guess-panel .choice-btn:nth-child(1):not(.is-wrong) { background: var(--pink); }
+.guess-panel .choice-btn:nth-child(2):not(.is-wrong) { background: var(--butter); }
+.guess-panel .choice-btn:nth-child(3):not(.is-wrong) { background: var(--mint); }
+.guess-panel .choice-btn:nth-child(4):not(.is-wrong) { background: var(--sky); }
+.guess-panel .write-pad { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.guess-panel .blank-row { min-height: 60px; gap: 7px; }
+.guess-panel .blank-box { width: 40px; height: 56px; font-size: 30px; border-radius: 14px; }
+.guess-panel .blank-gap { width: 16px; }
+.guess-panel .input-readonly { font-size: 24px; min-height: 54px; }
+.guess-panel .alpha-pad { gap: 7px; }
+.guess-panel .alpha-pad .key { height: 56px; font-size: 24px; border-radius: 14px; }
+.guess-panel .pad-actions { gap: 8px; }
+.guess-panel .pad-btn { font-size: 16.5px; padding: 15px 6px; }
+.guess-panel .answer-msg { margin-top: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }

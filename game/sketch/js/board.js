@@ -170,12 +170,6 @@
     }
   }
 
-  function paintLatest(st) {
-    var pts = st.pts;
-    if (pts.length === 1) paintSegment(boardCtx, BW, BH, st.color, st.size, pts[0], null);
-    else paintSegment(boardCtx, BW, BH, st.color, st.size, pts[pts.length - 2], pts[pts.length - 1]);
-  }
-
   function renderBoardCanvas() {
     if (boardCtx) paintStrokes(boardCtx, BW, BH, G.strokes);
   }
@@ -432,7 +426,10 @@
   function sendWelcome(clientId) {
     if (!G.host) return;
     G.host.send(clientId, { t: 'state', state: publicState(), welcome: true });
-    G.host.send(clientId, { t: 'canvas_snapshot', strokes: G.strokes });
+    /* 그림 스냅샷은 다시 붙은 '출제자 폰'에만 — 맞히는 학생 폰은 이제 그림 없이 단어만 봐요 (#99101) */
+    if (G.phase === PHASE.PLAYING && G.round && G.round.scribeId === clientId) {
+      G.host.send(clientId, { t: 'canvas_snapshot', strokes: G.strokes });
+    }
   }
 
   /* 연결 해제 표시였던 학생이 다시 살아있는 메시지를 보내면 즉시 '연결됨'(connected=true)으로 복구하고
@@ -543,19 +540,32 @@
     var size = Number(msg.size);
     if (!isFinite(size)) size = PEN_SIZE;
     size = clamp(size, 0.004, 0.09);
-    if (!Array.isArray(msg.p) || msg.p.length < 2) return;
-    var nx = Number(msg.p[0]), ny = Number(msg.p[1]);
-    if (!isFinite(nx) || !isFinite(ny)) return;
-    var pt = [Math.round(clamp(nx, 0, 1) * 10000) / 10000, Math.round(clamp(ny, 0, 1) * 10000) / 10000];
+    /* 한 번에 여러 점(ps — 프레임 단위 묶음 전송) 또는 한 점(p)을 받아요 */
+    var rawPts = (Array.isArray(msg.ps) && msg.ps.length) ? msg.ps : [msg.p];
+    var clean = [];
+    for (var i = 0; i < rawPts.length; i++) {
+      var arr = rawPts[i];
+      if (!Array.isArray(arr) || arr.length < 2) continue;
+      var nx = Number(arr[0]), ny = Number(arr[1]);
+      if (!isFinite(nx) || !isFinite(ny)) continue;
+      clean.push([Math.round(clamp(nx, 0, 1) * 10000) / 10000, Math.round(clamp(ny, 0, 1) * 10000) / 10000]);
+    }
+    if (!clean.length) return;
 
     var st = findStroke(id);
     if (!st) {
       st = { id: id, color: color, size: size, pts: [] };
       G.strokes.push(st);
     }
-    st.pts.push(pt);
-    paintLatest(st);
-    G.host.broadcast({ t: 'draw', id: id, color: st.color, size: st.size, p: pt }, fromId);
+    var prev = st.pts.length ? st.pts[st.pts.length - 1] : null;
+    for (var k = 0; k < clean.length; k++) {
+      st.pts.push(clean[k]);
+      if (!prev) paintSegment(boardCtx, BW, BH, st.color, st.size, clean[k], null);
+      else paintSegment(boardCtx, BW, BH, st.color, st.size, prev, clean[k]);
+      prev = clean[k];
+    }
+    /* 칠판에만 그려요 — 맞히는 학생 폰은 그림을 미러하지 않으므로 draw 브로드캐스트를 끊었어요
+       (학생 40명일 때 초당 수십 번 × 39대 전송하던 부하도 함께 사라짐 · #99101) */
     updatePaperEmpty();
   }
 

@@ -6,7 +6,8 @@
  *                    + 손가락/마우스 캔버스 그림판
  *                    (검정·빨강·파랑·노랑·초록·지우개·전체 지우기·실행취소)
  *                    → 스트로크를 실시간(점 단위) 전송해 칠판에 미러링
- * - 정답 맞히기 : 칠판 그림 미러 + "객관식 4지선다" 또는 "직접 쓰기" + [정답!]
+ * - 정답 맞히기(출제자 제외) : 단어만 크게 — "객관식 4지선다" 단어 보기 또는 "직접 쓰기" 빈칸/알파벳 패드
+ *                    (그림은 칠판 보드에서만 · 폰은 그림 미러 없이 단어에 집중 · #99101)
  * - 정답 비교는 보드(host)가 수행 (대소문자·앞뒤 공백 무시)
  * - 개인정보·DB 저장 0건 (sessionStorage 의 임시 clientId 하나만 사용)
  */
@@ -69,8 +70,8 @@
   var typed = [];           // 직접 쓰기: 터치 패드로 누른 알파벳(대문자) 목록
   var pattern = null;       // 직접 쓰기: 글자 수 빈칸 패턴 ['_','_',' ','-', ...]
 
-  var scribeCanvas, scribeCtx, mirrorCanvas, mirrorCtx;
-  var SW = 1000, SH = 625, MW = 800, MH = 500;
+  var scribeCanvas, scribeCtx;   /* 맞히는 학생 폰은 그림 미러 캔버스가 없어요 (단어만 표시 · #99101) */
+  var SW = 1000, SH = 625;
 
   var tool = { color: '#2b2b33', size: PEN_SIZE };
   var drawing = false;
@@ -146,17 +147,19 @@
     }
   }
 
+  function isScribeNow() {
+    return !!(ST && ST.round && ST.round.scribeId === me.id);
+  }
+
   function paint() {
-    if (scribeCtx) paintStrokes(scribeCtx, SW, SH, strokes);
-    if (mirrorCtx) paintStrokes(mirrorCtx, MW, MH, strokes);
+    /* 출제자 화면(그림판)이 보일 때만 캔버스를 다시 그려요 — 맞히는 학생 폰은 캔버스 작업 0 */
+    if (scribeCtx && !$('#subScribe').hidden) paintStrokes(scribeCtx, SW, SH, strokes);
     updateCanvasHints();
   }
 
   function updateCanvasHints() {
     var sh = $('#scribeCanvasHint');
     if (sh) sh.hidden = strokes.length > 0 || !(ST && ST.phase === 'playing');
-    var mh = $('#mirrorHint');
-    if (mh) mh.hidden = strokes.length > 0;
   }
 
   /* ---------------- 입장 / 퇴장 ---------------- */
@@ -301,10 +304,13 @@
         applyUndo(msg.id);
         break;
       case 'clear':
+        if (!isScribeNow()) break;
         strokes = [];
         paint();
         break;
       case 'canvas_snapshot':
+        /* 다시 붙은 출제자 폰에만 그림을 복원해요 (맞히는 학생 폰은 그림을 받지 않아요) */
+        if (!isScribeNow()) break;
         strokes = (msg.strokes || []).map(function (s) {
           return { id: s.id, color: s.color, size: s.size, pts: (s.pts || []).map(function (p) { return [p[0], p[1]]; }) };
         });
@@ -416,26 +422,27 @@
     if (ST && ST.phase === 'playing') renderGuess(ST);
   }
 
+  /* 맞히는 학생 폰은 그림을 미러하지 않아요 (칠판만 보고, 폰에는 단어만) — 받아도 버려 CPU·발열 ↓ */
   function applyDraw(msg) {
+    if (!isScribeNow() || $('#subScribe').hidden || !scribeCtx) return;
     if (!Array.isArray(msg.p) || msg.p.length < 2) return;
     var st = null;
     for (var i = strokes.length - 1; i >= 0; i--) if (strokes[i].id === msg.id) { st = strokes[i]; break; }
+    var pts = (Array.isArray(msg.ps) && msg.ps.length) ? msg.ps : [msg.p];
     var isNew = false;
     if (!st) { st = { id: msg.id, color: msg.color, size: msg.size, pts: [] }; strokes.push(st); isNew = true; }
-    var pt = [msg.p[0], msg.p[1]];
-    st.pts.push(pt);
-
-    var ctx2 = null, W = 0, H = 0;
-    if (!$('#subGuess').hidden && mirrorCtx) { ctx2 = mirrorCtx; W = MW; H = MH; }
-    else if (!$('#subScribe').hidden && scribeCtx) { ctx2 = scribeCtx; W = SW; H = SH; }
-    if (ctx2) {
-      if (isNew || st.pts.length === 1) paintSegment(ctx2, W, H, st.color, st.size, pt, null);
-      else paintSegment(ctx2, W, H, st.color, st.size, st.pts[st.pts.length - 2], pt);
+    for (var k = 0; k < pts.length; k++) {
+      if (!Array.isArray(pts[k]) || pts[k].length < 2) continue;
+      var pt = [pts[k][0], pts[k][1]];
+      st.pts.push(pt);
+      if (isNew || st.pts.length === 1) paintSegment(scribeCtx, SW, SH, st.color, st.size, pt, null);
+      else paintSegment(scribeCtx, SW, SH, st.color, st.size, st.pts[st.pts.length - 2], pt);
     }
     updateCanvasHints();
   }
 
   function applyUndo(id) {
+    if (!isScribeNow()) return;
     for (var i = strokes.length - 1; i >= 0; i--) {
       if (strokes[i].id === id) { strokes.splice(i, 1); break; }
     }
@@ -469,9 +476,8 @@
       $('#subLobby').hidden = false;
       renderLobby();
     } else if (phase === 'playing' || phase === 'paused') {
-      if (isScribe) { $('#subScribe').hidden = false; renderScribe(); }
+      if (isScribe) { $('#subScribe').hidden = false; renderScribe(); paint(); }
       else { $('#subGuess').hidden = false; renderGuess(state); }
-      paint();
     } else if (phase === 'reveal') {
       $('#subReveal').hidden = false;
       renderReveal(state);
@@ -652,7 +658,8 @@
 
     ['scribeTimer', 'guessTimer'].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) el.textContent = String(sec);
+      var s = String(sec);
+      if (el && el.textContent !== s) el.textContent = s;   /* 같은 숫자로 DOM 갱신 반복 안 함 */
     });
     ['scribeTimerPill', 'guessTimerPill'].forEach(function (id) {
       var pill = document.getElementById(id);
@@ -661,7 +668,7 @@
       pill.classList.toggle('is-stopped', ST.phase === 'paused');
     });
     var psec = document.getElementById('pRevealSec');
-    if (psec) psec.textContent = String(sec);
+    if (psec) { var ps = String(sec); if (psec.textContent !== ps) psec.textContent = ps; }
   }
 
   /* ---------------- 출제자 그림판 ---------------- */
@@ -679,9 +686,29 @@
     ];
   }
 
-  function sendDraw(st, pt) {
+  /* 색 고르기 즉시 반영 (#99102) : pointerdown 핸들러가 tool.color·스와치 활성 클래스를 0ms 로 바꿉니다.
+     예전엔 click 만 써서 iOS 탭 대기(더블탭 확대 판정) + CSS .1s transition 만큼 늦게 바뀌었고,
+     색을 고른 직후 바로 그으면 첫 획이 예전 색으로 나가는 일도 있었어요. */
+  var drawQueue = null, drawRaf = 0;
+  function sendDrawNow(st, pt) {
     if (!net) return;
     net.send({ t: 'draw', id: st.id, color: st.color, size: st.size, p: pt });
+  }
+  /* pointermove 는 초당 60~120번 와요 — 점을 모아서 프레임(≈16ms)마다 한 번만 보내요.
+     (메인 스레드·데이터 채널이 밀려 색 버튼·그리기 반응이 늦어지는 것을 막음) */
+  function queueDraw(st, pt) {
+    if (!net) return;
+    if (!drawQueue || drawQueue.id !== st.id) drawQueue = { id: st.id, color: st.color, size: st.size, pts: [] };
+    drawQueue.pts.push(pt);
+    if (!drawRaf) drawRaf = requestAnimationFrame(flushDraw);
+  }
+  function flushDraw() {
+    if (drawRaf) { cancelAnimationFrame(drawRaf); drawRaf = 0; }
+    var q = drawQueue; drawQueue = null;
+    if (!q || !net || !q.pts.length) return;
+    var msg = { t: 'draw', id: q.id, color: q.color, size: q.size, p: q.pts[q.pts.length - 1] };
+    if (q.pts.length > 1) msg.ps = q.pts;
+    net.send(msg);
   }
 
   function onPointerDown(ev) {
@@ -697,7 +724,7 @@
     var st = { id: id, color: tool.color, size: tool.size, pts: [lastPt] };
     strokes.push(st);
     paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, null);
-    sendDraw(st, lastPt);
+    sendDrawNow(st, lastPt);
     updateCanvasHints();
   }
 
@@ -712,7 +739,7 @@
     st.pts.push(pt);
     paintSegment(scribeCtx, SW, SH, st.color, st.size, lastPt, pt);
     lastPt = pt;
-    sendDraw(st, pt);
+    queueDraw(st, pt);
   }
 
   function onPointerUp(ev) {
@@ -720,6 +747,7 @@
     drawing = false;
     lastPt = null;
     document.body.classList.remove('is-drawing');
+    flushDraw();   /* 마지막 점까지 바로 전송 */
     try { scribeCanvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
   }
 
@@ -852,8 +880,7 @@
     me.id = getClientId();
     scribeCanvas = $('#scribeCanvas');
     scribeCtx = scribeCanvas.getContext('2d');
-    mirrorCanvas = $('#mirrorCanvas');
-    mirrorCtx = mirrorCanvas.getContext('2d');
+    /* 맞히는 학생 폰에는 그림 미러 캔버스가 없어요 (index.html 에서 제거 · #99101) */
 
     var params = new URLSearchParams(location.search);
     if (params.get('room')) $('#inputRoom').value = cleanCode(params.get('room'));
@@ -874,14 +901,29 @@
     });
     $('#btnBackToJoin').addEventListener('click', backToJoin);
 
-    /* 출제자 도구 */
+    /* 출제자 도구 — 색은 손끝이 닿는 즉시(pointerdown) 바꿔요 (탭 지연 0ms · #99102) */
+    function pickColor(btn) {
+      var c = btn.getAttribute('data-color');
+      if (!c || tool.color === c) return;
+      tool.color = c;
+      tool.size = c === 'erase' ? ERASER_SIZE : PEN_SIZE;
+      var all = $$('#palette .swatch');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-active', all[i] === btn);
+    }
     $$('#palette .swatch').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var c = btn.getAttribute('data-color');
-        tool.color = c;
-        tool.size = c === 'erase' ? ERASER_SIZE : PEN_SIZE;
-        $$('#palette .swatch').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-      });
+      if (window.PointerEvent) {
+        btn.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          ev.preventDefault();   /* 300ms 탭 대기·고스트 클릭·포커스 이동 차단 */
+          pickColor(btn);
+        }, { passive: false });
+      } else {
+        /* PointerEvent 가 없는 아주 오래된 브라우저 폴백 */
+        btn.addEventListener('touchstart', function () { pickColor(btn); }, { passive: true });
+      }
+      /* 키보드(Enter/Space)와 pointer 이벤트가 없는 브라우저용 — 이미 고른 색이면 아무 일도 안 함 */
+      btn.addEventListener('click', function () { pickColor(btn); });
+      btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     });
     $('#btnUndo').addEventListener('click', function () { if (canDraw() && net) net.send({ t: 'undo_req' }); });
     $('#btnClear').addEventListener('click', function () { if (canDraw() && net) net.send({ t: 'clear_req' }); });
