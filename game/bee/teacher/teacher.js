@@ -154,14 +154,10 @@
   }
   function renderQR() {
     var url = buildBoardUrl();
-    try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 248, quiet: 4, dark: '#241F45', light: '#FFFFFF' }); }
-    catch (e) { console.error('QR error', e); }
     $('#urlText').textContent = url;
     $('#urlText').title = url;
     var lv = CORE.levelById(st.levelId);
     var si = scopeInfo(), mi = modeInfo();
-    $('#qrWho').innerHTML = '<b>' + esc(si.badge) + ' · ' + esc(si.title) + '</b><br><small style="color:var(--ink-soft)">칠판 보드 · ' + esc(lv.name) + ' · Set ' + st.from + '~' + st.to + ' · ' + st.time + '초 · ' +
-      (st.teamCount ? st.teamCount + '팀전' : '개인전') + (mi.isScore ? ' · 다득점 ' + mi.totalRounds + '라운드' : ' · 서바이벌') + '</small>';
     $('#openBoard').href = url;
     $('#openStudent').href = buildStudentUrl();
     $('#tSummary').innerHTML = badgeHTML(si, mi) + ' <b>' + esc(si.title) + '</b><br>' +

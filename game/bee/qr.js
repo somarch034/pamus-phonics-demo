@@ -394,5 +394,23 @@
     return res;
   }
 
-  global.ChaeumQR = { encode: encode, draw: draw };
+  /** Vector SVG QR — crisp on any zoom · square 1:1 viewBox with quiet zone */
+  function toSvg(text, opts) {
+    opts = opts || {};
+    var qr = encode(text);
+    var quiet = opts.quiet == null ? 4 : opts.quiet;
+    var n = qr.size + quiet * 2;
+    var sizePx = opts.size || 320;
+    var light = opts.light || '#ffffff';
+    var dark = opts.dark || '#241F45';
+    var d = [];
+    for (var y = 0; y < qr.size; y++) for (var x = 0; x < qr.size; x++) {
+      if (qr.modules[y][x]) d.push('M' + (x + quiet) + ',' + (y + quiet) + 'h1v1h-1z');
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" width="' + sizePx + '" height="' + sizePx + '" shape-rendering="crispEdges" role="img" aria-label="QR 코드">' +
+      '<rect width="' + n + '" height="' + n + '" fill="' + light + '"/>' +
+      '<path d="' + d.join('') + '" fill="' + dark + '"/></svg>';
+  }
+
+  global.ChaeumQR = { encode: encode, draw: draw, toSvg: toSvg };
 })(typeof window !== 'undefined' ? window : this);

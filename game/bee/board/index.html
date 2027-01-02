@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../../assets/img/favicon_logo_leaders.png">
 <link rel="stylesheet" href="../bee.css?v=5">
-<link rel="stylesheet" href="board.css?v=6">
+<link rel="stylesheet" href="board.css?v=7">
 </head>
 <body class="board-page">
 
@@ -73,7 +73,7 @@
         <span class="step-num">1</span>
         <div class="step-txt">
           <b>선생님 준비 모드</b>
-          <small>대회 설정 · 학생 명단 · 4자리 코드를 준비하고 <em>[👑 대회 열기!]</em>를 눌러요</small>
+          <small>대회 설정 · 학생 명단 · 4자리 코드를 준비하고 <em>[📱 QR 열기]</em> 또는 <em>[👑 대회 열기!]</em>를 눌러요</small>
         </div>
       </div>
       <div class="b-comp-ribbon academy" id="lobbyRibbon">
@@ -144,10 +144,17 @@
       </div>
     </div>
 
-    <div class="setup-cta">
-      <p class="setup-cta-note">설정 · 명단 · 코드는 이 브라우저에 자동 저장돼요 — 새로고침해도 그대로!<br>
-        <b>[👑 대회 열기!]</b>를 누르면 준비 화면이 사라지고, 깨끗한 <b>5×5 대회 칠판</b>이 열려요.</p>
-      <button type="button" class="btn royal-cta" id="openHallBtn"><span class="cta-crown" aria-hidden="true">👑</span> 대회 열기!</button>
+    <div class="setup-cta" id="setupCta">
+      <div class="setup-cta-info">
+        <p class="setup-cta-note">설정 · 명단 · 코드는 자동 저장돼요 — 새로고침해도 그대로!</p>
+        <p class="save-line"><span class="save-badge" id="saveStatus" aria-live="polite">💾 저장됨 · 방금</span></p>
+      </div>
+      <div class="setup-cta-btns">
+        <button type="button" class="btn ghost cta-mini" id="openSavesBtn">📂 저장 목록</button>
+        <button type="button" class="btn save-btn" id="saveNowBtn">💾 저장</button>
+        <button type="button" class="btn qr-open-btn" id="openQrBtn">📱 QR 열기</button>
+        <button type="button" class="btn royal-cta" id="openHallBtn"><span class="cta-crown" aria-hidden="true">👑</span> 대회 열기!</button>
+      </div>
     </div>
   </section>
 
@@ -159,29 +166,19 @@
           <span class="scope-badge academy" id="hallScopeBadge"><svg class="sb-ico ico-academy" aria-hidden="true"><use href="#icoCrown"/></svg><svg class="sb-ico ico-class" aria-hidden="true"><use href="#icoClass"/></svg><b>학원 대회</b></span>
           <span class="mode-badge survival" id="hallModeBadge"><svg class="sb-ico ico-survival" aria-hidden="true"><use href="#icoShield"/></svg><svg class="sb-ico ico-score" aria-hidden="true"><use href="#icoStar"/></svg><b>서바이벌</b></span>
           <span class="hall-count" id="hallCount">입장 <b>0</b>명 · 명단 <b>0</b>명</span>
+          <span class="hall-room-tag" id="hallRoomTag">방 코드 ----</span>
         </div>
         <b class="hall-title" id="hallTitle">제1회 채움 스펠링비 챔피언십</b>
         <span class="hall-meta" id="hallMeta"></span>
       </div>
       <div class="hall-actions">
         <button type="button" class="btn ghost hall-edit-btn" id="hallEditBtn">⚙️ 설정 수정</button>
+        <button type="button" class="btn ghost hall-qr-btn" id="hallQrBtn">📱 QR 열기</button>
         <button type="button" class="btn primary big hall-start-btn" id="hallStartBtn">🎮 대회 시작!</button>
       </div>
     </div>
 
     <div class="hall-main">
-      <aside class="b-panel hall-side frame-gold">
-        <h2 class="b-panel-title">학생 폰으로 QR을 찍어요!</h2>
-        <div class="b-qr-frame hall-qr"><canvas id="qrCanvas" aria-label="학생 참가 QR 코드"></canvas></div>
-        <div class="b-room">방 코드 <b id="roomCode">----</b></div>
-        <div class="url-row">
-          <div class="url-pill" id="joinUrlText">…</div>
-          <button type="button" class="btn ghost small" id="copyLinkBtn">복사</button>
-        </div>
-        <p class="b-hint">칠판에서 <b>내 이름 아래 #4자리 코드</b>를 폰에 입력해요!</p>
-        <button type="button" class="btn ghost small hall-newroom" id="newRoomBtn">새 방 코드</button>
-        <img class="b-qr-bee" src="../img/royal_bee.svg?v=3" alt="">
-      </aside>
       <div class="hall-grid-wrap frame-royal">
         <div class="hall-grid" id="hallGrid" aria-label="5×5 대회 참가자 칠판"></div>
       </div>
@@ -200,6 +197,44 @@
 
 <p class="foot b-foot">© 2026 리더스채움학원 · CHAEUM STUDIOS</p>
 <svg class="hc-band hc-bottom" id="hcBottom" aria-hidden="true"></svg>
+
+  <!-- ================================================================ STEP 1.5 · [📱 QR 열기] 전용 입장 창 -->
+  <section id="qrView" class="b-qr" role="dialog" aria-modal="true" aria-label="학생 입장 QR 창" hidden>
+    <header class="qr-head">
+      <div class="qr-head-title">
+        <span class="step-num qr-step">QR</span>
+        <div class="step-txt">
+          <b>학생 입장 — QR을 찍고 내 번호를 입력해요!</b>
+          <small>학생은 이 창의 <em>내 이름 아래 #4자리 번호</em>를 폰에 입력해요 · 입장하면 <em>✓ 입장 완료</em>(초록)로 바뀌어요!</small>
+        </div>
+      </div>
+      <div class="qr-head-btns">
+        <button type="button" class="btn ghost qr-back-btn" id="qrBackBtn">← 설정으로 돌아가기</button>
+        <button type="button" class="btn primary big qr-start-btn" id="qrStartBtn"><span class="cta-crown" aria-hidden="true">👑</span> 대회 열기!</button>
+      </div>
+    </header>
+    <div class="qr-body">
+      <aside class="qr-panel frame-gold">
+        <h2 class="qr-panel-title">폰 카메라로 QR을 찍어요!</h2>
+        <div class="qr-vector" id="qrSvgBox" aria-label="학생 참가 QR 코드"></div>
+        <div class="qr-room">방 코드 <b id="qrRoomCode">----</b></div>
+        <div class="url-row">
+          <div class="url-pill" id="qrUrlText">…</div>
+          <button type="button" class="btn ghost small" id="qrCopyBtn">복사</button>
+        </div>
+        <p class="qr-hint">QR을 찍으면 방 코드가 자동으로 채워져요!<br>그다음 <b>내 이름 아래 #4자리 번호</b>를 입력!</p>
+        <button type="button" class="btn ghost small qr-newroom" id="qrNewRoomBtn">🔄 새 방 코드</button>
+      </aside>
+      <div class="qr-grid-wrap frame-royal">
+        <div class="qr-topbar">
+          <span class="qr-count" id="qrCount">입장 <b>0</b>명 · 명단 <b>0</b>명</span>
+          <span class="qr-tip">학생이 입장하면 카드가 <b>금색 + ✓ 입장 완료</b>로 빛나요!</span>
+        </div>
+        <div class="qr-grid" id="qrGrid" aria-label="학생 번호 카드 5×5"></div>
+      </div>
+    </div>
+  </section>
+
 
 <!-- ======================================================= ROSTER EDIT MODAL -->
 <div class="modal" id="rosterEdit" role="dialog" aria-modal="true" hidden>
@@ -233,6 +268,37 @@
     <div class="win-actions">
       <button type="button" class="btn ghost" id="reCancelBtn">취소</button>
       <button type="button" class="btn primary" id="reSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================= SAVE LIST MODAL -->
+<div class="modal" id="saveModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card sv-card">
+    <p class="win-kicker">SAVE · 저장 목록</p>
+    <h2 class="win-title">📂 저장 목록 — 반·선생님별 세팅</h2>
+    <p class="win-sub">지금 세팅(대회 설정 + 학생 명단 + #4자리 번호 + 학생별 시험범위)을 이름을 붙여 저장해 두고, 언제든 그대로 불러와요!</p>
+    <p class="sv-current" id="saveCurSummary"></p>
+    <div class="sv-add">
+      <label class="sv-field sv-field-name"><span>저장 이름 (반·선생님별)</span>
+        <input id="saveNameInput" class="sv-input" type="text" maxlength="30" autocomplete="off" placeholder="예: 켈리쌤 초등 A반 · 제1회 겨울방학">
+      </label>
+      <label class="sv-field"><span>메모 (선택 — 선생님·요일 등)</span>
+        <input id="saveMemoInput" class="sv-input" type="text" maxlength="40" autocomplete="off" placeholder="예: 화요일 7시 · 2학년">
+      </label>
+      <button type="button" class="btn primary sv-save-btn" id="savePresetBtn">💾 이 이름으로 저장</button>
+    </div>
+    <p class="sv-err" id="saveErr" role="alert"></p>
+    <div class="sv-list" id="saveList"></div>
+    <div class="sv-file-row">
+      <button type="button" class="btn ghost small" id="exportSavesBtn">⬇ 파일로 내보내기</button>
+      <button type="button" class="btn ghost small" id="importSavesBtn">⬆ 파일 가져오기</button>
+      <input type="file" id="saveFileInput" accept=".json,application/json" hidden>
+    </div>
+    <p class="sv-note">저장 목록은 이 브라우저에 보관돼요 · 다른 기기(아이패드·노트북)로 옮길 때는 <b>파일로 내보내기 → 가져오기</b>!</p>
+    <div class="win-actions">
+      <button type="button" class="btn ghost" id="saveCloseBtn">닫기</button>
+      <button type="button" class="btn primary" id="saveNowBtn2">💾 지금 세팅 저장</button>
     </div>
   </div>
 </div>
@@ -321,9 +387,9 @@
 <script src="../data.js?v=2"></script>
 <script src="../config.js?v=3"></script>
 <script src="../core.js?v=5"></script>
-<script src="../qr.js?v=3"></script>
+<script src="../qr.js?v=4"></script>
 <script src="../sfx.js?v=4"></script>
 <script src="../realtime.js?v=4"></script>
-<script src="board.js?v=6"></script>
+<script src="board.js?v=7"></script>
 </body>
 </html>

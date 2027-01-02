@@ -22,6 +22,7 @@
   var LS_KEY = 'chaeum_bee_board_v1';
   var LS_ROSTER = 'chaeum_bee_roster_v1';
   var LS_STEP = 'chaeum_bee_step';      // STEP 1 준비 모드 | STEP 2 대회 칠판 (sessionStorage)
+  var LS_SAVES = 'chaeum_bee_saves_v1'; // 이름 붙인 저장 목록(반·선생님별 프리셋)
   var BGM_LS = 'chaeum_bee_bgm';
   var BGM_TRACK_LS = 'chaeum_bee_bgm_track';
   var MAX = CFG.maxPlayers || 25;
@@ -45,7 +46,10 @@
     reEditRid: null, reDeleteArm: 0,
     roundStartedAt: 0, pausedAt: 0, finishArm: false, finishArmTimer: null,
     _urlScope: false, _lsScope: false, _urlMode: false, _lsMode: false,
-    uiStep: 'setup'             // lobby 단계의 화면: setup(선생님 준비 모드) | hall(대회 열기 5×5 칠판)
+    uiStep: 'setup',            // lobby 단계의 화면: setup(선생님 준비 모드) | hall(대회 열기 5×5 칠판)
+    qrOpen: false,              // [📱 QR 열기] 전용 입장 창이 떠 있는지
+    savedAt: 0, _lastRosterJson: '', _lastSettingsJson: '',
+    activeSaveId: null, svDelId: null, svDelArm: 0
   };
 
   /* ---------------------------------------------------------------- helpers */
@@ -144,26 +148,36 @@
   /* ======================================================================
      ROSTER PERSISTENCE (이 브라우저에 영구 저장 · 리셋 전까지 유지)
      ====================================================================== */
+  function rosterPayload() {
+    if (!B.savedAt) B.savedAt = Date.now();
+    return {
+      v: 2, savedAt: B.savedAt,
+      config: {
+        levelId: B.levelId, from: B.from, to: B.to,
+        scope: B.scope, label: B.labels[B.scope] || '',
+        labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
+        gameMode: B.gameMode, totalRounds: B.totalRounds
+      },
+      roster: B.roster.map(function (e) {
+        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom };
+      })
+    };
+  }
   function saveRoster() {
     try {
-      localStorage.setItem(LS_ROSTER, JSON.stringify({
-        v: 2, savedAt: Date.now(),
-        config: {
-          levelId: B.levelId, from: B.from, to: B.to,
-          scope: B.scope, label: B.labels[B.scope] || '',
-          labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
-          gameMode: B.gameMode, totalRounds: B.totalRounds
-        },
-        roster: B.roster.map(function (e) {
-          return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom };
-        })
-      }));
+      var p = rosterPayload();
+      var js = JSON.stringify(p);
+      if (B._lastRosterJson && js !== B._lastRosterJson) { B.savedAt = Date.now(); p.savedAt = B.savedAt; js = JSON.stringify(p); }
+      B._lastRosterJson = js;
+      localStorage.setItem(LS_ROSTER, js);
+      updateSaveStatus();
     } catch (e) { }
   }
   function loadRoster() {
     var o = null;
     try { o = JSON.parse(localStorage.getItem(LS_ROSTER) || 'null'); } catch (e) { o = null; }
     if (!o) return;
+    if (o.savedAt) B.savedAt = +o.savedAt || 0;
     if (o.config && params.get('level') == null) {
       var c = CORE.normalizeConfig({
         levelId: o.config.levelId,
@@ -267,14 +281,21 @@
     B.levelId = c.levelId; B.from = c.from; B.to = c.to; B.timeSec = c.time; B.teamCount = c.teamCount;
     rebuildPool();
   }
+  function settingsPayload() {
+    return {
+      levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
+      scope: B.scope, label: B.labels[B.scope] || '',
+      labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
+      gameMode: B.gameMode, totalRounds: B.totalRounds
+    };
+  }
   function saveSettings() {
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify({
-        levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
-        scope: B.scope, label: B.labels[B.scope] || '',
-        labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
-        gameMode: B.gameMode, totalRounds: B.totalRounds
-      }));
+      var js = JSON.stringify(settingsPayload());
+      if (B._lastSettingsJson && js !== B._lastSettingsJson) B.savedAt = Date.now();
+      B._lastSettingsJson = js;
+      localStorage.setItem(LS_KEY, js);
+      updateSaveStatus();
     } catch (e) { }
   }
   function rebuildPool() { B.pool = CORE.rangeWords(B.levelId, B.from, B.to); }
@@ -289,13 +310,51 @@
   function renderQR() {
     var url = joinUrl();
     if (B.qrKey !== url) {
-      try { window.ChaeumQR.draw($('#qrCanvas'), url, { target: 432, quiet: 4, dark: '#241F45', light: '#FFFFFF' }); }
-      catch (e) { console.error('QR error', e); }
+      var box = $('#qrSvgBox');
+      if (box) {
+        try { box.innerHTML = window.ChaeumQR.toSvg(url, { size: 720, quiet: 4, dark: '#241F45', light: '#FFFFFF' }); }
+        catch (e) { console.error('QR error', e); }
+      }
       B.qrKey = url;
     }
-    $('#joinUrlText').textContent = url;
-    $('#joinUrlText').title = url;
-    $('#roomCode').textContent = B.room;
+    var ut = $('#qrUrlText'); if (ut) { ut.textContent = url; ut.title = url; }
+    var rc = $('#qrRoomCode'); if (rc) rc.textContent = B.room;
+    var hr = $('#hallRoomTag'); if (hr) hr.textContent = '방 코드 ' + B.room;
+  }
+  function copyJoinUrl() {
+    var url = joinUrl();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
+      else { var ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      toast('링크를 복사했어요!', 1400);
+    } catch (e) { toast('복사가 안 돼요. 링크를 길게 눌러 복사해 주세요.', 2000); }
+  }
+
+  /* ---------- 저장 시각 배지 ---------- */
+  function fmtClock(ts) {
+    var d = new Date(ts); var hh = d.getHours(), mm = d.getMinutes();
+    var ampm = hh < 12 ? '오전' : '오후'; var h12 = hh % 12 || 12;
+    return ampm + ' ' + h12 + ':' + pad2(mm);
+  }
+  function fmtSavedAgo(ts) {
+    if (!ts) return '아직 저장 전';
+    if (Date.now() - ts < 60000) return '방금';
+    return fmtClock(ts);
+  }
+  function fmtStamp(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + fmtClock(ts);
+  }
+  function updateSaveStatus() {
+    var el = $('#saveStatus'); if (!el) return;
+    el.textContent = '💾 저장됨 · ' + fmtSavedAgo(B.savedAt);
+    var cur = $('#saveCurSummary');
+    if (cur && $('#saveModal') && !$('#saveModal').hidden) renderSaveCurrentSummary();
+  }
+  function flashSaveStatus() {
+    var el = $('#saveStatus'); if (!el) return;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
 
   /* select 채우기 */
@@ -905,6 +964,7 @@
 
   function startRound() {
     if (B.phase === 'round') return;
+    B.qrOpen = false;
     if (B.phase === 'lobby' || B.phase === 'winner') {
       B.players.forEach(function (p) {
         p.alive = true; p.result = null; p.answered = false; p.hasWord = false;
@@ -1071,20 +1131,306 @@
      RENDER
      ====================================================================== */
   /* ======================================================================
+     SAVE · 명시적 [💾 저장] + 이름별 저장 목록(프리셋) + JSON 파일 백업
+     ====================================================================== */
+  function currentSnapshot() {
+    return {
+      config: {
+        levelId: B.levelId, from: B.from, to: B.to, time: B.timeSec, teamCount: B.teamCount,
+        scope: B.scope, label: B.labels[B.scope] || '',
+        labels: { academy: B.labels.academy || '', 'class': B.labels['class'] || '' },
+        gameMode: B.gameMode, totalRounds: B.totalRounds
+      },
+      roster: B.roster.map(function (e) {
+        return { rid: e.rid, code: e.code, name: e.name, slot: e.slot, levelId: e.levelId, from: e.from, to: e.to, custom: !!e.custom };
+      })
+    };
+  }
+  function loadSaves() {
+    try {
+      var o = JSON.parse(localStorage.getItem(LS_SAVES) || '[]');
+      if (!Array.isArray(o)) o = (o && Array.isArray(o.items)) ? o.items : [];
+      return o.filter(function (p) { return p && p.name && p.data; });
+    } catch (e) { return []; }
+  }
+  function persistSaves(list) {
+    try { localStorage.setItem(LS_SAVES, JSON.stringify(list)); } catch (e) { }
+  }
+  function configSummaryOf(c) {
+    if (!c) return '';
+    var lv = CORE.levelById(c.levelId);
+    var si = CORE.scopeInfo(c.scope, (c.labels && c.labels[c.scope]) || c.label || '');
+    var mi = CORE.modeInfo(c.gameMode, c.totalRounds);
+    return si.title + ' · ' + (lv ? lv.name : c.levelId) + ' Set ' + c.from + '~' + c.to + ' · ' + c.time + '초 · ' +
+      (c.teamCount ? ('팀전 ' + c.teamCount + '팀') : '개인전') + ' · ' + (mi.isScore ? ('다득점 ' + mi.totalRounds + 'R') : '서바이벌');
+  }
+  function saveNow(silent) {
+    if (B.phase !== 'lobby') return;
+    B.savedAt = Date.now();
+    saveSettings(); saveRoster();
+    try {
+      var p = rosterPayload(); p.savedAt = B.savedAt;
+      B._lastRosterJson = JSON.stringify(p);
+      localStorage.setItem(LS_ROSTER, B._lastRosterJson);
+    } catch (e) { }
+    updateSaveStatus();
+    flashSaveStatus();
+    if (!silent) toast('저장됐어요! (방금)', 1800);
+    if ($('#saveModal') && !$('#saveModal').hidden) renderSaveCurrentSummary();
+  }
+  function renderSaveCurrentSummary() {
+    var el = $('#saveCurSummary'); if (!el) return;
+    el.textContent = '지금 세팅: ' + configSummaryOf(currentSnapshot().config) + ' · 학생 ' + B.roster.length + '/' + MAX + '명 · 💾 ' + fmtSavedAgo(B.savedAt) + ' 저장';
+  }
+  function renderSaveList() {
+    var list = loadSaves();
+    var box = $('#saveList'); if (!box) return;
+    if (!list.length) {
+      box.innerHTML = '<div class="sv-empty">아직 저장된 세팅이 없어요 — 위에 이름(예: 켈리쌤 초등 A반)을 적고 <b>[💾 이 이름으로 저장]</b>을 눌러 보세요!</div>';
+      return;
+    }
+    var html = '';
+    list.forEach(function (p) {
+      var snap = p.data || {};
+      var n = (snap.roster || []).length;
+      html += '<div class="sv-item' + (B.activeSaveId === p.id ? ' active' : '') + '" data-sid="' + esc(p.id) + '">' +
+        '<div class="sv-item-main">' +
+          '<div class="sv-item-name">' + esc(p.name) + (B.activeSaveId === p.id ? '<span class="sv-on">지금 적용 중</span>' : '') + '</div>' +
+          (p.memo ? '<div class="sv-item-memo">📝 ' + esc(p.memo) + '</div>' : '') +
+          '<div class="sv-item-meta">학생 ' + n + '명 · ' + esc(configSummaryOf(snap.config)) + ' · ' + esc(fmtStamp(p.at)) + '</div>' +
+        '</div>' +
+        '<div class="sv-item-btns">' +
+          '<button type="button" class="btn primary sv-load" data-load="' + esc(p.id) + '">불러오기</button>' +
+          '<button type="button" class="btn danger sv-del" data-del="' + esc(p.id) + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-load]'), function (btn) {
+      btn.addEventListener('click', function () { loadPreset(this.dataset.load); });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function (btn) {
+      btn.addEventListener('click', function () { onDeletePreset(this); });
+    });
+  }
+  function svMsg(m, ok) {
+    var err = $('#saveErr'); if (!err) return;
+    err.style.color = ok ? '#9FE6B4' : '#FFB3B3';
+    err.textContent = m || '';
+  }
+  function openSaveModal() {
+    if (B.phase !== 'lobby') return;
+    svMsg('');
+    renderSaveCurrentSummary(); renderSaveList();
+    $('#saveModal').hidden = false;
+    try { $('#saveNameInput').focus(); } catch (e) { }
+  }
+  function closeSaveModal() {
+    var m = $('#saveModal'); if (m) m.hidden = true;
+    B.svDelId = null; B.svDelArm = 0;
+  }
+  function savePreset() {
+    var nameEl = $('#saveNameInput'), memoEl = $('#saveMemoInput');
+    var name = ((nameEl && nameEl.value) || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    var memo = ((memoEl && memoEl.value) || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name) { svMsg('저장 이름을 적어 주세요! (예: 켈리쌤 초등 A반)'); try { nameEl.focus(); } catch (e) { } return; }
+    var list = loadSaves();
+    var same = null;
+    for (var i = 0; i < list.length; i++) if (nameKey(list[i].name) === nameKey(name)) { same = list[i]; break; }
+    var snap = currentSnapshot();
+    var item;
+    if (same) {
+      same.name = name; same.memo = memo; same.at = Date.now(); same.data = snap; item = same;
+    } else {
+      item = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, memo: memo, at: Date.now(), data: snap };
+      list.unshift(item);
+    }
+    list.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    persistSaves(list);
+    B.activeSaveId = item.id;
+    saveNow(true);
+    if (nameEl) nameEl.value = '';
+    if (memoEl) memoEl.value = '';
+    renderSaveList(); renderSaveCurrentSummary();
+    svMsg(same ? ("'" + item.name + "' 저장을 새 내용으로 바꿨어요!") : ("'" + item.name + "' 저장 완료!"), true);
+    toast("'" + item.name + "' 저장됐어요!", 1900);
+  }
+  function onDeletePreset(btn) {
+    var id = btn.dataset.del;
+    if (B.svDelId !== id || !B.svDelArm) {
+      B.svDelId = id; B.svDelArm = 1;
+      btn.textContent = '정말 삭제?';
+      var cur = btn, cid = id;
+      setTimeout(function () {
+        if (B.svDelId === cid && B.svDelArm) { B.svDelId = null; B.svDelArm = 0; try { if (cur.isConnected) cur.textContent = '삭제'; } catch (e) { } }
+      }, 2800);
+      return;
+    }
+    B.svDelId = null; B.svDelArm = 0;
+    var list = loadSaves().filter(function (p) { return p.id !== id; });
+    persistSaves(list);
+    if (B.activeSaveId === id) B.activeSaveId = null;
+    renderSaveList();
+    svMsg('저장을 삭제했어요.', true);
+    toast('저장을 삭제했어요', 1400);
+  }
+  function normRosterArray(arr) {
+    var out = [], usedSlot = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (r) {
+      if (!r || !r.name) return;
+      var lv = CORE.levelById(r.levelId) || CORE.levels()[0];
+      if (!lv) return;
+      var n = lv.sets.length;
+      var from = CORE.clamp(r.from || 1, 1, n), to = CORE.clamp(r.to || n, 1, n);
+      if (from > to) { var t = from; from = to; to = t; }
+      var name = String(r.name).trim().replace(/\s+/g, ' ').slice(0, 10);
+      if (!name || out.some(function (x) { return nameKey(x.name) === nameKey(name); })) return;
+      var code = String(r.code || '').replace(/\D/g, '').slice(0, 4);
+      if (code.length !== 4 || out.some(function (x) { return x.code === code; })) {
+        do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (out.some(function (x) { return x.code === code; }));
+      }
+      var slot = +r.slot;
+      if (!(slot >= 0 && slot < MAX) || usedSlot[slot]) slot = -1; else usedSlot[slot] = 1;
+      out.push({ rid: r.rid || genRid(), code: code, name: name, slot: slot, levelId: lv.id, from: from, to: to, custom: !!r.custom });
+    });
+    out.forEach(function (e) {
+      if (e.slot >= 0) return;
+      for (var s = 0; s < MAX; s++) if (!usedSlot[s]) { e.slot = s; usedSlot[s] = 1; break; }
+    });
+    return out;
+  }
+  function applySnapshot(snap) {
+    if (!snap) return;
+    var c = snap.config || {};
+    var labels = (c.labels && typeof c.labels === 'object') ? c.labels : null;
+    var rawLabel = labels ? (labels[c.scope] != null ? labels[c.scope] : '') : (c.label || '');
+    var nc = CORE.normalizeConfig({
+      levelId: c.levelId, from: c.from, to: c.to, time: c.time, teamCount: c.teamCount,
+      scope: c.scope, label: rawLabel, gameMode: c.gameMode, totalRounds: c.totalRounds
+    });
+    B.levelId = nc.levelId; B.from = nc.from; B.to = nc.to; B.timeSec = nc.time; B.teamCount = nc.teamCount;
+    B.scope = nc.scope; B.gameMode = nc.gameMode; B.totalRounds = nc.totalRounds;
+    B.labels = {
+      academy: CORE.cleanLabel(labels ? labels.academy : (nc.scope !== 'class' ? c.label : ''), 'academy'),
+      'class': CORE.cleanLabel(labels ? labels['class'] : (nc.scope === 'class' ? c.label : ''), 'class')
+    };
+    rebuildPool();
+    B.roster = normRosterArray(snap.roster);
+    var keep = B.roster.map(function (x) { return x.rid; });
+    var gone = B.players.filter(function (p) { return p.rid && keep.indexOf(p.rid) < 0; });
+    gone.forEach(function (p) {
+      try { B.rt.send({ type: 'kicked', _to: p.id, playerId: p.id }); } catch (e) { }
+      clearGoneTimer(p.id);
+    });
+    if (gone.length) B.players = B.players.filter(function (p) { return !(p.rid && keep.indexOf(p.rid) < 0); });
+    B.players.forEach(function (p) {
+      if (p.rid) { var e = findRosterByRid(p.rid); if (e) syncPlayerFromEntry(p, e); }
+      else { p.levelId = B.levelId; p.from = B.from; p.to = B.to; }
+    });
+    if (B.teamCount) CORE.assignTeamsRoundRobin(B.players, B.teamCount);
+    else B.players.forEach(function (p) { p.team = -1; });
+    fillLevelSelect(); fillSetSelects(); fillTimeSelect(); fillTeamSelect();
+    B.qrKey = '';
+    saveSettings(); saveRoster(); syncUrl();
+    broadcastState(); renderAll();
+  }
+  function loadPreset(id) {
+    var list = loadSaves(), p = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { p = list[i]; break; }
+    if (!p || !p.data) return;
+    applySnapshot(p.data);
+    B.activeSaveId = p.id;
+    saveNow(true);
+    closeSaveModal();
+    toast("'" + p.name + "' 저장을 불러왔어요!", 2000);
+  }
+  function exportSaves() {
+    var payload = {
+      app: 'chaeum-spelling-bee-saves', v: 1, exportedAt: new Date().toISOString(),
+      current: currentSnapshot(), presets: loadSaves()
+    };
+    var d = new Date();
+    var fname = '채움_스펠링비_저장_' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.json';
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(url); } catch (e) { } }, 900);
+      svMsg('⬇ ' + fname + ' 내보내기 완료!', true);
+      toast('저장 목록과 지금 세팅을 파일로 내보냈어요!', 2200);
+    } catch (e) { svMsg('내보내기가 안 돼요: ' + (e && e.message ? e.message : e)); }
+  }
+  function importSavesFile(file) {
+    if (!file) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var o = null;
+      try { o = JSON.parse(String(rd.result || '')); } catch (e) { o = null; }
+      if (!o || typeof o !== 'object') return svMsg('JSON 파일을 읽지 못했어요. 내보낸 파일(.json)을 골라 주세요.');
+      var presets = Array.isArray(o.presets) ? o.presets : (Array.isArray(o.items) ? o.items : []);
+      var cur = o.current || ((o.config && o.roster) ? { config: o.config, roster: o.roster } : null);
+      if (!presets.length && !cur) return svMsg('이 파일에는 불러올 세팅이 없어요.');
+      var list = loadSaves();
+      var added = 0, updated = 0;
+      presets.forEach(function (p) {
+        if (!p || !p.name || !p.data) return;
+        var idx = -1;
+        for (var i = 0; i < list.length; i++) if (list[i].name === p.name || (p.id && list[i].id === p.id)) { idx = i; break; }
+        var item = {
+          id: p.id || ('s' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+          name: String(p.name).slice(0, 30), memo: String(p.memo || '').slice(0, 40), at: +p.at || Date.now(), data: p.data
+        };
+        if (idx >= 0) { list[idx] = item; updated++; } else { list.push(item); added++; }
+      });
+      list.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+      persistSaves(list);
+      if (cur) applySnapshot(cur);
+      saveNow(true);
+      renderSaveList(); renderSaveCurrentSummary();
+      svMsg('파일에서 저장 ' + (added + updated) + '개' + (cur ? ' + 지금 세팅' : '') + '을 가져왔어요!', true);
+      toast('파일에서 저장 목록을 가져왔어요!' + (cur ? ' 지금 세팅도 적용!' : ''), 2300);
+    };
+    rd.onerror = function () { svMsg('파일을 읽지 못했어요.'); };
+    rd.readAsText(file);
+  }
+
+  /* ======================================================================
      STEP 1 (선생님 준비 모드) ↔ STEP 2 (대회 열기 5×5 칠판)
      ====================================================================== */
   function saveStep() { try { sessionStorage.setItem(LS_STEP, B.uiStep); } catch (e) { } }
   function isHall() { return B.phase === 'lobby' && B.uiStep === 'hall'; }
-  function openHall() {
+  function openQr() {
     if (B.phase !== 'lobby') return;
-    B.uiStep = 'hall'; saveStep(); B.qrKey = '';
+    B.qrOpen = true;
+    closeSaveModal();
     renderAll();
     try { SFX.blip(); } catch (e) { }
-    toast('대회 칠판을 열었어요! 학생은 QR을 찍거나 칠판의 #4자리 코드를 폰에 입력해요.', 2400);
+  }
+  function closeQr() {
+    if (!B.qrOpen) return;
+    B.qrOpen = false; B.uiStep = 'setup'; saveStep();
+    renderAll();
+    try { SFX.pop(); } catch (e) { }
+  }
+  function qrStartHall() {
+    if (B.phase !== 'lobby') return;
+    B.qrOpen = false; B.uiStep = 'hall'; saveStep(); B.qrKey = '';
+    renderAll();
+    try { SFX.blip(); } catch (e) { }
+    toast('대회 칠판을 열었어요! 학생이 다 들어왔으면 [🎮 대회 시작!]을 눌러요.', 2200);
+  }
+  function openHall() {
+    if (B.phase !== 'lobby') return;
+    B.qrOpen = false; B.uiStep = 'hall'; saveStep(); B.qrKey = '';
+    renderAll();
+    try { SFX.blip(); } catch (e) { }
+    toast('대회 칠판을 열었어요! 학생이 다 들어왔으면 [🎮 대회 시작!]을 눌러요.', 2200);
   }
   function editSettings() {
     if (B.phase !== 'lobby') return;
-    B.uiStep = 'setup'; saveStep();
+    B.qrOpen = false; B.uiStep = 'setup'; saveStep();
     renderAll();
     try { SFX.pop(); } catch (e) { }
     toast('설정 수정 — 학생 명단·코드는 그대로예요!', 1700);
@@ -1093,12 +1439,15 @@
   function renderAll() {
     var lobby = B.phase === 'lobby';
     var hall = isHall();
-    $('#setupView').hidden = !(lobby && !hall);
-    $('#hallView').hidden = !hall;
+    var qrOpen = lobby && !!B.qrOpen;
+    $('#setupView').hidden = !(lobby && !hall && !qrOpen);
+    $('#hallView').hidden = !(lobby && hall);
     $('#gameView').hidden = lobby;
+    $('#qrView').hidden = !qrOpen;
     document.body.classList.toggle('in-lobby', lobby);
+    document.body.classList.toggle('qr-open', qrOpen);
     var r2 = $('#bRow2'); if (r2) r2.hidden = lobby;
-    if (lobby) { renderQR(); renderLobbyGrid(); renderHallGrid(); }
+    if (lobby) { renderQR(); renderLobbyGrid(); renderHallGrid(); if (qrOpen) renderQrGrid(); }
     renderHeader();
     renderSettingsUI();
     if (!lobby) {
@@ -1290,6 +1639,40 @@
     });
     var hc = $('#hallCount');
     if (hc) hc.innerHTML = '입장 <b>' + B.players.length + '</b>명 · 명단 <b>' + B.roster.length + '</b>명';
+  }
+
+  /* STEP 1.5 · [📱 QR 열기] 입장 창 — 학생이 교실 뒤에서도 보이는 큰 번호 카드 5×5 */
+  function renderQrGrid() {
+    var grid = $('#qrGrid'); if (!grid) return;
+    var html = '';
+    for (var slot = 0; slot < COLS * ROWS; slot++) {
+      var e = rosterBySlot(slot);
+      var gue = e ? null : playerBySlot(slot);
+      if (e) {
+        var p = playerByRid(e.rid);
+        var joined = !!p;
+        html += '<div class="qcell ' + (joined ? 'qcell-in' : 'qcell-wait') + '" data-slot="' + slot + '">' +
+          '<span class="qcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<span class="qcell-deck' + (e.custom ? ' custom' : '') + '">' + esc(deckShort(e.levelId, e.from, e.to)) + '</span>' +
+          '<div class="qcell-name">' + esc(e.name) + '</div>' +
+          '<div class="qcell-code"># ' + esc(e.code) + '</div>' +
+          '<div class="qcell-state">' + (joined ? '<span class="in-badge">✓ 입장 완료</span>' : '대기 중') + '</div>' +
+        '</div>';
+      } else if (gue) {
+        html += '<div class="qcell qcell-in qcell-guest" data-slot="' + slot + '">' +
+          '<span class="qcell-slot">' + pad2(slot + 1) + '</span>' +
+          '<span class="qcell-deck">' + esc(deckShort(gue.levelId || B.levelId, gue.from || B.from, gue.to || B.to)) + '</span>' +
+          '<div class="qcell-name">' + esc(gue.name) + '</div>' +
+          '<div class="qcell-code">게스트</div>' +
+          '<div class="qcell-state"><span class="in-badge">✓ 입장 완료</span></div>' +
+        '</div>';
+      } else {
+        html += '<div class="qcell qcell-empty" data-slot="' + slot + '"><span class="qcell-slot">' + pad2(slot + 1) + '</span></div>';
+      }
+    }
+    grid.innerHTML = html;
+    var qc = $('#qrCount');
+    if (qc) qc.innerHTML = '입장 <b>' + B.players.length + '</b>명 · 명단 <b>' + B.roster.length + '</b>명';
   }
 
   function renderTeamStrip() {
@@ -1647,6 +2030,8 @@
     fillTimeSelect();
     fillTeamSelect();
     syncUrl();
+    B._lastSettingsJson = JSON.stringify(settingsPayload());
+    updateSaveStatus();
 
     $('#selLevel').addEventListener('change', function () {
       B.levelId = this.value;
@@ -1737,13 +2122,23 @@
       finishScoreNow();
     });
 
-    $('#copyLinkBtn').addEventListener('click', function () {
-      var url = joinUrl();
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
-        else { var ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-        toast('링크를 복사했어요!', 1400);
-      } catch (e) { toast('복사가 안 돼요. 링크를 길게 눌러 복사해 주세요.', 2000); }
+    /* ---- [📱 QR 열기] 전용 입장 창 · [💾 저장] · [📂 저장 목록] ---- */
+    $('#qrCopyBtn').addEventListener('click', copyJoinUrl);
+    $('#openQrBtn').addEventListener('click', openQr);
+    $('#hallQrBtn').addEventListener('click', openQr);
+    $('#qrBackBtn').addEventListener('click', closeQr);
+    $('#qrStartBtn').addEventListener('click', qrStartHall);
+    $('#saveNowBtn').addEventListener('click', function () { saveNow(); });
+    $('#saveNowBtn2').addEventListener('click', function () { saveNow(); });
+    $('#openSavesBtn').addEventListener('click', openSaveModal);
+    $('#saveCloseBtn').addEventListener('click', closeSaveModal);
+    $('#savePresetBtn').addEventListener('click', savePreset);
+    $('#exportSavesBtn').addEventListener('click', exportSaves);
+    $('#importSavesBtn').addEventListener('click', function () { $('#saveFileInput').click(); });
+    $('#saveFileInput').addEventListener('change', function () { importSavesFile(this.files && this.files[0]); this.value = ''; });
+    ['#saveNameInput', '#saveMemoInput'].forEach(function (sel) {
+      var inp = $(sel); if (!inp) return;
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePreset(); } });
     });
 
     /* ---- 명단 · 코드 발급 ---- */
@@ -1805,7 +2200,7 @@
     $('#againBtn').addEventListener('click', onAgain);
     $('#toLobbyBtn').addEventListener('click', toLobby);
 
-    $('#newRoomBtn').addEventListener('click', function () {
+    function makeNewRoom() {
       if (B.phase === 'round' || B.phase === 'reveal') { toast('대회 중에는 새 방을 만들 수 없어요. 로비나 우승 화면에서 눌러 주세요!', 2000); return; }
       closeRoomBroadcast('newroom');
       clearTimeout(B.winnerTimer);
@@ -1819,7 +2214,9 @@
         syncUrl(); connectRt(); broadcastState(); renderAll();
         toast('새 방이 열렸어요! 방 코드: ' + B.room + ' — 학생은 새 QR을 찍어 주세요! (명단·코드는 그대로!)', 2600);
       }, 180);
-    });
+    }
+    $('#newRoomBtn').addEventListener('click', makeNewRoom);
+    $('#qrNewRoomBtn').addEventListener('click', makeNewRoom);
 
     $('#kickCancelBtn').addEventListener('click', closeKickConfirm);
     $('#kickOkBtn').addEventListener('click', function () { if (B.kickTarget) kickPlayer(B.kickTarget); });
@@ -1833,6 +2230,7 @@
       if (e.key === 'Escape') {
         closeKickConfirm(); closeRosterEdit();
         var rm = $('#resetModal'); if (rm) rm.hidden = true;
+        closeSaveModal(); closeQr();
       }
     });
 
@@ -1861,6 +2259,7 @@
     renderAll();
     broadcastState();
     B.tickTimer = setInterval(tick, 100);
+    setInterval(updateSaveStatus, 20000);
   }
 
   function band(svg, Rr, mode) {
