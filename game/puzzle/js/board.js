@@ -131,7 +131,8 @@
     revealLeft: 0,
     lastTickSent: 0,
     countdownSec: -1,
-    lastBgmTrack: null
+    lastBgmTrack: null,
+    verifyPing: {}
   };
 
   /* ---------------- 화면 전환 ---------------- */
@@ -411,25 +412,102 @@
     else if (msg.type === 'sync_req') onSyncReq(pid, msg);
     else if (msg.type === 'guess') onGuess(pid, msg);
   }
+  function sameNick(a, b) {
+    return String(a == null ? '' : a).trim().toLowerCase() === String(b == null ? '' : b).trim().toLowerCase();
+  }
+  /* 튕겼다가 같은 별명으로 다시 들어온 학생에게 기존 슬롯(점수·순위·완성 기록)을
+     그대로 돌려줍니다. 슬롯의 id를 새 연결의 id로 바꾸고, 라운드 완성 기록·시상대에 남은
+     예전 id도 함께 이어 줍니다. */
+  function adoptSlot(p, newPid) {
+    var oldId = p.id;
+    if (oldId === newPid) return;
+    p.id = newPid;
+    p.connected = true;
+    p.lastSeen = now();
+    if (G.round && G.round.completed) G.round.completed.forEach(function (c) { if (c.playerId === oldId) c.playerId = newPid; });
+    if (G.reveal && G.reveal.completed) G.reveal.completed.forEach(function (c) { if (c.playerId === oldId) c.playerId = newPid; });
+    if (G.reveal && G.reveal.scores) G.reveal.scores.forEach(function (s) { if (s.id === oldId) s.id = newPid; });
+    if (G.podium && G.podium.players) G.podium.players.forEach(function (s) { if (s.id === oldId) s.id = newPid; });
+    if (G.host && G.host.disconnect) { try { G.host.disconnect(oldId); } catch (e) { /* ignore */ } }
+  }
   function onHello(pid, msg) {
     if (!pid) return;
     var p = findPlayer(pid);
-    if (!p) {
-      if (G.players.length >= MAX_PLAYERS) return;
-      p = {
-        id: pid, name: sanitizeName(msg.name), score: 0, connected: true, correct: 0, timeMs: 0,
-        order: ++G.playerSeq, lastSeen: now(), roundDone: false, joinedAt: now()
-      };
-      G.players.push(p);
-    } else {
+    if (p) {
       p.connected = true;
       p.lastSeen = now();
       if (msg.name) p.name = sanitizeName(msg.name);
+      greetPlayer(pid);
+      return;
     }
+    /* 같은 별명의 기존 슬롯이 있으면 먼저 살펴봅니다. */
+    var nm = sanitizeName(msg.name);
+    var cands = G.players.filter(function (x) { return x.id !== pid && sameNick(x.name, nm); });
+    if (cands.length) {
+      /* 1) 이미 '끊김'으로 표시된 슬롯 → 그대로 되살림 */
+      var offline = cands.filter(function (x) { return !x.connected; });
+      if (offline.length) {
+        var slot = offline.sort(function (a, b) { return (a.order || 0) - (b.order || 0); })[0];
+        adoptSlot(slot, pid);
+        slot.connected = true;
+        slot.lastSeen = now();
+        if (msg.name) slot.name = nm;
+        greetPlayer(pid);
+        return;
+      }
+      /* 2) '연결됨'으로 보이는 같은 별명 슬롯들 → 진짜 살아 있는지 핑으로 확인하고,
+            대답 없는 유적 슬롯은 이 학생이 이어받습니다. */
+      if (!G.verifyPing[pid]) {
+        var t0 = now();
+        G.verifyPing[pid] = { name: msg.name, ids: cands.map(function (x) { return x.id; }), before: t0, ts: t0 };
+        cands.forEach(function (c) {
+          if (G.host) { try { G.host.send(c.id, { type: 'ping', ts: t0 }); } catch (e) { /* ignore */ } }
+        });
+        setTimeout(function () { resolvePendingHello(pid); }, 900);
+      }
+      return;   /* 핑 응답을 기다리는 동안의 hello 재전송은 조용히 무시 */
+    }
+    p = addNewPlayer(pid, msg.name);
+    if (!p) return;
+    greetPlayer(pid);
+  }
+  function addNewPlayer(pid, name) {
+    if (G.players.length >= MAX_PLAYERS) return null;
+    var p = {
+      id: pid, name: sanitizeName(name), score: 0, connected: true, correct: 0, timeMs: 0,
+      order: ++G.playerSeq, lastSeen: now(), roundDone: false, joinedAt: now()
+    };
+    G.players.push(p);
+    return p;
+  }
+  function greetPlayer(pid) {
     renderAll();
     if (G.host) G.host.send(pid, { type: 'state', state: buildState() });
     if (G.phase === PHASE.PLAYING && G.round) sendRoundTo(pid);
     broadcastState();
+  }
+  function resolvePendingHello(pid) {
+    var pend = G.verifyPing[pid];
+    if (!pend) return;
+    delete G.verifyPing[pid];
+    if (findPlayer(pid)) return;
+    var dead = null;
+    pend.ids.forEach(function (id) {
+      var cur = findPlayer(id);
+      if (!cur) return;
+      var answered = cur.connected && cur.lastSeen > pend.before;   /* pong 받음 = 살아 있음 */
+      if (!answered && !dead) dead = cur;
+    });
+    if (dead) {
+      adoptSlot(dead, pid);
+      dead.connected = true;
+      dead.lastSeen = now();
+      if (pend.name) dead.name = sanitizeName(pend.name);
+      greetPlayer(pid);
+      return;
+    }
+    var np = addNewPlayer(pid, pend.name);
+    if (np) greetPlayer(pid);
   }
   function onSyncReq(pid, msg) {
     if (!pid || !G.host) return;
@@ -494,6 +572,7 @@
     G.roundNo = 0;
     G.reveal = null;
     G.podium = null;
+    G.verifyPing = {};
     startRound();
   }
   function startRound() {
@@ -605,13 +684,13 @@
     var url = joinUrlFor(G.roomCode);
     $('#roomCodeText').textContent = G.roomCode;
     $('#joinUrl').textContent = url;
-    var canvas = $('#qrCanvas');
+    var box = $('#qrSvg');
     try {
-      QR.drawToCanvas(canvas, url, { size: 320, quiet: 4, dark: '#3d2c12', light: '#ffffff' });
+      /* O/X·Catch Catch!과 같은 벡터(SVG) QR — 모바일 카메라에서도 모듈 경계가 선명하게 */
+      box.innerHTML = QR.toSvg(url, { size: 320, quiet: 4, dark: '#3d2c12', light: '#ffffff' });
       $('#qrNote').textContent = '카메라로 찍으면 방 코드가 자동으로 들어가요';
     } catch (e) {
-      var ctx = canvas.getContext && canvas.getContext('2d');
-      if (ctx) { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      box.innerHTML = '';
       $('#qrNote').textContent = 'QR을 만들 수 없어요. 주소를 직접 입력해 주세요.';
     }
   }
@@ -780,6 +859,7 @@
     G.players = [];
     G.playerSeq = 0;
     G.round = null; G.reveal = null; G.podium = null; G.roundNo = 0; G.usedWords = {};
+    G.verifyPing = {};
     renderSettingsForms();
     renderLobbyRoom();
     renderRoster();
@@ -803,6 +883,7 @@
     if (G.host) closeHostAndNotify('closed');
     G.phase = PHASE.SETUP;
     G.players = [];
+    G.verifyPing = {};
     G.round = null; G.reveal = null; G.podium = null;
     Audio.pause();
     showView('setup');
@@ -826,6 +907,7 @@
     G.players = [];
     G.playerSeq = 0;
     G.round = null; G.reveal = null; G.podium = null; G.roundNo = 0; G.usedWords = {};
+    G.verifyPing = {};
     renderLobbyRoom();
     renderRoster();
     renderScoreboard();

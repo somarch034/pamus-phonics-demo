@@ -334,15 +334,16 @@
     var quiet = opts.quiet == null ? 4 : opts.quiet;
     var n = qr.size + quiet * 2;
     var px = opts.size || 220;
-    canvas.width = px; canvas.height = px;
+    /* 모듈 1칸을 정수 픽셀로 그립니다 — 반올림으로 모듈 폭이 들쭉날쭉해지지 않게 */
+    var cell = Math.max(1, Math.floor(px / n));
+    canvas.width = n * cell; canvas.height = n * cell;
     var ctx = canvas.getContext('2d');
     if (!ctx) return qr;
-    var cell = px / n;
     ctx.fillStyle = opts.light || '#ffffff';
-    ctx.fillRect(0, 0, px, px);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = opts.dark || '#3d2c12';
     for (var y = 0; y < qr.size; y++) for (var x = 0; x < qr.size; x++) {
-      if (qr.modules[y][x]) ctx.fillRect(Math.floor((x + quiet) * cell), Math.floor((y + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+      if (qr.modules[y][x]) ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
     }
     return qr;
   }

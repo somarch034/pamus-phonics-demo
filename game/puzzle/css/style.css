@@ -332,7 +332,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   max-width: 100%; min-width: 0; min-height: 0;
   margin-block: auto;
 }
-.qr-box canvas { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+.qr-box svg, .qr-box canvas { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; max-width: 100%; object-fit: contain; }
+.qr-svg { width: 100%; height: 100%; aspect-ratio: 1 / 1; line-height: 0; }
+.qr-svg svg { display: block; width: 100%; height: 100%; }
 .qr-note { margin-top: 0; font-size: 12px; color: var(--ink-soft); font-weight: 700; text-align: center; }
 
 .roster-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -612,6 +614,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   font-weight: 800; font-size: 13.5px; padding: 7px 14px; border-radius: 999px;
   box-shadow: 0 4px 0 rgba(74, 59, 42, .18); animation: wobble 1.4s ease-in-out infinite;
 }
+.reconnect-badge.is-connecting { border-color: var(--apricot-deep); color: var(--apricot-deep); }
+.reconnect-badge.is-reconnecting { border-color: var(--red); color: var(--red); }
+.reconnect-badge.is-ok { border-color: var(--green); color: var(--green); animation: none; }
 @keyframes wobble { 0%, 100% { transform: translateX(-50%) rotate(-2deg); } 50% { transform: translateX(-50%) rotate(2deg); } }
 
 /* --- 입장 화면 --- */

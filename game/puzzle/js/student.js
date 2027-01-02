@@ -29,7 +29,19 @@
 
   var HEARTBEAT_MS = 4000;
   var RECONNECT_BADGE_MS = 8000;
-  var JOIN_TIMEOUT_MS = 13000;
+  var JOIN_TIMEOUT_MS = 13000;      /* 이 시간 동안 보드 소식이 없으면 '연결 중' 안내로 바꿈 (내보내지 않음) */
+  var WHO_KEY = 'chaeum-puzzle-who-v1';   /* 같은 폰·같은 브라우저에서 같은 방으로 돌아오면 같은 슬롯으로 재입장 */
+
+  function loadWho() {
+    try { return JSON.parse(window.localStorage.getItem(WHO_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function saveWho() {
+    if (!S.roomCode || !S.playerId || !S.name) return;
+    try { window.localStorage.setItem(WHO_KEY, JSON.stringify({ roomCode: S.roomCode, playerId: S.playerId, name: S.name })); } catch (e) { /* ignore */ }
+  }
+  function clearWho() {
+    try { window.localStorage.removeItem(WHO_KEY); } catch (e) { /* ignore */ }
+  }
 
   var S = {
     roomCode: null,
@@ -60,6 +72,9 @@
     badgeHandle: null,
     helloHandle: null,
     helloLeft: 0,
+    helloTick: 0,
+    badgeMode: '',
+    okHideHandle: null,
     lastScore: 0
   };
 
@@ -77,14 +92,33 @@
   }
 
   /* ---------------- 배지 & 하트비트 ---------------- */
+  function setBadge(mode, text, iconName) {
+    var el = $('#reconnectBadge');
+    if (!el) return;
+    if (!mode) { el.hidden = true; el.className = 'reconnect-badge'; S.badgeMode = ''; return; }
+    if (S.badgeMode === mode && el.getAttribute('data-text') === text) return;
+    S.badgeMode = mode;
+    el.className = 'reconnect-badge is-' + mode;
+    el.setAttribute('data-text', text);
+    el.innerHTML = (iconName && Icons ? Icons.svg(iconName, 16) : '') + '<span>' + esc(text) + '</span>';
+    el.hidden = false;
+  }
+  function flashConnected() {
+    clearTimeout(S.okHideHandle);
+    setBadge('ok', '연결됨', 'check');
+    S.okHideHandle = setTimeout(function () { if (S.badgeMode === 'ok') setBadge('', ''); }, 1600);
+  }
   function markHeard() {
+    var wasWaiting = !S.everHeardHost || (now() - S.lastHostMsgAt > RECONNECT_BADGE_MS);
     S.lastHostMsgAt = now();
     S.everHeardHost = true;
     stopHelloRetry();
-    show($('#reconnectBadge'), false);
+    if (wasWaiting && S.badgeMode) flashConnected();
+    else if (S.badgeMode === 'connecting') setBadge('', '');
   }
   /* hello 재전송: P2P 데이터 채널이 열리기 전에 보낸 hello 가 사라져도
-     보드가 우리를 알 수 있게, 첫 응답을 받을 때까지 hello 를 다시 보냅니다. */
+     보드가 우리를 알 수 있게, 첫 응답을 받을 때까지 hello 를 다시 보냅니다.
+     처음 18초는 0.6초마다, 그 뒤에는 3초에 한 번씩 계속 보내 영영 포기하지 않습니다. */
   function stopHelloRetry() {
     if (S.helloHandle) { clearInterval(S.helloHandle); S.helloHandle = null; }
   }
@@ -95,9 +129,12 @@
   function startHelloRetry(resume) {
     stopHelloRetry();
     S.helloLeft = 30;
+    S.helloTick = 0;
     S.helloHandle = setInterval(function () {
-      if (!S.net || !S.inRoom || S.everHeardHost || S.helloLeft <= 0) { stopHelloRetry(); return; }
-      S.helloLeft--;
+      if (!S.net || !S.inRoom || S.everHeardHost) { stopHelloRetry(); return; }
+      S.helloTick++;
+      if (S.helloLeft > 0) S.helloLeft--;
+      else if (S.helloTick % 5 !== 0) return;   /* 18초 후부터는 3초 간격 */
       sendHello(true);
     }, 600);
   }
@@ -109,27 +146,48 @@
     }, HEARTBEAT_MS);
     clearInterval(S.badgeHandle);
     S.badgeHandle = setInterval(function () {
-      if (!S.inRoom) { show($('#reconnectBadge'), false); return; }
+      if (!S.inRoom) { setBadge('', ''); return; }
       var since = now() - S.lastHostMsgAt;
-      var showBadge = since > RECONNECT_BADGE_MS;
-      show($('#reconnectBadge'), showBadge);
-      if (!S.everHeardHost && since > JOIN_TIMEOUT_MS) {
-        // 오랜 시간 선생님 방에서 아무 응답이 없음 → 안내
-        if (S.phase === 'join' || S.phase === 'lobby') onJoinTimeout();
+      if (!S.everHeardHost) {
+        if (since > 2500) {
+          setBadge('connecting', since > JOIN_TIMEOUT_MS ? '선생님 보드와 연결 중... 잠시만 기다려 주세요' : '선생님 보드에 연결 중...', 'wifiOff');
+        }
+        if (since > JOIN_TIMEOUT_MS) onJoinSlow();
+      } else if (since > RECONNECT_BADGE_MS) {
+        setBadge('reconnecting', '연결 복구 중...', 'wifiOff');
+        if (since > RECONNECT_BADGE_MS + 3000) onJoinSlow();
+      } else if (S.badgeMode === 'reconnecting' || S.badgeMode === 'connecting') {
+        flashConnected();
       }
     }, 1000);
   }
   function stopHeartbeat() {
     clearInterval(S.hbHandle); S.hbHandle = null;
     clearInterval(S.badgeHandle); S.badgeHandle = null;
-    show($('#reconnectBadge'), false);
+    clearTimeout(S.okHideHandle);
+    setBadge('', '');
   }
-  function onJoinTimeout() {
-    leaveRoom(false);
-    Net.clearSession();
-    show($('#panelRoom'), false);
-    show($('#panelJoin'), true);
-    setJoinMsg('방을 찾을 수 없어요. 방 코드를 다시 확인해 주세요.', 'error');
+  /* 연결이 늦어질 때: 내보내지 않고 다시 붙어 보기만 합니다(최대 6초에 한 번). */
+  function onJoinSlow() {
+    var t = now();
+    if (S.lastReconnectTry && t - S.lastReconnectTry < 6000) return;
+    S.lastReconnectTry = t;
+    if (S.net && S.net.reconnectNow) {
+      try {
+        /* 보드 소식이 오래 끊긴 경우에는 낡은 연결을 강제로 끊고 새로 맺는다 */
+        S.net.reconnectNow(S.everHeardHost && now() - S.lastHostMsgAt > RECONNECT_BADGE_MS + 3000);
+      } catch (e) { /* ignore */ }
+    }
+    if (!S.everHeardHost) sendHello(true);
+  }
+  /* 화면 복귀·네트워크 복구: 끊겨 있으면 즉시 다시 붙어 봅니다. */
+  function wakeUp() {
+    if (!S.inRoom || !S.net) return;
+    S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase, name: S.name });
+    if (S.net.isConnected && !S.net.isConnected()) {
+      if (S.net.reconnectNow) { try { S.net.reconnectNow(); } catch (e) { /* ignore */ } }
+      if (!S.everHeardHost) sendHello(true);
+    }
   }
 
   /* ---------------- 입장 / 재입장 ---------------- */
@@ -147,6 +205,8 @@
     S.lastTickSec = 0;
     S.roundId = null; S.revealShownId = null; S.podiumShown = false;
     S.pendingClosed = null;
+    S.lastReconnectTry = 0;
+    S.badgeMode = '';
 
     $('#meChip').hidden = false;
     $('#meChip').textContent = name;
@@ -166,6 +226,7 @@
     sendHello(isRejoin);
     startHelloRetry(isRejoin);
     Net.saveSession({ roomCode: code, playerId: S.playerId, name: name });
+    saveWho();
     startHeartbeat();
   }
 
@@ -212,6 +273,8 @@
       case 'podium': onPodium(msg); break;
       case 'lobby': onLobby(msg); break;
       case 'room_closed': onRoomClosed(msg); break;
+      /* 보드가 '이 슬롯 아직 살아 있니?' 하고 물으면 즉시 답합니다 (끊긴 슬롯 정리를 위함) */
+      case 'ping': if (S.net) S.net.send({ type: 'pong', ts: msg.ts || now() }); break;
     }
   }
 
@@ -641,6 +704,7 @@
     if (S.net) { try { S.net.close(); } catch (e) { /* ignore */ } S.net = null; }
     S.inRoom = false;
     Net.clearSession();
+    clearWho();                 /* 방이 문을 닫았으니 이 방의 재입장 기록도 정리 */
     S.pendingClosed = { reason: reason, newCode: newCode };
     $('#closedTitle').textContent = reason === 'new_room' ? '새 방이 열렸어요!' : '선생님이 방을 종료했어요';
     $('#closedText').textContent = reason === 'new_room'
@@ -713,8 +777,11 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && S.net && S.inRoom) S.net.send({ type: 'sync_req', roundId: S.roundId || null, phase: S.phase, name: S.name });
+      if (!document.hidden) wakeUp();
     });
+    window.addEventListener('pageshow', function () { wakeUp(); });
+    window.addEventListener('online', function () { wakeUp(); });
+    window.addEventListener('focus', function () { if (S.inRoom && now() - S.lastHostMsgAt > RECONNECT_BADGE_MS) wakeUp(); });
     window.addEventListener('pagehide', function () {
       // 세션은 유지(새로고침·탭 복귀 대비). 방 종료는 선생님 몫.
     });
@@ -729,13 +796,24 @@
     var session = Net.loadSession();
     if (session && session.roomCode && session.name) {
       if (!queryRoom || queryRoom === session.roomCode) {
-        // 새로고침 자동 재입장
+        // 새로고침 자동 재입장(같은 탭 · 같은 playerId)
         $('#inputRoom').value = session.roomCode;
         $('#inputName').value = session.name;
         joinRoom(session.roomCode, session.name, session.playerId, true);
         return;
       }
     }
+    /* QR을 다시 찍거나 뒤로가기·새 탭으로 돌아온 경우:
+       이 폰이 같은 방에 들어왔던 기록(localStorage)이 있으면 같은 playerId·별명으로 바로 재입장 →
+       기존 슬롯(점수·라운드)을 그대로 이어받습니다. */
+    var who = loadWho();
+    if (queryRoom && who && who.roomCode === queryRoom && who.playerId && who.name) {
+      $('#inputRoom').value = queryRoom;
+      $('#inputName').value = who.name;
+      joinRoom(queryRoom, who.name, who.playerId, true);
+      return;
+    }
+    if (who && who.name) $('#inputName').value = who.name;   /* 다른 방 코드여도 마지막 별명은 미리 채워 주기 */
     if (queryRoom) $('#inputName').focus();
   }
 

@@ -64,29 +64,31 @@
     try { return /[?&](local|nopeer)=1(&|$)/.test(global.location.search); } catch (e) { return false; }
   }
 
-  var peerJsPromise = null;
+  var peerJsLoading = false;
+  /* PeerJS 스크립트를 불러오고, 로드될 때까지 짧게 폴링합니다.
+     한 번 시간이 초과돼도 다음 재시도에서 이미 불러온 스크립트를 그대로 씁니다. */
   function loadPeerJS(timeoutMs) {
     if (localOnly()) return Promise.resolve(null);
     if (global.Peer) return Promise.resolve(global.Peer);
-    if (peerJsPromise) return peerJsPromise;
-    peerJsPromise = new Promise(function (resolve) {
-      var done = false;
-      function finish(ok) {
-        if (done) return;
-        done = true;
-        resolve(ok ? global.Peer : null);
-      }
+    if (!peerJsLoading) {
+      peerJsLoading = true;
       try {
         var s = document.createElement('script');
         s.src = PEERJS_URL;
         s.async = true;
-        s.onload = function () { finish(!!global.Peer); };
-        s.onerror = function () { finish(false); };
+        s.onerror = function () { peerJsLoading = false; };
         document.head.appendChild(s);
-        setTimeout(function () { finish(!!global.Peer); }, timeoutMs || 4500);
-      } catch (e) { finish(false); }
+      } catch (e) { peerJsLoading = false; return Promise.resolve(null); }
+    }
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      var limit = timeoutMs || 4500;
+      (function poll() {
+        if (global.Peer) return resolve(global.Peer);
+        if (Date.now() - start >= limit) return resolve(null);
+        setTimeout(poll, 120);
+      })();
     });
-    return peerJsPromise;
   }
 
   function makeSeen() {
@@ -173,9 +175,11 @@
             });
             conn.on('data', function (data) { deliver(pid, data); });
             conn.on('close', function () {
-              if (conns[pid] === conn) delete conns[pid];
+              var wasCurrent = (conns[pid] === conn);
+              if (wasCurrent) delete conns[pid];
               notify();
-              if (wasOpen && handlers.onPeerLeave) { try { handlers.onPeerLeave(pid); } catch (e) { /* ignore */ } }
+              /* 지금 쓰는 연결이 끊겼을 때만 이탈로 간주 (새 연결로 교체된 예전 연결은 무시) */
+              if (wasCurrent && wasOpen && handlers.onPeerLeave) { try { handlers.onPeerLeave(pid); } catch (e) { /* ignore */ } }
             });
             conn.on('error', function () { /* ignore */ });
             notify();
@@ -237,6 +241,14 @@
         var c = conns[playerId];
         return !!(c && c.open);
       },
+      /* 예전 연결을 정리합니다(같은 학생이 새 연결로 다시 들어올 때). */
+      disconnect: function (playerId) {
+        var c = conns[playerId];
+        if (!c) return;
+        delete conns[playerId];
+        try { c.close(); } catch (e) { /* ignore */ }
+        notify();
+      },
       close: function () {
         if (closed) return;
         closed = true;
@@ -290,34 +302,69 @@
     function connectPeer() {
       if (closed || !peer || peer.destroyed) return;
       if (conn && conn.open) return;
+      var c;
       try {
-        conn = peer.connect(NS + 'host-' + roomCode, { reliable: true });
-        conn.on('open', function () {
-          if (closed) { try { conn.close(); } catch (e) { /* ignore */ } return; }
-          notify();
-          if (handlers.onPeerOpen) { try { handlers.onPeerOpen(); } catch (e) { /* ignore */ } }
-        });
-        conn.on('data', function (data) { deliver(data); });
-        conn.on('close', function () { conn = null; notify(); scheduleReconnect(); });
-        conn.on('error', function () { conn = null; notify(); scheduleReconnect(); });
-      } catch (e) { conn = null; scheduleReconnect(); }
+        c = peer.connect(NS + 'host-' + roomCode, { reliable: true });
+      } catch (e) { conn = null; scheduleReconnect(); return; }
+      conn = c;
+      c.on('open', function () {
+        if (closed) { try { c.close(); } catch (e) { /* ignore */ } return; }
+        if (conn !== c) return;
+        notify();
+        if (handlers.onPeerOpen) { try { handlers.onPeerOpen(); } catch (e) { /* ignore */ } }
+      });
+      c.on('data', function (data) { deliver(data); });
+      c.on('close', function () { if (conn === c) { conn = null; notify(); scheduleReconnect(); } });
+      c.on('error', function () { if (conn === c) { conn = null; notify(); scheduleReconnect(); } });
     }
 
-    function scheduleReconnect() {
+    function scheduleReconnect(delayMs) {
       if (closed) return;
       clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(function () {
         if (closed) return;
-        if (peer && peer.open && !(conn && conn.open)) connectPeer();
-        else if (!peer && !peerTried) startPeer();
-      }, 2000);
+        if (peer && peer.open) {
+          if (!(conn && conn.open)) connectPeer();
+        } else if (!peer || peer.destroyed) {
+          peer = null; peerTried = false; startPeer();
+        } else {
+          try { peer.reconnect(); } catch (e) { /* ignore */ }
+        }
+      }, delayMs || 2000);
+    }
+
+    /* 지금 바로 다시 붙어 봅니다(화면 복귀·네트워크 복구·하트비트 실패 시).
+       force=true 면 열려 있는 것처럼 보이는 낡은 연결도 끊고 새로 맺습니다. */
+    function reconnectNow(force) {
+      if (closed) return;
+      clearTimeout(reconnectTimer);
+      if (!peer || peer.destroyed) {
+        peer = null; peerTried = false; startPeer();
+        return;
+      }
+      if (peer.open) {
+        if (!(conn && conn.open)) {
+          try { if (conn) conn.close(); } catch (e) { /* ignore */ }
+          conn = null;
+          connectPeer();
+        } else if (force) {
+          var old = conn;
+          conn = null;
+          try { old.close(); } catch (e) { /* ignore */ }
+          connectPeer();
+        }
+      } else {
+        try { peer.reconnect(); } catch (e) { /* ignore */ }
+        scheduleReconnect(800);
+      }
     }
 
     function startPeer() {
       if (closed || peerTried) return;
       peerTried = true;
       loadPeerJS(4500).then(function (Peer) {
-        if (closed || !Peer) return;
+        if (closed) return;
+        if (!Peer) { peerTried = false; return; }   /* 스크립트 로드 실패 → 다음 재시도에서 다시 */
         try {
           peer = new Peer(NS + 'p-' + playerId, { debug: 0 });
           peer.on('open', function () { peerOpen = true; notify(); connectPeer(); });
@@ -328,16 +375,17 @@
               conn = null; notify(); scheduleReconnect();
             } else if (type === 'unavailable-id') {
               try { peer.destroy(); } catch (e) { /* ignore */ }
-              peer = null; peerTried = false; peerOpen = false; scheduleReconnect();
+              peer = null; peerTried = false; peerOpen = false; notify(); scheduleReconnect();
             } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
-              peerOpen = false; notify();
+              peerOpen = false; notify(); scheduleReconnect();
             }
           });
           peer.on('disconnected', function () {
             peerOpen = false; notify();
             try { if (!closed && peer) peer.reconnect(); } catch (e) { /* ignore */ }
+            scheduleReconnect(1200);
           });
-        } catch (e) { peer = null; }
+        } catch (e) { peer = null; peerTried = false; }
       });
     }
     setTimeout(startPeer, 0);
@@ -346,6 +394,8 @@
       isHost: false,
       roomCode: roomCode,
       id: playerId,
+      isConnected: function () { return !!(conn && conn.open); },
+      reconnectNow: reconnectNow,
       send: function (msg) {
         if (closed) return;
         var packet = clone(msg);
