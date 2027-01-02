@@ -178,7 +178,7 @@ body.in-lobby .b-brand-sub { display: none; }
 }
 .b-add-input::placeholder { color: #A99A7A; font-size: 12.5px; }
 .b-add-input:focus { box-shadow: 0 0 0 3px rgba(244, 201, 93, .55); }
-.b-add-hint { margin: 0; font-size: 11px; line-height: 1.45; color: var(--ink-soft); }
+.b-add-hint { margin: 0; font-size: 11px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
 .b-add-hint b { color: var(--ink); }
 .btn.save-gen-btn {
   margin-top: auto; width: 100%; min-height: 50px; font-size: 19px; color: #0B3A1F;
