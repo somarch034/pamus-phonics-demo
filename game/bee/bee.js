@@ -6,6 +6,9 @@
    · 라운드마다 내 범위에서 랜덤 단어 1개 → 🔊 발음 듣기(TTS) + 한국어 뜻 + 알파벳 키보드
    · 정답 = O 생존(연속 정답 스트릭) / 오답·시간 초과 = X 탈락 → 최후의 1인까지!
    · 같은 코드 재입장 → 생존/탈락 상태 그대로 이어받기 · bye · kicked · room_closed
+   · 튕겨도 이어서 시험: 방·#4자리 코드·이름·clientId·playerId 를 localStorage(chaeum_bee_session_v1)에 보관 →
+     새로고침·화면 잠금·네트워크 끊김 뒤 자동 재접속해 같은 라운드·같은 문제·남은 시간 그대로 이어서 응시!
+     (재연결 중 배지 + [다시 연결] 버튼 폴백 · 끊겨도 제출한 답/점수/생존 상태 유지)
    ========================================================================== */
 (function () {
   'use strict';
@@ -36,12 +39,117 @@
     code: '', lookup: null, lookupCode: '', lookupBusy: false,
     lookupTimeout: null, lookupTimer: null, helloCode: '', guestOpen: false,
     /* 조용한 연결 끊김 감지·자동 복구 (game/speed 와 같은 방식) */
-    lastMsgAt: 0, pingAt: 0, pingDueAt: 0, stale: false, recoverAt: 0, lookupTries: 0
+    lastMsgAt: 0, pingAt: 0, pingDueAt: 0, stale: false, recoverAt: 0, lookupTries: 0,
+    /* 세션 보존 · 자동 재접속 (새로고침·튕김 → 이어서 시험) */
+    clientId: '', autoResume: false, autoFailed: false, autoSince: 0, resumeTries: 0,
+    badgeMode: '', badgeHideT: null
   };
+  var SESSION_KEY = 'chaeum_bee_session_v1';   /* 방·코드·이름·playerId — 이 폰에서 튕겨도 같은 슬롯으로 */
+  var CLIENT_KEY = 'chaeum_bee_client_v1';     /* 이 브라우저(폰) 고유 id — 같은 기기 재접속 식별 */
+  var AUTO_GIVEUP_MS = 15000;                  /* 자동 재접속을 이만큼 시도해도 안 되면 [다시 연결] 버튼 안내 */
   var PING_EVERY = 1800;     // 입장 화면·로비·플레이 중 칠판에 확인 핑 보내는 주기
   var PONG_WAIT = 2800;      // 확인 응답 대기 한도 (넘으면 끊긴 것으로 보고 조용히 재연결)
   var RECOVER_WAIT = 7000;   // 재연결 후 다시 시도까지 기다리는 시간
-  var VIEWS = { join: 'vJoin', lobby: 'vLobby', play: 'vPlay', result: 'vResult', wait: 'vWait', win: 'vWin' };
+  var VIEWS = { join: 'vJoin', lobby: 'vLobby', play: 'vPlay', result: 'vResult', wait: 'vWait', win: 'vWin', resume: 'vResume' };
+
+  /* ---------------------------------------------------------------- 세션 · 재연결 배지 */
+  function ensureClientId() {
+    if (R.clientId) return R.clientId;
+    try {
+      var c = localStorage.getItem(CLIENT_KEY);
+      if (!c) { c = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem(CLIENT_KEY, c); }
+      R.clientId = c;
+    } catch (e) { if (!R.clientId) R.clientId = 'c' + Math.random().toString(36).slice(2, 10); }
+    return R.clientId;
+  }
+  function loadSession() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (!o || typeof o !== 'object') return null;
+      var room = RT.cleanRoom(o.room || '');
+      if (room.length !== 4 || !o.playerId) return null;
+      o.room = room; o.code = String(o.code || '').replace(/\D/g, '').slice(0, 4);
+      o.name = String(o.name || '').slice(0, 10); o.playerId = String(o.playerId).slice(0, 32);
+      return (o.code.length === 4 || o.name) ? o : null;
+    } catch (e) { return null; }
+  }
+  function saveSession() {
+    if (!R.room || R.room.length !== 4 || !R.playerId) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        room: R.room, code: R.helloCode || '', name: R.name || '',
+        playerId: R.playerId, clientId: ensureClientId(), ts: Date.now()
+      }));
+    } catch (e) { }
+  }
+  function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) { } }
+  function setBadge(mode, text, showBtn) {
+    var el = $('#reconnectBadge'), tx = $('#reconnectText'), btn = $('#reconnectBtn');
+    if (!el) return;
+    if (!mode) {
+      if (el.hidden && !R.badgeMode) return;
+      el.hidden = true; el.className = 'reconnect-badge'; R.badgeMode = '';
+      if (btn) btn.hidden = true;
+      return;
+    }
+    var cls = 'reconnect-badge is-' + mode;
+    if (!el.hidden && el.className === cls && tx && tx.textContent === text && btn && btn.hidden === !showBtn) return;
+    el.className = cls; el.hidden = false; R.badgeMode = mode;
+    if (tx) tx.textContent = text;
+    if (btn) btn.hidden = !showBtn;
+  }
+  function flashBadgeOk() {
+    setBadge('ok', '다시 연결됐어요! 이어서 해요', false);
+    clearTimeout(R.badgeHideT);
+    R.badgeHideT = setTimeout(function () { if (R.badgeMode === 'ok') setBadge('', ''); }, 1800);
+  }
+  function updateBadge() {
+    var now = Date.now();
+    if (R.autoResume || R.autoFailed) {
+      var long = R.autoFailed || (now - R.autoSince > 5000);
+      setBadge(long ? 'reconnecting' : 'connecting', long ? '연결이 늦어지고 있어요...' : '다시 연결 중...', long);
+      return;
+    }
+    if (R.joined && R.stale) {
+      var slow = now - (R.recoverAt || now) > 5000;
+      setBadge('reconnecting', slow ? '연결이 끊겼어요' : '연결 복구 중...', slow);
+      return;
+    }
+    if (R.joined && R.badgeMode && R.badgeMode !== 'ok') { flashBadgeOk(); return; }
+    if (!R.joined && R.badgeMode && R.badgeMode !== 'ok') setBadge('', '');
+  }
+  function startAutoResume() {
+    if (R.room.length !== 4) return;
+    R.autoResume = true; R.autoFailed = false; R.autoSince = Date.now(); R.resumeTries = 0;
+    R.name = R.name || '친구';
+    if (!R.rt || R.connectedRoom !== R.room) connect(R.room);
+    enterWithHello(R.code.length === 4 ? R.code : '');
+    updateBadge();
+  }
+  function autoResumeRetry() {
+    if (R.joined || !R.autoResume) return;
+    R.resumeTries = (R.resumeTries || 0) + 1;
+    if (R.resumeTries % 3 === 0) {   /* 몇 번 안 되면 연결을 새로 맺아 봐요 */
+      if (R.rt) { try { R.rt.close(); } catch (e) { } }
+      connect(R.room);
+      if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    }
+    R.joining = true;
+    sendHello();
+    updateBadge(); render();
+    if (Date.now() - R.autoSince > AUTO_GIVEUP_MS) {
+      R.autoResume = false; R.autoFailed = true; R.joining = false;
+      updateBadge(); render();
+      return;
+    }
+    clearTimeout(R.joinTimer);
+    R.joinTimer = setTimeout(autoResumeRetry, 2500);
+  }
+  function forceReconnect() {
+    if (R.autoFailed || (R.autoResume && !R.joined)) { startAutoResume(); return; }
+    if (R.joined) { beeRecover(); return; }
+    if (R.room.length === 4 && R.helloCode) enterWithHello(R.helloCode);
+  }
 
   /* ---------------------------------------------------------------- 허니컴 (황금 셔머) */
   function band(svg, Rr, mode) {
@@ -217,6 +325,8 @@
     updateConnUI();
     connect(R.room);   // 기존 연결 닫고 새로 연결 (같은 playerId 유지)
     if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+    updateConnUI();
+    updateBadge();
     setTimeout(function () {
       if (!R.rt) return;
       if (R.joined || R.joining) {
@@ -233,6 +343,7 @@
     if (document.visibilityState === 'hidden') return;
     if (R.room.length !== 4) return;
     if (R.stale) return;
+    if (R.autoResume || R.autoFailed) { if (R.autoResume) autoResumeRetry(); return; }
     if (Date.now() - R.lastMsgAt > 9000) { beeRecover(); return; }
     if (R.joined) { beePing(); return; }
     if (R.code.length === 4) { R.lookup = null; R.lookupBusy = false; clearTimeout(R.lookupTimer); sendLookup(R.code); }
@@ -245,7 +356,7 @@
   }
   function sendHello() {
     if (!R.rt || !R.playerId || !R.name) return;
-    try { R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, code: R.helloCode || '' }); } catch (e) { }
+    try { R.rt.send({ type: 'hello', playerId: R.playerId, name: R.name, code: R.helloCode || '', clientId: ensureClientId() }); } catch (e) { }
   }
   function onRtMessage(msg) {
     R.lastMsgAt = Date.now(); R.pingDueAt = 0;
@@ -258,11 +369,14 @@
         break;
       case 'welcome':
         if (msg.playerId !== R.playerId) break;
-        R.joined = true; R.joining = false;
+        var wasAuto = R.autoResume || R.autoFailed || R.stale || R.joining;
+        R.joined = true; R.joining = false; R.autoResume = false; R.autoFailed = false;
         clearTimeout(R.joinTimer);
         if (msg.state) R.state = msg.state;
+        saveSession();
         try { SFX.blip(); } catch (e) { }
         toast(msg.rejoined ? '다시 입장! 이어서 플레이해요!' : '방에 입장했어요!', 1800);
+        if (wasAuto && R.badgeMode && R.badgeMode !== 'ok') flashBadgeOk(); else updateBadge();
         afterState();
         break;
       case 'lookup_ok':
@@ -289,11 +403,12 @@
         render();
         break;
       case 'code_err':
-        R.joined = false; R.joining = false;
+        R.joined = false; R.joining = false; R.autoResume = false; R.autoFailed = false;
         clearTimeout(R.joinTimer);
         R.state = null; R.lookup = null; R.lookupBusy = false;
+        clearSession();
         joinError(msg.message || '등록되지 않은 코드예요. 칠판의 내 코드번호를 다시 확인해 주세요!');
-        render();
+        updateBadge(); render();
         break;
       case 'word':
         onWord(msg);
@@ -302,35 +417,39 @@
         onResult(msg);
         break;
       case 'replaced':
-        R.joined = false; R.joining = false; R.state = null; R.lookup = null;
+        R.joined = false; R.joining = false; R.autoResume = false; R.autoFailed = false; R.state = null; R.lookup = null;
+        clearSession();
         joinError('다른 기기에서 같은 코드로 다시 들어왔어요. 이 화면은 잠시 쉬어요!');
-        render();
+        updateBadge(); render();
         break;
       case 'full':
-        R.joining = false; R.joined = false;
+        R.joining = false; R.joined = false; R.autoResume = false; R.autoFailed = false;
         clearTimeout(R.joinTimer);
+        clearSession();
         joinError('방이 가득 찼어요! (최대 25명 = 5×5) 선생님께 말해 주세요.');
-        render();
+        updateBadge(); render();
         break;
       case 'kicked':
-        R.joined = false; R.joining = false; R.state = null;
+        R.joined = false; R.joining = false; R.autoResume = false; R.autoFailed = false; R.state = null;
         R.playerId = null; R.word = null; R.resultData = null; R.submitted = false;
         R.lookup = null; R.lookupBusy = false;
+        clearSession();
         joinError('선생님 화면에서 내보냈어요. 다시 입장할 수 있어요!');
-        render();
+        updateBadge(); render();
         break;
       case 'room_closed':
-        R.leaveOpen = false;
+        R.leaveOpen = false; R.autoResume = false; R.autoFailed = false;
         R.joined = false; R.joining = false; R.state = null; R.view = '';
         R.playerId = null; R.word = null; R.resultData = null; R.submitted = false;
         R.localRound = 0; R.deadline = 0; R.frozenMs = null; R.paused = false; R.answer = '';
         R.lookup = null; R.lookupBusy = false;
+        clearSession();
         try { if (R.rt) { R.rt.close(); R.rt = null; } } catch (e) { }
         R.connectedRoom = '';
         joinError(msg.reason === 'newroom'
           ? '새 방이 열렸어요! 칠판의 새 QR을 다시 찍어 주세요.'
           : '선생님이 방을 종료했어요!');
-        render();
+        updateBadge(); render();
         toast(msg.reason === 'newroom'
           ? '선생님이 새 방을 열었어요! 새 QR을 찍어 주세요.'
           : '선생님이 방을 종료했어요!', 3000);
@@ -440,7 +559,7 @@
     if (!R.rt || R.connectedRoom !== R.room) connect(R.room);
     ensurePid();
     R.lookupCode = code; R.lookupBusy = true; R.lookup = null; joinError('');
-    try { R.rt.send({ type: 'lookup', playerId: R.playerId, code: code }); } catch (e) { }
+    try { R.rt.send({ type: 'lookup', playerId: R.playerId, code: code, clientId: ensureClientId() }); } catch (e) { }
     renderJoin();
     clearTimeout(R.lookupTimeout);
     R.lookupTimeout = setTimeout(function () {
@@ -472,24 +591,25 @@
     R.lastTickSec = -1; R.syncRound = 0;
   }
   function enterWithHello(code) {
-    if (R.joining) return;
+    if (R.joining && !R.autoResume) return;
     if (R.room.length !== 4) { joinError('먼저 칠판 QR로 우리 반에 연결해 주세요!'); render(); return; }
     if (!R.rt || R.connectedRoom !== R.room) connect(R.room);
     ensurePid();
     R.helloCode = code || '';
     R.joining = true; R.joined = false; R.state = null;
     resetPlayState();
-    warmTTS();
+    if (!R.autoResume) warmTTS();
     sendHello();
     render();
     clearTimeout(R.joinTimer);
     R.joinTimer = setTimeout(function () {
       if (R.joining && !R.joined) {
+        if (R.autoResume) { autoResumeRetry(); return; }
         R.joining = false;
         joinError('선생님 화면(칠판)과 연결이 안 돼요. 우리 반 코드와 칠판이 켜져 있는지 확인해 주세요!');
         render();
       }
-    }, 6000);
+    }, R.autoResume ? 2500 : 6000);
   }
   function onEnterByCode() {
     if (R.joining) return;
@@ -579,6 +699,7 @@
     var conns = document.querySelectorAll('.rm-conn');
     for (var i = 0; i < conns.length; i++) { conns[i].textContent = txt; conns[i].dataset.conn = cls; }
     if (R.view === 'join') updateJoinInfo();
+    updateBadge();
   }
 
   function renderJoin() {
@@ -835,6 +956,7 @@
   }
 
   function deriveView() {
+    if (R.autoResume || R.autoFailed) return 'resume';
     if (!R.joined) return 'join';
     var st = R.state;
     if (!st) return 'lobby';
@@ -861,6 +983,19 @@
     return 'wait';
   }
 
+  function renderResume() {
+    var t = $('#resumeTitle'), s = $('#resumeSub'), b = $('#resumeRetryBtn');
+    if (R.autoFailed) {
+      if (t) t.textContent = '연결이 끊겼어요';
+      if (s) s.textContent = '[다시 연결]을 누르면 아까 하던 자리로 이어서 들어가요!';
+      if (b) b.hidden = false;
+    } else {
+      if (t) t.textContent = '이어서 연결하고 있어요...';
+      if (s) s.textContent = (R.name ? R.name + '님, ' : '') + '아까 하던 ' + (R.state && R.state.phase === 'round' ? 'ROUND ' + R.state.round + ' 자리' : '자리') + ' 그대로 다시 들어갈게요!';
+      if (b) b.hidden = Date.now() - R.autoSince < 5000;
+    }
+  }
+
   function render() {
     var view = deriveView();
     R.view = view;
@@ -871,6 +1006,7 @@
     applyScopeDOM();
     switch (view) {
       case 'join': renderJoin(); break;
+      case 'resume': renderResume(); break;
       case 'lobby': renderLobby(); break;
       case 'play': renderPlay(); break;
       case 'result': renderResult(); break;
@@ -887,12 +1023,13 @@
   function doLeave() {
     R.leaveOpen = false;
     try { if (R.rt && R.joined) R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { }
-    R.joined = false; R.joining = false; R.state = null; R.view = '';
+    R.joined = false; R.joining = false; R.autoResume = false; R.autoFailed = false; R.state = null; R.view = '';
     R.playerId = null; R.word = null; R.resultData = null; R.submitted = false; R.answer = '';
     R.localRound = 0; R.deadline = 0; R.frozenMs = null; R.paused = false; R.spokenRound = 0;
     R.lookup = null; R.lookupBusy = false;
+    clearSession();
     joinError('');
-    render();
+    updateBadge(); render();
     toast('방에서 나왔어요. 같은 코드번호로 다시 들어오면 이어서 할 수 있어요!', 2600);
   }
 
@@ -980,14 +1117,20 @@
   });
   $('#submitBtn').addEventListener('click', function () { doSubmit(false); });
 
-  window.addEventListener('pagehide', function () {
-    if (R.joined && R.rt) { try { R.rt.send({ type: 'bye', playerId: R.playerId }); } catch (e) { } }
-  });
+  var reconnectBtn = $('#reconnectBtn');
+  if (reconnectBtn) reconnectBtn.addEventListener('click', forceReconnect);
+  var resumeRetryBtn = $('#resumeRetryBtn');
+  if (resumeRetryBtn) resumeRetryBtn.addEventListener('click', forceReconnect);
+
+  /* 새로고침·화면 잠금·탐 닫기로 페이지가 사라져도 [나가기]가 아니면 세션을 남겨 둡니다 —
+     다시 열면 같은 슬롯으로 자동 재접속해 끊겼던 자리에서 이어서 시험을 봐요. */
+  window.addEventListener('pagehide', function () { /* 세션 유지 (bye 보내지 않음) */ });
 
   /* ---------------------------------------------------------------- boot */
   function init() {
     drawBands();
     buildKeyboard();
+    ensureClientId();
     var roomBox = $('#roomBox');
     if (roomBox) roomBox.hidden = HAS_ROOM_PARAM;
     try {
@@ -996,6 +1139,41 @@
       var savedCode = localStorage.getItem('chaeum_bee_code') || '';
       if (/^\d{4}$/.test(savedCode)) { R.code = savedCode; if (codeInput) codeInput.value = savedCode; }
     } catch (e) { }
+    /* 튕김·새로고침 자동 이어보기 — 같은 방의 저장된 세션(방·#4자리 코드·이름·playerId)이 있으면
+       버튼을 누르지 않아도 바로 그 슬롯으로 다시 연결해요. */
+    var sess = loadSession();
+    if (sess) {
+      if (HAS_ROOM_PARAM && R.room && R.room !== sess.room) {
+        clearSession();   /* 다른 방 QR을 새로 적은 경우 — 새 방으로 새로 시작 */
+      } else {
+        R.room = sess.room;
+        if (roomInput) roomInput.value = R.room;
+        if (sess.code.length === 4) { R.code = sess.code; if (codeInput) codeInput.value = R.code; }
+        if (sess.name) { R.name = sess.name; if (nameInput) nameInput.value = sess.name; }
+        if (sess.playerId) R.playerId = sess.playerId;
+        if (R.rt) { try { R.rt.close(); } catch (e) { } }
+        connect(R.room);
+        if (R.playerId && R.rt) R.rt.setPlayerId(R.playerId);
+        startAutoResume();
+        render();
+        R.tickTimer = setInterval(tick, 100);
+        R.lastMsgAt = Date.now();
+        setInterval(function () {
+          if (!R.rt || R.room.length !== 4) return;
+          if (document.visibilityState === 'hidden') return;
+          var now = Date.now();
+          if (R.stale) { if (now - R.recoverAt > RECOVER_WAIT) beeRecover(); return; }
+          if (R.pingDueAt && now > R.pingDueAt) { beeRecover(); return; }
+          if (now - R.pingAt >= PING_EVERY) beePing();
+          updateBadge();
+        }, 700);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
+        window.addEventListener('pageshow', onResume);
+        window.addEventListener('focus', onResume);
+        window.addEventListener('online', onResume);
+        return;
+      }
+    }
     if (R.room) {
       if (roomInput) roomInput.value = R.room;
       connect(R.room);
@@ -1013,6 +1191,7 @@
       if (R.stale) { if (now - R.recoverAt > RECOVER_WAIT) beeRecover(); return; }
       if (R.pingDueAt && now > R.pingDueAt) { beeRecover(); return; }
       if (now - R.pingAt >= PING_EVERY) beePing();
+      updateBadge();
     }, 700);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') onResume(); });
     window.addEventListener('pageshow', onResume);

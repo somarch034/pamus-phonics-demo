@@ -439,7 +439,7 @@
       case 'bye': handleBye(msg.playerId); break;
       case 'sync':
         var sp = findPlayer(String(msg.playerId || ''));
-        if (sp) { sp.connected = true; resendWord(sp); }
+        if (sp) { sp.connected = true; sp.lastSeenAt = Date.now(); resendWord(sp); }
         broadcastState();
         break;
       case 'ping': case 'sync_req':
@@ -454,7 +454,10 @@
     var wasOff = false;
     if (pid) {
       var p = findPlayer(pid);
-      if (p && p.connected === false) { p.connected = true; wasOff = true; }
+      if (p) {
+        p.lastSeenAt = Date.now();
+        if (p.connected === false) { p.connected = true; wasOff = true; }
+      }
     }
     if (!B.rt) return;
     var m = { type: 'state', state: publicState() };
@@ -554,6 +557,21 @@
   function resendWord(p) {
     if (B.phase === 'round' && p.alive && !p.answered && B.current[p.id]) sendWord(p);
   }
+  /* 이미 답한 학생이 다시 붙었을 때 — 이번 라운드 결과(O/X · 정답 단어 · 점수/생존)를 바로 보여 줘요 */
+  function resendResult(p) {
+    if (B.phase !== 'round' && B.phase !== 'reveal') return;
+    if (!p.answered || !p.result || !B.current[p.id]) return;
+    sendResult(p, p.result === 'O', !p.lastAnswer);
+  }
+  /* 재접속 스냅샷 — 현재 라운드 · 문제 · 남은 시간 · 점수 · 생존/탈락 · 제출 여부를 한번에 */
+  function sendResumeSnapshot(p) {
+    if (B.phase === 'round') {
+      if (p.alive && p.hasWord && !p.answered && B.current[p.id]) sendWord(p);
+      else if (p.answered) resendResult(p);
+    } else if (B.phase === 'reveal' && p.answered) {
+      resendResult(p);
+    }
+  }
   function sendResult(p, correct, timeout) {
     var cur = B.current[p.id] || {};
     try {
@@ -584,6 +602,7 @@
     if (B.teamCount) team = (B.phase === 'lobby') ? 0 : CORE.leastFilledTeam(B.players, B.teamCount);
     return {
       id: pid, rid: rid || null, code: code || '', name: name, slot: slot, team: team,
+      clientId: '', lastSeenAt: Date.now(),
       levelId: deck.levelId, from: deck.from, to: deck.to, custom: !!custom,
       alive: true, connected: true, answered: false, result: null, hasWord: false,
       correctCount: 0, streak: 0, eliminatedRound: null, seen: {}, lastAnswer: ''
@@ -613,10 +632,12 @@
         }
         clearGoneTimer(pid);
         ep.connected = true;
+        ep.lastSeenAt = Date.now();
+        ep.clientId = String(msg.clientId || '').slice(0, 40) || ep.clientId || '';
         syncPlayerFromEntry(ep, entry);
         try { SFX.blip(); } catch (e) { }
         sendWelcome(ep, { rejoined: true });
-        resendWord(ep);
+        sendResumeSnapshot(ep);
         broadcastState(); renderAll();
         toast(ep.name + '님이 다시 들어왔어요! ' + (ep.alive ? '생존 상태 그대로 이어가요!' : '탈락 상태 그대로예요.'), 2200);
         return;
@@ -627,6 +648,7 @@
       }
       var np = newPlayerRecord(pid, entry.name, entry.slot, entry.rid, entry.code,
         { levelId: entry.levelId, from: entry.from, to: entry.to }, entry.custom);
+      np.clientId = String(msg.clientId || '').slice(0, 40);
       B.players.push(np);
       if (B.teamCount && B.phase === 'lobby') CORE.assignTeamsRoundRobin(B.players, B.teamCount);
       try { SFX.blip(); } catch (e) { }
@@ -640,9 +662,10 @@
     var p = findPlayer(pid);
     if (p) {
       clearGoneTimer(pid);
-      p.name = name; p.connected = true;
+      p.name = name; p.connected = true; p.lastSeenAt = Date.now();
+      p.clientId = String(msg.clientId || '').slice(0, 40) || p.clientId || '';
       sendWelcome(p, { rejoined: true });
-      resendWord(p);
+      sendResumeSnapshot(p);
       broadcastState(); renderAll();
       return;
     }
@@ -657,11 +680,12 @@
       var oldId2 = same.id;
       clearGoneTimer(oldId2);
       rebindPlayerId(oldId2, pid);
-      same.name = name; same.connected = true;
+      same.name = name; same.connected = true; same.lastSeenAt = Date.now();
+      same.clientId = String(msg.clientId || '').slice(0, 40) || same.clientId || '';
       try { B.rt.send({ type: 'replaced', _to: oldId2 }); } catch (e) { }
       try { SFX.blip(); } catch (e) { }
       sendWelcome(same, { rejoined: true });
-      resendWord(same);
+      sendResumeSnapshot(same);
       broadcastState(); renderAll();
       toast(same.name + '님이 다시 들어왔어요! ' + (same.alive ? '생존 상태 그대로 이어가요!' : '탈락 상태 그대로예요.'), 2200);
       return;
@@ -697,13 +721,21 @@
   }
   function handleGone(pid) {
     var p = findPlayer(pid); if (!p) return;
-    if (B.phase === 'lobby') {
-      dropFromRoom(pid);
+    /* 새로고침·순간 끊김일 수 있으니 바로 빼지 않고 1.5초 기다려요.
+       그 사이 같은 슬롯으로 다시 hello(또는 ping·answer)가 오면 그대로 이어가요 — 유령 카드 0건! */
+    clearGoneTimer(pid);
+    B.goneTimers[pid] = setTimeout(function () {
+      delete B.goneTimers[pid];
+      var q = findPlayer(pid); if (!q) return;
+      if (Date.now() - (q.lastSeenAt || 0) < 2500) return;   /* 새 연결로 이미 살아 있음 */
+      if (B.phase === 'lobby') {
+        dropFromRoom(pid);
+        broadcastState(); renderAll();
+        return;
+      }
+      q.connected = false;
       broadcastState(); renderAll();
-      return;
-    }
-    p.connected = false;
-    broadcastState(); renderAll();
+    }, 1500);
   }
 
   /* ---------- kick (teacher only) ----------------------------------------- */
@@ -1070,6 +1102,7 @@
     var p = findPlayer(pid); if (!p) return;
     if (B.phase !== 'round' || B.paused) return;
     if (!p.alive || p.answered || !B.current[pid]) return;
+    p.lastSeenAt = Date.now();
     var cur = B.current[pid];
     var ans = String(answer == null ? '' : answer).trim().slice(0, 40);
     var correct = CORE.norm(ans) === CORE.norm(cur.w);
