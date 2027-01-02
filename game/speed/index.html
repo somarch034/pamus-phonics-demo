@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2D6A7">
 <title>🔤 채움 플레이그라운드 · 스피드 단어 만들기</title>
-<meta name="description" content="채움 플레이그라운드 스피드 단어 만들기 — 단어 발음을 듣고, 알파벳 카드를 넘기며 톡톡 눌러 단어를 완성해요! 가장 먼저 제출하면 +1점! SD 1~6 · VOCA Basic 1·2, 개인전·팀전, 0원.">
+<meta name="description" content="채움 플레이그라운드 스피드 단어 만들기 — 단어 발음을 듣고, 알파벳 타일을 톡톡 눌러 단어를 완성해요! 가장 먼저 제출하면 +1점! SD 1~6 · VOCA Basic 1·2, 개인전·팀전, 0원.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
-<link rel="stylesheet" href="speed.css?v=3">
+<link rel="stylesheet" href="speed.css?v=4">
 </head>
 <body class="page-phone theme-speed">
 
@@ -80,7 +80,7 @@
   <button type="button" class="listen-btn" id="soloListen">🔊 다시 듣기</button>
   <div class="slots" id="soloSlots" aria-label="내가 만든 단어"></div>
   <p class="play-feedback" id="soloFb">듣고 알파벳 카드를 톡톡!</p>
-  <div class="deck-scroll" id="soloCards" aria-label="알파벳 카드 — 옆으로 넘겨요"></div>
+  <div class="deck-grid" id="soloCards" role="group" aria-label="알파벳 카드 — 톡톡 눌러요"></div>
   <div class="play-actions">
     <button type="button" class="btn ghost" id="soloErase">⌫ 지우기</button>
     <button type="button" class="btn primary" id="soloSubmit" disabled>제출!</button>
@@ -166,7 +166,7 @@
   <button type="button" class="listen-btn" id="rmListen">🔊 다시 듣기</button>
   <div class="slots" id="rmSlots" aria-label="내가 만든 단어"></div>
   <p class="play-feedback" id="rmFb">듣고 알파벳 카드를 톡톡!</p>
-  <div class="deck-scroll" id="rmCards" aria-label="알파벳 카드 — 옆으로 넘겨요"></div>
+  <div class="deck-grid" id="rmCards" role="group" aria-label="알파벳 카드 — 톡톡 눌러요"></div>
   <div class="play-actions">
     <button type="button" class="btn ghost" id="rmErase">⌫ 지우기</button>
     <button type="button" class="btn primary" id="rmSubmit" disabled>제출!</button>
@@ -208,11 +208,11 @@
 
 <script src="data.js?v=1"></script>
 <script src="config.js?v=1"></script>
-<script src="core.js?v=1"></script>
+<script src="core.js?v=2"></script>
 <script src="qr.js?v=3"></script>
 <script>window.CHAEUM_NO_BGM = true; /* 학생 폰은 노래(BGM)를 절대 재생하지 않는다 — 배경음악은 선생님 칠판 전용 (#98763) */</script>
 <script src="sfx.js?v=3"></script>
 <script src="realtime.js?v=2"></script>
-<script src="phone.js?v=5"></script>
+<script src="phone.js?v=6"></script>
 </body>
 </html>

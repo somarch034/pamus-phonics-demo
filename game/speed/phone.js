@@ -225,6 +225,24 @@
   }
   function pulse(el) { if (!el) return; el.classList.remove('playing'); void el.offsetWidth; el.classList.add('playing'); }
 
+  /* 🔤 알파벳 타일 — 기본 3열 3×3 그리드(카드가 많으면 4~5열 자동) · 모음은 은은한 파스텔 */
+  function fillCardGrid(box, pool) {
+    if (!box) return;
+    box.innerHTML = '';
+    var list = pool || [];
+    var cols = CORE.gridCols ? CORE.gridCols(list.length) : 3;
+    box.style.setProperty('--cols', String(cols));
+    box.style.setProperty('--rows', String(Math.max(1, Math.ceil(list.length / cols))));
+    list.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'acard' + ('aeiou'.indexOf(String(c.ch).toLowerCase()) >= 0 ? ' vowel' : '');
+      b.dataset.card = String(c.id); b.textContent = c.ch;
+      box.appendChild(b);
+    });
+    box.scrollLeft = 0; box.scrollTop = 0;
+  }
+
   function soloStart() {
     var deck = CORE.deckById(S.deckId);
     S.queue = CORE.buildQueue(deck.items, SOLO_TOTAL);
@@ -245,13 +263,7 @@
     S.timeLeft = S.timeLimit; S.deadline = Date.now() + S.timeLimit * 1000;
     $('#soloResult').hidden = true;
     setFb($('#soloFb'), '듣고 알파벳 카드를 톡톡!', '');
-    $('#soloCards').innerHTML = '';
-    S.pool.forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'acard'; b.dataset.card = String(c.id); b.textContent = c.ch;
-      $('#soloCards').appendChild(b);
-    });
-    $('#soloCards').scrollLeft = 0;
+    fillCardGrid($('#soloCards'), S.pool);
     renderSoloTop(); renderSoloSlots(); renderSoloCards();
     try { SFX.blip(); } catch (e) { }
     speak(S.word.say || S.word.w);
@@ -700,14 +712,7 @@
 
   /* ---------- room play (builder) ----------------------------------------- */
   function buildRoomPool(st) {
-    var box = $('#rmCards');
-    box.innerHTML = '';
-    (st.round.pool || []).forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'acard'; b.dataset.card = String(c.id); b.textContent = c.ch;
-      box.appendChild(b);
-    });
-    box.scrollLeft = 0;
+    fillCardGrid($('#rmCards'), st.round.pool || []);
   }
   function updateRoomSlots() {
     var el = $('#rmSlots'); var n = R.roundLen || 0;

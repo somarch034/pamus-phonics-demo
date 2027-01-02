@@ -88,6 +88,9 @@
     return out;
   }
 
+  /* 알파벳 타일 그리드 열 수 — 기본 3열(3×3), 카드가 10장 이상으로 많을 때만 4~5열 (스크롤 0 유지) */
+  function gridCols(n) { return n <= 9 ? 3 : (n <= 16 ? 4 : 5); }
+
   /* 알파벳 카드 글자 크기 보조 (긴 단어일수록 작게) */
   function slotSizeClass(n) {
     if (n <= 4) return 's1';
@@ -100,7 +103,7 @@
   global.ChaeumSpeedCore = {
     shuffle: shuffle, norm: norm,
     decks: decks, groups: groups, deckById: deckById, groupById: groupById, groupDecks: groupDecks,
-    buildPool: buildPool, buildQueue: buildQueue,
+    buildPool: buildPool, buildQueue: buildQueue, gridCols: gridCols,
     teamDefs: teamDefs, teamDef: teamDef, teamLabel: teamLabel,
     leastFilledTeam: leastFilledTeam, assignTeamsRoundRobin: assignTeamsRoundRobin, teamScores: teamScores,
     slotSizeClass: slotSizeClass

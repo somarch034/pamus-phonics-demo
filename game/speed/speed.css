@@ -210,25 +210,32 @@ img { -webkit-user-drag: none; user-select: none; }
 .play-feedback.good { color: #1E8A4C; font-size: 17px; }
 .play-feedback.bad { color: var(--coral-deep); font-size: 17px; animation: shakeX .36s ease; }
 
-/* big tactile alphabet card deck — horizontally scrollable */
-.deck-scroll {
-  display: flex; align-items: center; gap: 9px; overflow-x: auto; overflow-y: hidden;
-  padding: 12px 6px 18px; margin: auto -4px 0;
-  scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; touch-action: pan-x;
-  scrollbar-width: none;
+/* 🔤 big tactile alphabet tile grid — 기본 3열(3×3) · 카드가 많으면 4~5열(--cols) · 스크롤 0 */
+.deck-grid {
+  --cols: 3; --rows: 3; --gap: 9px;
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+  gap: var(--gap); padding: 10px 0 12px; margin: 0;
+  flex: 1 1 0; min-height: 0; width: 100%;
+  container-type: size;   /* 남은 높이에 맞춰 타일을 살짝 줄여 세로 스크롤 0 — 미지원 브라우저는 기본 크기 그대로 */
+  touch-action: manipulation; overscroll-behavior: contain;
 }
-.deck-scroll::-webkit-scrollbar { display: none; }
 .acard {
-  flex: 0 0 auto; width: clamp(62px, 18.6vw, 80px); height: clamp(84px, 25vw, 108px);
-  border-radius: 18px; border: 3.5px solid var(--brick); cursor: pointer; padding: 0;
+  flex: 0 0 min(calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.5px), 132px);
+  aspect-ratio: 1 / 1;
+  border-radius: 22px; border: 3.5px solid var(--brick); cursor: pointer; padding: 0;
   background: linear-gradient(160deg, #FFFDF6 0%, #FFE9C4 68%, #FFD58A 100%);
   box-shadow: 0 5px 0 var(--sand-dark), inset 0 2px 0 #fff;
-  font-family: var(--f-en); font-weight: 800; font-size: clamp(32px, 10.4vw, 44px); line-height: 1;
-  color: var(--ink); scroll-snap-align: center;
+  font-family: var(--f-en); font-weight: 800; font-size: clamp(34px, calc(50vw / var(--cols)), 58px); line-height: 1;
+  color: var(--ink);
   display: flex; align-items: center; justify-content: center;
   transition: transform .08s ease, box-shadow .08s ease, opacity .18s ease, filter .18s ease;
-  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+@supports (height: 1cqh) {
+  .acard { flex-basis: min(calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.5px), 132px, calc((100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows))); }
+}
+/* 모음 a·e·i·o·u 는 은은한 파스텔 핑크로 구분 — 찾기 빠르게 (과하지 않게) */
+.acard.vowel { background: linear-gradient(160deg, #FFFBFD 0%, #FFE7F0 66%, #FFD2E1 100%); }
 .acard:active { transform: translateY(3px) scale(.97); box-shadow: 0 2px 0 var(--sand-dark); }
 .acard.used {
   opacity: .28; filter: grayscale(.55); pointer-events: none;
