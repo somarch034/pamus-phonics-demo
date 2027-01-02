@@ -823,7 +823,7 @@
     html += '<div class="snd-card' + (a.vowel ? ' vowel' : '') + '" id="sndCard">' + GM.alphaHTML(a, c) + '</div>';
     html += '<div class="snd-side">';
     html += '<div class="snd-hint" id="sndHint"' + (hintOn ? '' : ' hidden') + '>' +
-      '<span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+      '<span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
     html += '<p class="snd-msg" id="sndMsg" hidden></p>';
     html += '<div class="snd-tools">' +
       '<button type="button" class="pix-btn primary snd-listen" id="sndListen">🔊 소리 듣기</button>' +
@@ -857,7 +857,7 @@
     var m = $('#sndMsg');
     if (m) {
       m.hidden = false;
-      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + ' (' + esc(a.hint) + ')</b> 소리를 들려주세요!' + (a.tip ? '<small>' + esc(a.tip) + '</small>' : '');
+      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + '</b> 소리를 들려주세요!' + (a.tip ? '<small>' + esc(a.tip) + '</small>' : '');
     }
     try { sfx.blip(); } catch (e) { }
     var card = document.getElementById('sndCard');
@@ -1026,7 +1026,7 @@
       } else {
         var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
           : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
-            : (mode === 'sound' ? (word.w + ' ' + word.alpha.ipa + ' (' + word.alpha.hint + ') — 소리 완벽!')
+            : (mode === 'sound' ? (word.w + ' ' + word.alpha.ipa + ' — 소리 완벽!')
               : (word.w + ' — 잘 읽었어요!')));
         showResult(true, '정답! 통과!', okSub, '다음 차례 ▶');
       }
@@ -1039,7 +1039,7 @@
         : (mode === 'spell'
           ? ((cur.wrongLetter ? ('❌ “' + cur.wrongLetter + '” — 한 글자만 틀렸어요! ') : '아쉬워요! ') + '정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
           : (mode === 'sound'
-            ? ('아쉬워요! ' + word.w + ' ' + word.alpha.ipa + ' (' + word.alpha.hint + ') 소리였어요! — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
+            ? ('아쉬워요! ' + word.w + ' ' + word.alpha.ipa + ' 소리였어요! — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
             : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')));
       showResult(false, '탈락!', ngSub, '다음 차례 ▶', '💥');
       if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;

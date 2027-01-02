@@ -1128,7 +1128,7 @@
       var hintOn = !(R.state && R.state.settings && R.state.settings.soundHint === false);
       var html3 = '<div class="snd-phone">';
       html3 += '<div class="snd-card phone' + (a.vowel ? ' vowel' : '') + '" id="rmSndCard" data-shown="' + esc(a.l + '|' + showC) + '">' + GM.alphaHTML(a, showC) + '</div>';
-      html3 += '<div class="snd-hint phone" id="rmSndHint"' + (hintOn ? '' : ' hidden') + '><span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+      html3 += '<div class="snd-hint phone" id="rmSndHint"' + (hintOn ? '' : ' hidden') + '><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
       html3 += '<button type="button" class="pix-btn primary big rm-snd-said-btn" id="rmSndSaidBtn">🎤 소리 냈어요!</button>';
       html3 += '<p class="rm-snd-msg" id="rmSndMsg"></p>';
       html3 += '</div>';
@@ -1284,7 +1284,7 @@
       if (ch.feedback === 'again') msg.textContent = '❌ 다시! 선생님이 다시 불러요 — 크게 한 번 더!';
       else if (sent) msg.textContent = '🎤 선생님께 확인 요청! ⭕ 통과되면 주사위가 켜져요!';
       else if (ch.said) msg.textContent = '🎤 선생님이 듣고 있어요!';
-      else if (hintOn) msg.textContent = '큰 소리로 ' + a.ipa + ' (' + a.hint + ') 소리를 내 볼까요?';
+      else if (hintOn) msg.textContent = '큰 소리로 ' + a.ipa + ' 소리를 내 볼까요?';
       else msg.textContent = '큰 소리로 알파벳 소리를 내 볼까요?';
       msg.classList.toggle('again', ch.feedback === 'again');
     }

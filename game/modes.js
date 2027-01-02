@@ -405,38 +405,38 @@
   }
 
   /* ======================================================================
-     🔊 알파벳 소리 모드 — A~Z (26자) 전용 덱 · 대표 음가(한글 직관 힌트 + IPA)
-     - 단어는 절대 쓰지 않아요. 알파벳 글자와 소리만! (예: a → 애 (/æ/), b → 브 (/b/))
+     🔊 알파벳 소리 모드 — A~Z (26자) 전용 덱 · 대표 음가(IPA 기호만 표시 · 한국어 발음 힌트 없음)
+     - 단어는 절대 쓰지 않아요. 알파벳 글자와 소리(IPA)만! (예: a → /æ/, b → /b/)
      - 개별 음가 오디오 파일이 생기면 ALPHA_AUDIO 에 경로만 채우면 자동 재생돼요.
        (지금은 0개 → 선생님/친구가 직접 소리를 들려주는 판정형으로 동작 · TTS 0회)
      ====================================================================== */
   var ALPHABET = [
-    { l: 'a', ipa: '/æ/', hint: '애',  tip: '입을 크게 벌리고', vowel: true },
-    { l: 'b', ipa: '/b/', hint: '브',  tip: '두 입술을 붙였다 떼며', vowel: false },
-    { l: 'c', ipa: '/k/', hint: '크',  tip: '목 안쪽에서 터뜨리며', vowel: false },
-    { l: 'd', ipa: '/d/', hint: '드',  tip: '혀끝을 윗잇몸에 대고', vowel: false },
-    { l: 'e', ipa: '/e/', hint: '에',  tip: '입을 옆으로 살짝 벌리고', vowel: true },
-    { l: 'f', ipa: '/f/', hint: '프',  tip: '윗니로 아랫입술을 물고 바람을', vowel: false },
-    { l: 'g', ipa: '/g/', hint: '그',  tip: '목 안쪽에서 울리며', vowel: false },
-    { l: 'h', ipa: '/h/', hint: '흐',  tip: '입을 벌리고 숨을 내쉬며', vowel: false },
-    { l: 'i', ipa: '/ɪ/', hint: '이',  tip: '짧게 이', vowel: true },
-    { l: 'j', ipa: '/dʒ/', hint: '즈', tip: 'ㅈ소리를 울려서', vowel: false },
-    { l: 'k', ipa: '/k/', hint: '크',  tip: '목 안쪽에서 터뜨리며', vowel: false },
-    { l: 'l', ipa: '/l/', hint: '를',  tip: '혀끝을 윗잇몸에 대고', vowel: false },
-    { l: 'm', ipa: '/m/', hint: '므',  tip: '입을 다물고 울리며', vowel: false },
-    { l: 'n', ipa: '/n/', hint: '느',  tip: '혀끝을 윗잇몸에 대고 울리며', vowel: false },
-    { l: 'o', ipa: '/ɑ/', hint: '아',  tip: '입을 동그랗게 크게 벌리고', vowel: true },
-    { l: 'p', ipa: '/p/', hint: '프',  tip: '두 입술을 붙였다 떼며', vowel: false },
-    { l: 'q', ipa: '/kw/', hint: '크', tip: '크+워를 빠르게', vowel: false },
-    { l: 'r', ipa: '/r/', hint: '르',  tip: '혀를 뒤로 말며', vowel: false },
-    { l: 's', ipa: '/s/', hint: '스',  tip: '이 사이로 바람을', vowel: false },
-    { l: 't', ipa: '/t/', hint: '트',  tip: '혀끝을 윗잇몸에 대고 터뜨리며', vowel: false },
-    { l: 'u', ipa: '/ʌ/', hint: '어',  tip: '짧게 어', vowel: true },
-    { l: 'v', ipa: '/v/', hint: '브',  tip: '윗니로 아랫입술을 물고 울리며', vowel: false },
-    { l: 'w', ipa: '/w/', hint: '워',  tip: '입술을 동그랗게 모으고', vowel: false },
-    { l: 'x', ipa: '/ks/', hint: '크스', tip: '크+스를 빠르게', vowel: false },
-    { l: 'y', ipa: '/j/', hint: '여',  tip: '이+를 빠르게', vowel: false },
-    { l: 'z', ipa: '/z/', hint: '즈',  tip: 'ㅈ소리를 울려서', vowel: false }
+    { l: 'a', ipa: '/æ/', tip: '입을 크게 벌리고', vowel: true },
+    { l: 'b', ipa: '/b/', tip: '두 입술을 붙였다 떼며', vowel: false },
+    { l: 'c', ipa: '/k/', tip: '목 안쪽에서 터뜨리며', vowel: false },
+    { l: 'd', ipa: '/d/', tip: '혀끝을 윗잇몸에 대고', vowel: false },
+    { l: 'e', ipa: '/e/', tip: '입을 옆으로 살짝 벌리고', vowel: true },
+    { l: 'f', ipa: '/f/', tip: '윗니로 아랫입술을 물고 바람을', vowel: false },
+    { l: 'g', ipa: '/g/', tip: '목 안쪽에서 울리며', vowel: false },
+    { l: 'h', ipa: '/h/', tip: '입을 벌리고 숨을 내쉬며', vowel: false },
+    { l: 'i', ipa: '/ɪ/', tip: '입을 살짝 옆으로 벌리고 짧게', vowel: true },
+    { l: 'j', ipa: '/dʒ/', tip: '혀끝을 윗잇몸 뒤에 대고 울리며', vowel: false },
+    { l: 'k', ipa: '/k/', tip: '목 안쪽에서 터뜨리며', vowel: false },
+    { l: 'l', ipa: '/l/', tip: '혀끝을 윗잇몸에 대고', vowel: false },
+    { l: 'm', ipa: '/m/', tip: '입을 다물고 울리며', vowel: false },
+    { l: 'n', ipa: '/n/', tip: '혀끝을 윗잇몸에 대고 울리며', vowel: false },
+    { l: 'o', ipa: '/ɑ/', tip: '입을 동그랗게 크게 벌리고', vowel: true },
+    { l: 'p', ipa: '/p/', tip: '두 입술을 붙였다 떼며', vowel: false },
+    { l: 'q', ipa: '/kw/', tip: '입술을 둥글게 모으며 두 소리를 이어서', vowel: false },
+    { l: 'r', ipa: '/r/', tip: '혀를 뒤로 말며', vowel: false },
+    { l: 's', ipa: '/s/', tip: '이 사이로 바람을', vowel: false },
+    { l: 't', ipa: '/t/', tip: '혀끝을 윗잇몸에 대고 터뜨리며', vowel: false },
+    { l: 'u', ipa: '/ʌ/', tip: '입술을 살짝 둥글게 하고 짧게', vowel: true },
+    { l: 'v', ipa: '/v/', tip: '윗니로 아랫입술을 물고 울리며', vowel: false },
+    { l: 'w', ipa: '/w/', tip: '입술을 동그랗게 모으고', vowel: false },
+    { l: 'x', ipa: '/ks/', tip: '두 소리를 빠르게 이어서', vowel: false },
+    { l: 'y', ipa: '/j/', tip: '두 소리를 빠르게 이어서', vowel: false },
+    { l: 'z', ipa: '/z/', tip: '혀끝을 윗잇몸 뒤에 대고 울리며', vowel: false }
   ];
   /* 개별 음가 오디오 자산 목록 — 파일이 없으면 비워 두세요 (0건이면 선생님 판정형 안내) */
   var ALPHA_AUDIO = {};
@@ -468,7 +468,7 @@
     if (showCase === 'a') return '<span class="snd-ch low">' + lo + '</span>';
     return '<span class="snd-ch up">' + up + '</span><span class="snd-ch low">' + lo + '</span>';
   }
-  function alphaSay(a) { return a ? (a.ipa + ' (' + a.hint + ')') : ''; }
+  function alphaSay(a) { return a ? a.ipa : ''; }
   /* 실제 음가 오디오가 있으면 재생하고 true, 없으면 false (호출한 쪽이 친절한 안내를 띄워요) */
   function playAlphaSound(l) {
     var src = ALPHA_AUDIO[String(l || '').toLowerCase().charAt(0)];

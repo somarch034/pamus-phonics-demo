@@ -347,8 +347,7 @@ body.rm-on-dice { overflow: hidden; touch-action: none; overscroll-behavior: non
 }
 .rm-ch-card .snd-card.phone .snd-ch { font-size: clamp(104px, 34vw, 166px); }
 .rm-ch-card .snd-hint.phone { padding: 5px 18px 4px; }
-.rm-ch-card .snd-hint.phone .snd-hint-ko { font-size: clamp(26px, 8vw, 36px); }
-.rm-ch-card .snd-hint.phone .snd-hint-ipa { font-size: clamp(20px, 6vw, 27px); }
+.rm-ch-card .snd-hint.phone .snd-hint-ipa { font-size: clamp(26px, 8vw, 36px); }
 .rm-snd-said-btn { width: 100%; max-width: 320px; min-height: 64px; font-size: 26px; }
 .rm-snd-msg { margin: 0; text-align: center; font-family: var(--f-ko); font-size: 15.5px; line-height: 1.35; color: var(--ink-soft); word-break: keep-all; }
 .rm-snd-msg.again { color: #B0452F; font-size: 17px; }

@@ -907,7 +907,7 @@
     var m = $('#sndMsg');
     if (m) {
       m.hidden = false;
-      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + ' (' + esc(a.hint) + ')</b> 소리를 들려주세요!' +
+      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + '</b> 소리를 들려주세요!' +
         (a.tip ? '<small>' + esc(a.tip) + '</small>' : '');
     }
     try { SFX.blip(); } catch (e) { }
@@ -1593,7 +1593,7 @@
     html += '<div class="snd-card' + (a.vowel ? ' vowel' : '') + '" id="sndCard">' + GM.alphaHTML(a, c) + '</div>';
     html += '<div class="snd-side">';
     html += '<div class="snd-hint" id="sndHint"' + (hintOn ? '' : ' hidden') + '>' +
-      '<span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+      '<span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
     html += '<p class="snd-said" id="sndSaid" hidden>🎤 <b>' + esc(p ? p.name : '') + '</b>님이 소리 냈어요!</p>';
     html += '<p class="snd-again" id="sndAgain" hidden>❌ 다시! 한 번 더 소리 내어 봐요!</p>';
     html += '<p class="snd-msg" id="sndMsg" hidden></p>';

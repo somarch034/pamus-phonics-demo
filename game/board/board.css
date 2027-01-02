@@ -620,8 +620,7 @@
 .b-ch-card .snd-ch.up, .b-ch-card .snd-ch.low { font-size: clamp(104px, 11.5vw, 164px); }
 .b-ch-card .snd-side { flex: 1 1 auto; gap: clamp(8px, 1.2vw, 14px); }
 .b-ch-card .snd-hint { padding: 6px 22px 4px; border-width: 4px; gap: 12px; }
-.b-ch-card .snd-hint-ko { font-size: clamp(34px, 3.4vw, 50px); }
-.b-ch-card .snd-hint-ipa { font-size: clamp(24px, 2.3vw, 34px); }
+.b-ch-card .snd-hint-ipa { font-size: clamp(34px, 3.4vw, 50px); }
 .b-ch-card .snd-said, .b-ch-card .snd-again { font-size: clamp(18px, 1.7vw, 25px); padding: 5px 16px; border-width: 4px; }
 .b-ch-card .snd-msg { font-size: clamp(17px, 1.55vw, 22px); padding: 7px 14px; border-width: 4px; }
 .b-ch-card .snd-tools { gap: 10px; }
@@ -637,7 +636,7 @@
   .b-ch-card .snd-card { min-width: clamp(150px, 16vw, 210px); padding: 10px 20px 5px; }
   .b-ch-card .snd-ch.up, .b-ch-card .snd-ch.low { font-size: clamp(84px, 9vw, 128px); }
   .b-ch-card .snd-hint { padding: 3px 18px 2px; }
-  .b-ch-card .snd-hint-ko { font-size: clamp(28px, 2.8vw, 40px); }
+  .b-ch-card .snd-hint-ipa { font-size: clamp(28px, 2.8vw, 40px); }
   .b-ch-card .snd-tools .pix-btn { min-height: 44px; padding: 5px 12px; }
   .b-ch-card .snd-opt-btn { min-height: 32px; padding: 5px 11px 4px; }
 }
