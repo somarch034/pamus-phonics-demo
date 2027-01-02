@@ -258,6 +258,7 @@
       micOn: false, rec: null, micWord: null,
       quizKey: '', picked: null, pickedOk: null,
       spellSf: null, spellPlaced: 0, spellUsed: {}, spellStack: [],
+      saidSent: '',
       turnSig: '', leaving: false
     };
   }
@@ -494,11 +495,12 @@
     var st = R.state;
     R.paused = !!(st && st.paused);
     if (st && st.challenge) {
-      var key = (st.round || 0) + '|' + st.challenge.playerId + '|' + st.challenge.word.w + '|' + st.challenge.target + '|' + st.challenge.dice + '|' + (st.challenge.mode || 'speak');
+      var key = (st.round || 0) + '|' + st.challenge.playerId + '|' + st.challenge.word.w + '|' + st.challenge.target + '|' + st.challenge.dice + '|' + (st.challenge.mode || 'speak') + '|' + (st.challenge.nonce || 0);
       if (R.local.chKey !== key) {
         R.local.chKey = key;
         R.local.resultSent = false;
         R.local.quizKey = '';
+        R.local.saidSent = '';
         R.local.picked = null; R.local.pickedOk = null;
         R.local.spellSf = null; R.local.spellPlaced = 0; R.local.spellUsed = {}; R.local.spellStack = [];
       }
@@ -735,8 +737,13 @@
     var ch = st.challenge;
     if (st.phase === 'challenge' && ch) {
       var cp = playerById(ch.playerId);
-      who.textContent = (cp ? cp.name : '친구') + '님이 단어를 읽고 있어요!';
-      hint.textContent = '주사위는 이미 굴렸어요. 잠깐만 기다려요~';
+      if ((ch.mode || '') === 'sound') {
+        who.textContent = (cp ? cp.name : '친구') + '님이 알파벳 소리를 내고 있어요!';
+        hint.textContent = '통과하면 주사위를 굴려서 달려가요!';
+      } else {
+        who.textContent = (cp ? cp.name : '친구') + '님이 단어를 읽고 있어요!';
+        hint.textContent = '주사위는 이미 굴렸어요. 잠깐만 기다려요~';
+      }
     } else if (st.phase === 'winner') {
       var wp = playerById(st.winnerId);
       who.textContent = (wp ? wp.name : '친구') + '님이 우승했어요!';
@@ -796,12 +803,14 @@
     return (st.round || 0) + '|' + (st.activeId || '') + '|' + (st.phase || '') + '|' +
       (st.players || []).map(function (p) { return String(p.id).slice(-4) + ':' + p.pos; }).join(',');
   }
+  function diceTitleText() { return isSoundMode() ? '🎉 통과! 주사위를 위로 휙!' : '주사위를 위로 휙!'; }
+  function diceSubText() { return isSoundMode() ? '소리 통과! 위로 쓸어올리거나 톡 눌러요!' : '위로 쓸어올리거나 톡 눌러요!'; }
   function prepareDiceView() {
     R.local.thrown = false; R.local.dice = 0;
     resetDiceVisual();
     showGiantDie(1 + Math.floor(Math.random() * 6));
-    $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
-    $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
+    $('#rmDiceTitle').textContent = diceTitleText();
+    $('#rmDiceSub').textContent = diceSubText();
     var g = $('#gdice'); if (g) g.style.opacity = '';
     SFX.blip();
     updateDiceControls();
@@ -822,14 +831,14 @@
         R.local.thrown = false; R.local.dice = 0;
         resetDiceVisual();
         showGiantDie(1 + Math.floor(Math.random() * 6));
-        $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
-        $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
+        $('#rmDiceTitle').textContent = diceTitleText();
+        $('#rmDiceSub').textContent = diceSubText();
       }
     }
     if (!R.local.thrown) {
       var tp = playerById(st.activeId);
       if (tp && tp.id === R.playerId) {
-        $('#rmDiceSub').textContent = '위로 쓸어올리거나 톡 눌러요!';
+        $('#rmDiceSub').textContent = diceSubText();
       }
     }
     updateDiceControls();
@@ -867,7 +876,7 @@
         R.local.thrown = false;
         resetDiceVisual();
         showGiantDie(1 + Math.floor(Math.random() * 6));
-        $('#rmDiceTitle').textContent = '주사위를 위로 휙!';
+        $('#rmDiceTitle').textContent = diceTitleText();
         $('#rmDiceSub').textContent = '응답이 없어요... 한 번 더 던져 보세요!';
         updateDiceControls();
       }
@@ -1110,6 +1119,20 @@
       });
       html2 += '</div>';
       play.innerHTML = html2;
+    } else if (mode === 'sound') {
+      // 🔊 알파벳 소리: 마이크 0%! 큰 알파벳 카드 + [🎤 소리 냈어요!] → 선생님 ⭕통과 → 주사위
+      R.local.picked = null; R.local.pickedOk = null;
+      var a = ch.alpha || (ch.word && ch.word.alpha);
+      if (!a) { play.innerHTML = ''; play.hidden = true; return; }
+      var showC = (R.state && R.state.settings && R.state.settings.alphaCase) || 'Aa';
+      var hintOn = !(R.state && R.state.settings && R.state.settings.soundHint === false);
+      var html3 = '<div class="snd-phone">';
+      html3 += '<div class="snd-card phone' + (a.vowel ? ' vowel' : '') + '" id="rmSndCard" data-shown="' + esc(a.l + '|' + showC) + '">' + GM.alphaHTML(a, showC) + '</div>';
+      html3 += '<div class="snd-hint phone" id="rmSndHint"' + (hintOn ? '' : ' hidden') + '><span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+      html3 += '<button type="button" class="pix-btn primary big rm-snd-said-btn" id="rmSndSaidBtn">🎤 소리 냈어요!</button>';
+      html3 += '<p class="rm-snd-msg" id="rmSndMsg"></p>';
+      html3 += '</div>';
+      play.innerHTML = html3;
     } else {
       play.innerHTML = '';
       play.hidden = true;
@@ -1236,6 +1259,48 @@
     R.rt.send({ type: 'choice', picked: i, correct: correct });
   }
 
+  /* ---------- 🔊 알파벳 소리 — 폰 화면 (마이크 없음 · 선생님 판정) ----------- */
+  function isSoundMode() {
+    var st = R.state;
+    return !!(st && st.settings && st.settings.mode === 'sound');
+  }
+  function applyPhoneSoundUI(ch) {
+    var st = R.state;
+    var a = ch.alpha; if (!a) return;
+    var showC = (st && st.settings && st.settings.alphaCase) || 'Aa';
+    var hintOn = !(st && st.settings && st.settings.soundHint === false);
+    var card = $('#rmSndCard');
+    if (card && card.dataset.shown !== a.l + '|' + showC) {
+      card.dataset.shown = a.l + '|' + showC;
+      card.className = 'snd-card phone' + (a.vowel ? ' vowel' : '');
+      card.innerHTML = GM.alphaHTML(a, showC);
+    }
+    var hint = $('#rmSndHint'); if (hint) hint.hidden = !hintOn;
+    // ❌ 다시! 를 받으면 '소리 냈어요!'를 다시 누를 수 있게 풀어 줘요
+    if (ch.feedback === 'again' && R.local.saidSent === R.local.chKey) R.local.saidSent = '';
+    var sent = R.local.saidSent && R.local.saidSent === R.local.chKey;
+    var msg = $('#rmSndMsg');
+    if (msg) {
+      if (ch.feedback === 'again') msg.textContent = '❌ 다시! 선생님이 다시 불러요 — 크게 한 번 더!';
+      else if (sent) msg.textContent = '🎤 선생님께 확인 요청! ⭕ 통과되면 주사위가 켜져요!';
+      else if (ch.said) msg.textContent = '🎤 선생님이 듣고 있어요!';
+      else if (hintOn) msg.textContent = '큰 소리로 ' + a.ipa + ' (' + a.hint + ') 소리를 내 볼까요?';
+      else msg.textContent = '큰 소리로 알파벳 소리를 내 볼까요?';
+      msg.classList.toggle('again', ch.feedback === 'again');
+    }
+    var btn = $('#rmSndSaidBtn');
+    if (btn) { btn.disabled = !!sent; btn.textContent = sent ? '✅ 확인 요청 보냄!' : '🎤 소리 냈어요!'; }
+  }
+  function onPhoneSaid() {
+    var st = R.state, ch = st && st.challenge;
+    if (R.view !== 'challenge' || !ch || ch.mode !== 'sound' || st.result || R.paused) return;
+    if (R.local.saidSent === R.local.chKey) return;
+    R.local.saidSent = R.local.chKey;
+    try { SFX.blip(); } catch (e) { }
+    try { R.rt.send({ type: 'said' }); } catch (e) { }
+    applyPhoneSoundUI(ch);
+  }
+
   function updateChallengeView() {
     roomTags();
     var st = R.state; if (!st || !st.challenge) return;
@@ -1249,9 +1314,12 @@
     $('#rmChName').textContent = me ? me.name : R.name;
     setTeamBadge('#rmChTeam', me ? me.team : -1);
     var bonusTxt = ch.type === 'star' ? ' · 🌟 한 번 더' : (ch.type === 'finish' ? ' · 🏁 결승선!' : '');
-    $('#rmChCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
+    var mode = ch.mode || 'speak';
+    if (mode === 'sound') $('#rmChCell').textContent = '📍 ' + (me ? me.pos : 0) + '번 칸 · 🔊 알파벳 소리';
+    else $('#rmChCell').textContent = '🎲 ' + ch.dice + ' → ' + ch.target + '번 칸' + bonusTxt;
     var sb = $('#rmChSound');
-    if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ch.word.ipa; }
+    if (mode === 'sound') sb.hidden = true;
+    else if (ch.word.grp && ch.word.ipa) { sb.hidden = false; sb.textContent = ch.word.grp.replace('-', '') + ch.word.ipa; }
     else if (ch.word.m) {
       sb.hidden = false;
       var bkN = (st.settings && st.settings.label) ? String(st.settings.label).split(' · ')[0] : '';
@@ -1259,7 +1327,6 @@
     }
     else sb.hidden = true;
 
-    var mode = ch.mode || 'speak';
     var mb = $('#rmChModeBadge');
     if (mb) {
       mb.hidden = false;
@@ -1281,6 +1348,11 @@
       if (wm) { wm.hidden = true; wm.textContent = ''; }
       if (play) play.hidden = false;
       applyPhoneMeaningPicked(ch);
+    } else if (mode === 'sound') {
+      wb.hidden = true;
+      if (wm) { wm.hidden = true; wm.textContent = ''; }
+      if (play) play.hidden = false;
+      applyPhoneSoundUI(ch);
     } else {
       wb.hidden = false;
       renderWordTo($('#rmChWord'), ch.word);
@@ -1304,11 +1376,13 @@
       if (pass) {
         if (mode === 'meaning') sub = ch.word.w + ' = ' + ch.word.m + ' — 정답! 잠시 후 자동으로 넘어가요!';
         else if (mode === 'spell') sub = ch.word.w + ' — 스펠링 완벽! 잠시 후 자동으로 넘어가요!';
+        else if (mode === 'sound') sub = ch.word.w + ' — 소리 통과! 잠시 후 자동으로 넘어가요!';
         else sub = ch.word.w + ' — 잘 읽었어요! 잠시 후 자동으로 넘어가요!';
       } else {
         var fromTxt = ch.prev === 0 ? '출발선' : (ch.prev + '번 칸');
         if (mode === 'meaning') sub = '정답은 “' + ch.word.m + '” — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else if (mode === 'spell') sub = '❌ 한 글자만 틀렸어요! 정답: ' + ch.word.w + ' — 탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
+        else if (mode === 'sound') sub = '아쉬워요! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
         else sub = '탈락! ' + fromTxt + '으로 돌아가요 — 잠시 후 다음 차례!';
       }
       $('#rmResSub').textContent = sub;
@@ -1568,6 +1642,7 @@
       if (undo) { onSpellUndo(); return; }
       var card = e.target.closest('#rmMnGrid .mn-card');
       if (card) { onMeaningPick(+card.dataset.i); return; }
+      if (e.target.closest('#rmSndSaidBtn')) { onPhoneSaid(); return; }
       if (e.target.closest('[data-tts]')) {
         var st = R.state;
         if (st && st.challenge && st.challenge.word) speak(st.challenge.word.say);
@@ -1663,6 +1738,7 @@
     window.__room = {
       R: R, toss: toss, sendResult: sendResult, matchWord: matchWord, render: render,
       leaveRoom: leaveRoom, onSpellTile: onSpellTile, onMeaningPick: onMeaningPick,
+      onPhoneSaid: onPhoneSaid, isSoundMode: isSoundMode,
       getTransport: function () { return R.rt; },
       sync: sendSyncReq, recover: recoverConnection, reopen: reopenJoin
     };

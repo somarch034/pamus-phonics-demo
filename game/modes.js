@@ -12,9 +12,11 @@
     { id: 'speak',   label: '🎤 단어 말하기',        short: '🎤 말하기' },
     { id: 'spell',   label: '🔤 알파벳 스펠링 누르기', short: '🔤 스펠링' },
     { id: 'meaning', label: '🇰🇷 뜻 누르기',          short: '🇰🇷 뜻 고르기' },
-    { id: 'mix',     label: '🎲 섞기',               short: '🎲 섞기' }
+    { id: 'mix',     label: '🎲 섞기',               short: '🎲 섞기' },
+    /* 🔊 알파벳 소리 모드 — 단어 0개! A~Z 단일 알파벳 + 대표 음가만 사용 (선생님 ⭕통과/❌다시 판정) */
+    { id: 'sound',   label: '🔊 알파벳 소리',         short: '🔊 알파벳 소리' }
   ];
-  var NOTE = '뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링!';
+  var NOTE = '뜻 누르기는 VOCA 단어에서 활성화, 파닉스는 자동으로 스펠링! · 🔊 알파벳 소리는 단어 없이 A~Z 소리만!';
   var IDS = MODES.map(function (m) { return m.id; });
 
   function normMode(m) {
@@ -36,6 +38,7 @@
   function resolveMode(mode, word) {
     mode = normMode(mode);
     var hasM = !!(word && word.m);
+    if (mode === 'sound') return 'sound';      // 명시적으로 고른 알파벳 소리 모드만 (mix 에는 절대 섞지 않음)
     if (mode === 'spell') return 'spell';
     if (mode === 'meaning') return hasM ? 'meaning' : 'spell';   // 파닉스(SD)는 자동 스펠링
     if (mode === 'mix') {
@@ -401,10 +404,86 @@
     for (var i = 0; i < tiles.length; i++) { try { tiles[i].remove(); } catch (e) { } }
   }
 
+  /* ======================================================================
+     🔊 알파벳 소리 모드 — A~Z (26자) 전용 덱 · 대표 음가(한글 직관 힌트 + IPA)
+     - 단어는 절대 쓰지 않아요. 알파벳 글자와 소리만! (예: a → 애 (/æ/), b → 브 (/b/))
+     - 개별 음가 오디오 파일이 생기면 ALPHA_AUDIO 에 경로만 채우면 자동 재생돼요.
+       (지금은 0개 → 선생님/친구가 직접 소리를 들려주는 판정형으로 동작 · TTS 0회)
+     ====================================================================== */
+  var ALPHABET = [
+    { l: 'a', ipa: '/æ/', hint: '애',  tip: '입을 크게 벌리고', vowel: true },
+    { l: 'b', ipa: '/b/', hint: '브',  tip: '두 입술을 붙였다 떼며', vowel: false },
+    { l: 'c', ipa: '/k/', hint: '크',  tip: '목 안쪽에서 터뜨리며', vowel: false },
+    { l: 'd', ipa: '/d/', hint: '드',  tip: '혀끝을 윗잇몸에 대고', vowel: false },
+    { l: 'e', ipa: '/e/', hint: '에',  tip: '입을 옆으로 살짝 벌리고', vowel: true },
+    { l: 'f', ipa: '/f/', hint: '프',  tip: '윗니로 아랫입술을 물고 바람을', vowel: false },
+    { l: 'g', ipa: '/g/', hint: '그',  tip: '목 안쪽에서 울리며', vowel: false },
+    { l: 'h', ipa: '/h/', hint: '흐',  tip: '입을 벌리고 숨을 내쉬며', vowel: false },
+    { l: 'i', ipa: '/ɪ/', hint: '이',  tip: '짧게 이', vowel: true },
+    { l: 'j', ipa: '/dʒ/', hint: '즈', tip: 'ㅈ소리를 울려서', vowel: false },
+    { l: 'k', ipa: '/k/', hint: '크',  tip: '목 안쪽에서 터뜨리며', vowel: false },
+    { l: 'l', ipa: '/l/', hint: '를',  tip: '혀끝을 윗잇몸에 대고', vowel: false },
+    { l: 'm', ipa: '/m/', hint: '므',  tip: '입을 다물고 울리며', vowel: false },
+    { l: 'n', ipa: '/n/', hint: '느',  tip: '혀끝을 윗잇몸에 대고 울리며', vowel: false },
+    { l: 'o', ipa: '/ɑ/', hint: '아',  tip: '입을 동그랗게 크게 벌리고', vowel: true },
+    { l: 'p', ipa: '/p/', hint: '프',  tip: '두 입술을 붙였다 떼며', vowel: false },
+    { l: 'q', ipa: '/kw/', hint: '크', tip: '크+워를 빠르게', vowel: false },
+    { l: 'r', ipa: '/r/', hint: '르',  tip: '혀를 뒤로 말며', vowel: false },
+    { l: 's', ipa: '/s/', hint: '스',  tip: '이 사이로 바람을', vowel: false },
+    { l: 't', ipa: '/t/', hint: '트',  tip: '혀끝을 윗잇몸에 대고 터뜨리며', vowel: false },
+    { l: 'u', ipa: '/ʌ/', hint: '어',  tip: '짧게 어', vowel: true },
+    { l: 'v', ipa: '/v/', hint: '브',  tip: '윗니로 아랫입술을 물고 울리며', vowel: false },
+    { l: 'w', ipa: '/w/', hint: '워',  tip: '입술을 동그랗게 모으고', vowel: false },
+    { l: 'x', ipa: '/ks/', hint: '크스', tip: '크+스를 빠르게', vowel: false },
+    { l: 'y', ipa: '/j/', hint: '여',  tip: '이+를 빠르게', vowel: false },
+    { l: 'z', ipa: '/z/', hint: '즈',  tip: 'ㅈ소리를 울려서', vowel: false }
+  ];
+  /* 개별 음가 오디오 자산 목록 — 파일이 없으면 비워 두세요 (0건이면 선생님 판정형 안내) */
+  var ALPHA_AUDIO = {};
+  var ALPHA_CASES = ['Aa', 'A', 'a'];
+  var ALPHA_RANGES = ['all', 'vowel', 'consonant'];
+
+  function alphaDeck(range) {
+    if (range === 'vowel') return ALPHABET.filter(function (a) { return a.vowel; });
+    if (range === 'consonant') return ALPHABET.filter(function (a) { return !a.vowel; });
+    return ALPHABET.slice();
+  }
+  function alphaById(l) {
+    l = String(l || '').toLowerCase().charAt(0);
+    for (var i = 0; i < ALPHABET.length; i++) if (ALPHABET[i].l === l) return ALPHABET[i];
+    return null;
+  }
+  /* 표시 문자열: 'Aa'(기본) · 'A' · 'a' */
+  function alphaLabel(a, showCase) {
+    if (!a) return '';
+    if (showCase === 'A') return a.l.toUpperCase();
+    if (showCase === 'a') return a.l;
+    return a.l.toUpperCase() + a.l;
+  }
+  /* 카드 안 글자 마크업 — 대문자(진한 잉크) + 소문자(빨강 포인트) */
+  function alphaHTML(a, showCase) {
+    if (!a) return '';
+    var up = a.l.toUpperCase(), lo = a.l;
+    if (showCase === 'A') return '<span class="snd-ch up">' + up + '</span>';
+    if (showCase === 'a') return '<span class="snd-ch low">' + lo + '</span>';
+    return '<span class="snd-ch up">' + up + '</span><span class="snd-ch low">' + lo + '</span>';
+  }
+  function alphaSay(a) { return a ? (a.ipa + ' (' + a.hint + ')') : ''; }
+  /* 실제 음가 오디오가 있으면 재생하고 true, 없으면 false (호출한 쪽이 친절한 안내를 띄워요) */
+  function playAlphaSound(l) {
+    var src = ALPHA_AUDIO[String(l || '').toLowerCase().charAt(0)];
+    if (!src) return false;
+    try { var au = new Audio(src); var pr = au.play(); if (pr && pr.catch) pr.catch(function () { }); return true; }
+    catch (e) { return false; }
+  }
+
   global.ChaeumGameModes = {
     MODES: MODES, NOTE: NOTE,
     normMode: normMode, modeById: modeById, modeShort: modeShort, modeLabel: modeLabel,
     resolveMode: resolveMode, shuffle: shuffle,
+    ALPHABET: ALPHABET, ALPHA_AUDIO: ALPHA_AUDIO, ALPHA_CASES: ALPHA_CASES, ALPHA_RANGES: ALPHA_RANGES,
+    alphaDeck: alphaDeck, alphaById: alphaById, alphaLabel: alphaLabel, alphaHTML: alphaHTML,
+    alphaSay: alphaSay, playAlphaSound: playAlphaSound,
     spellDisplay: spellDisplay, spellForm: spellForm, makeTiles: makeTiles, buildChoices: buildChoices,
     slotsMarkup: slotsMarkup, esc: escHtml,
     shake: shake, puff: puff, slamLetter: slamLetter, burst: burst, fireworks: fireworks,

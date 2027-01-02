@@ -27,6 +27,7 @@
   }
 
   var params = new URLSearchParams(location.search);
+  var MODE_NOTE_BASE = '';   // 로비 '게임 옵션' 안내 원문 (🔊 알파벳 소리 모드에서만 잠시 바꿔 끼워요)
   var LS_KEY = 'chaeum_game_board_v1';
   var MAX_PLAYERS = 8;
   var CONNY_SRC = '../assets/conny/conny';
@@ -60,6 +61,8 @@
   var B = {
     room: '', bookId: 'SD1', unitMode: 'ALL', len: 18, turnMode: 'random', mode: 'speak', teamCount: 0,
     bgmPref: true,
+    alpha: { range: 'all', showCase: 'Aa', hint: true },   // 🔊 알파벳 소리 모드: 범위 · 표시(Aa/A/a) · 발음 힌트 ON/OFF
+    chSeq: 0,                                              // 챌린지 고유 번호(같은 글자가 다시 나와도 폰이 새 문제로 인식)
     phase: 'lobby',                      // lobby | playing | challenge | winner
     players: [],                         // {id, name, conny, pos, prevPos, connected}
     activeId: null, winnerId: null,
@@ -75,6 +78,37 @@
   };
   var AUTO_NEXT_MS = 1300;   // 정답(발음 일치) → 자동으로 다음 차례로 넘어가는 시간
   var LENGTHS = [12, 18, 24];
+  var ALPHA_LS = 'chaeum_game_alpha_v1';
+  var ALPHA_CASES = ['Aa', 'A', 'a'];
+  var ALPHA_RANGES = ['all', 'vowel', 'consonant'];
+  function loadAlphaPrefs() {
+    var ls = {};
+    try { ls = JSON.parse(localStorage.getItem(ALPHA_LS) || '{}') || {}; } catch (e) { ls = {}; }
+    B.alpha = {
+      range: ALPHA_RANGES.indexOf(ls.range) >= 0 ? ls.range : 'all',
+      showCase: ALPHA_CASES.indexOf(ls.showCase) >= 0 ? ls.showCase : 'Aa',
+      hint: ls.hint !== false
+    };
+  }
+  function saveAlphaPrefs() {
+    try { localStorage.setItem(ALPHA_LS, JSON.stringify(B.alpha)); } catch (e) { }
+  }
+  function alphaRangeLabel() {
+    return B.alpha.range === 'vowel' ? '모음 a e i o u' : (B.alpha.range === 'consonant' ? '자음' : 'A~Z');
+  }
+  function alphaWord(a) { return { w: GM.alphaLabel(a, B.alpha.showCase), alpha: a }; }
+  /* A~Z 덱에서 최근에 안 나온 글자 하나 (excludeL 은 절대 제외) */
+  function pickAlpha(excludeL) {
+    var deck = GM.alphaDeck(B.alpha.range);
+    if (!deck.length) deck = GM.alphaDeck('all');
+    var cands = deck.filter(function (a) { return a.l !== excludeL && B.recent.indexOf('a:' + a.l) < 0; });
+    if (!cands.length) cands = deck.filter(function (a) { return a.l !== excludeL; });
+    if (!cands.length) cands = deck;
+    var a = cands[Math.floor(Math.random() * cands.length)];
+    B.recent.push('a:' + a.l);
+    if (B.recent.length > 4) B.recent.shift();
+    return a;
+  }
 
   function getBook(id) {
     return WORDS.books.filter(function (b) { return b.id === id; })[0] || WORDS.books[0];
@@ -90,6 +124,7 @@
     return ids.length >= allUnitIds(B.bookId).length ? 'ALL' : ids.join(',');
   }
   function buildPool() {
+    if (B.mode === 'sound') return GM.alphaDeck(B.alpha.range);   // 🔊 단어 세트와 무관하게 A~Z 전용 덱!
     var book = getBook(B.bookId), pool = [];
     var ids = resolveUnitIds();
     book.units.forEach(function (u) {
@@ -99,6 +134,7 @@
     return pool;
   }
   function poolLabel() {
+    if (B.mode === 'sound') return '알파벳 ' + alphaRangeLabel();
     var book = getBook(B.bookId), ids = resolveUnitIds();
     if (ids.length >= book.units.length) return book.name + ' · 전체 유닛';
     if (ids.length === 1) {
@@ -182,6 +218,7 @@
     // ⚔️ 팀전: ?team=2|3|4 (없으면 저장값, 기본 0 = 👤 개인전)
     var pTeam = +(params.get('team') != null ? params.get('team') : ls.teamCount);
     B.teamCount = [0, 2, 3, 4].indexOf(pTeam) >= 0 ? pTeam : 0;
+    loadAlphaPrefs();
   }
   function saveSettings() {
     try {
@@ -310,6 +347,11 @@
     if (sm) { sm.disabled = !editable; if (sm.value !== B.mode) sm.value = B.mode; sm.title = GM.NOTE; }
     var nv = $('#modeNoteVal');
     if (nv) nv.textContent = GM.modeLabel(B.mode);
+    var mn = $('#modeNote');
+    if (mn) {
+      if (B.mode === 'sound') mn.innerHTML = '🎮 게임 옵션: <b>🔊 알파벳 소리</b> · 단어 없이 A~Z 소리만! 선생님 <b>⭕ 통과</b> → 폰에서 주사위!';
+      else if (MODE_NOTE_BASE) { mn.innerHTML = MODE_NOTE_BASE; var nv2 = $('#modeNoteVal'); if (nv2) nv2.textContent = GM.modeLabel(B.mode); }
+    }
     var btns = document.querySelectorAll('.b-mode-btn');
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].dataset.mode === B.turnMode);
@@ -373,6 +415,7 @@
       case 'letter': handleLetter(msg); break;
       case 'spellUndo': handleSpellUndo(msg); break;
       case 'choice': handleChoice(msg); break;
+      case 'said': handleSaid(msg); break;
       case 'result': handleStudentResult(msg); break;
       case 'bye': handleBye(msg.playerId); break;
       case 'peek': broadcastState(); break;
@@ -394,7 +437,8 @@
   function publicState() {
     return {
       room: B.room, phase: B.phase, round: B.round,
-      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len, mode: B.mode, teamCount: B.teamCount || 0 },
+      settings: { bookId: B.bookId, label: poolLabel(), unitParam: currentUnitParam(), len: B.len, mode: B.mode, teamCount: B.teamCount || 0,
+        alphaRange: B.alpha.range, alphaCase: B.alpha.showCase, soundHint: !!B.alpha.hint },
       turnMode: B.turnMode,
       paused: !!B.paused,
       players: B.players.map(function (p) {
@@ -410,7 +454,10 @@
         filled: B.challenge.filled || 0,
         choices: B.challenge.choices || null,
         answer: (typeof B.challenge.answer === 'number') ? B.challenge.answer : -1,
-        picked: (typeof B.challenge.picked === 'number') ? B.challenge.picked : -1
+        picked: (typeof B.challenge.picked === 'number') ? B.challenge.picked : -1,
+        alpha: B.challenge.alpha || null,
+        said: !!B.challenge.said, feedback: B.challenge.feedback || '', tries: B.challenge.tries || 0,
+        nonce: B.challenge.nonce || 0
       } : null,
       result: B.result,
       lastEvent: B.lastEvent
@@ -669,16 +716,19 @@
       B.busy = true; syncSettingsUI();
       roulette().then(function (p) {
         B.busy = false;
-        setActive(p);
-        broadcastState();
-        renderAll();
+        beginTurn(p);
       });
     } else {
-      setActive(first);
-      broadcastState();
-      renderAll();
+      beginTurn(first);
     }
     SFX.blip();
+  }
+  /* 차례 시작 — 🔊 알파벳 소리 모드면 주사위 전에 알파벳 카드부터! */
+  function beginTurn(p) {
+    setActive(p);
+    if (B.mode === 'sound') { startSoundChallenge(p); return; }
+    broadcastState();
+    renderAll();
   }
 
   async function roulette(pool) {
@@ -735,6 +785,29 @@
     if (!findPlayer(p.id) || B.phase !== 'playing') { B.busy = false; syncSettingsUI(); return; }   // 이동 중에 빼였으면 중단
     highlightActiveCell(p);
     var type = cellTypeAt(target);
+    if (B.mode === 'sound') {
+      // 🔊 알파벳 소리 모드: 소리 통과 → 주사위 → 이동하면 끝! (단어 문제 없음)
+      if (type === 'gift') {
+        SFX.bonus();
+        toast('🎁 소리 패스! 소리 없이 통과했어요!');
+        celebrateCell(target);
+        B.busy = false;
+        await wait(1100);
+        await advanceTurn();
+        return;
+      }
+      B.busy = false;
+      if (target === B.len) { showWinner(p); return; }
+      if (type === 'star') {
+        toast('🌟 한 번 더! 알파벳 소리 하나 더!', 1700);
+        await wait(650);
+        if (findPlayer(p.id) && B.phase === 'playing') startSoundChallenge(p);
+        return;
+      }
+      await wait(420);
+      if (findPlayer(p.id) && B.phase === 'playing') await advanceTurn();
+      return;
+    }
     if (type === 'gift') {
       SFX.bonus();
       toast('🎁 단어 패스! 읽지 않고 통과했어요!');
@@ -754,9 +827,133 @@
     renderAll();
   }
 
+  /* ======================================================================
+     🔊 알파벳 소리 모드 — 주사위 전에 알파벳 카드! 선생님 ⭕ 통과 / ❌ 다시
+     오박 → ❌ 다시(같은 글자로 한 번 더) → ⭕ 통과 → 학생 폰 주사위 → 이동
+     ====================================================================== */
+  function makeSoundChallenge(pid, a) {
+    return {
+      playerId: pid, word: alphaWord(a), alpha: a, prev: 0, target: 0, type: 'sound', dice: 0,
+      stage: 'ask', pass: null, heardLast: '', mode: 'sound', filled: 0, picked: -1, pendingJudge: null,
+      tries: 0, said: false, feedback: '', nonce: ++B.chSeq
+    };
+  }
+  function startSoundChallenge(p) {
+    if (!p) return;
+    B.challenge = makeSoundChallenge(p.id, pickAlpha());
+    B.phase = 'challenge';
+    B.result = null;
+    B.lastEvent = null;
+    openChallengeUI();
+    broadcastState();
+    renderAll();
+  }
+  function soundPass() {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound' || ch.stage !== 'ask' || B.paused) return;
+    var p = findPlayer(ch.playerId); if (!p) return;
+    ch.stage = 'passed';
+    cancelAutoNext();
+    GM.clearFx();
+    $('#challengeModal').hidden = true;
+    if (SFX.bgmDuck) SFX.bgmDuck(false);
+    B.challenge = null; B.result = null;
+    B.phase = 'playing';
+    B.lastEvent = { kind: 'soundPass', playerId: p.id };
+    SFX.correct();
+    celebrateCell(p.pos);
+    burstAtToken(p, 62, 1.1);
+    try { SFX.firework(); } catch (e) { }
+    GM.fireworks(5);
+    jumpToken(p);
+    $('#turnSub').textContent = '🎉 알파벳 소리 통과! 📱 폰에서 주사위를 굴려요!';
+    syncSettingsUI();
+    broadcastState();
+    renderAll();
+    toast('⭕ 통과! ' + p.name + '님이 폰에서 주사위를 굴려요!', 1900);
+  }
+  function soundAgain() {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound' || ch.stage !== 'ask' || B.paused) return;
+    ch.tries = (ch.tries || 0) + 1;
+    ch.feedback = 'again';
+    ch.said = false;
+    SFX.wrong();
+    GM.shake($('#challengeModal'), 0.7);
+    var p = findPlayer(ch.playerId);
+    $('#turnSub').textContent = '🔁 다시! ' + (p ? p.name : '') + '님, 소리를 한 번 더!';
+    refreshSoundBits();
+    broadcastState();
+    renderAll();
+    toast('❌ 다시! ' + (p ? p.name + '님, ' : '') + '한 번 더 소리 내어 봐요!', 1700);
+  }
+  function soundNextAlpha() {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound' || ch.stage !== 'ask' || B.paused) return;
+    var a = pickAlpha(ch.alpha ? ch.alpha.l : '');
+    ch.alpha = a; ch.word = alphaWord(a);
+    ch.feedback = ''; ch.said = false; ch.tries = 0;
+    ch.nonce = ++B.chSeq;
+    SFX.pop();
+    openChallengeUI();
+    broadcastState();
+    renderAll();
+  }
+  function soundListen() {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound' || !ch.alpha) return;
+    var a = ch.alpha;
+    if (GM.playAlphaSound && GM.playAlphaSound(a.l)) return;   // 실제 음가 오디오 자산이 있으면 재생
+    var m = $('#sndMsg');
+    if (m) {
+      m.hidden = false;
+      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + ' (' + esc(a.hint) + ')</b> 소리를 들려주세요!' +
+        (a.tip ? '<small>' + esc(a.tip) + '</small>' : '');
+    }
+    try { SFX.blip(); } catch (e) { }
+    var card = $('#sndCard');
+    if (card) { card.classList.remove('listen-pulse'); void card.offsetWidth; card.classList.add('listen-pulse'); }
+  }
+  function soundSetOpt(kind, val) {
+    var ch = B.challenge;
+    if (kind === 'case') {
+      if (ALPHA_CASES.indexOf(val) < 0) return;
+      B.alpha.showCase = val;
+    } else if (kind === 'hint') {
+      B.alpha.hint = !B.alpha.hint;
+    } else if (kind === 'range') {
+      if (ALPHA_RANGES.indexOf(val) < 0) return;
+      B.alpha.range = val;
+      if (B.phase === 'lobby') B.pool = buildPool();
+    }
+    if (ch && ch.mode === 'sound' && ch.stage === 'ask' && ch.alpha) {
+      if (kind === 'range') {
+        var inDeck = GM.alphaDeck(B.alpha.range).some(function (x) { return x.l === ch.alpha.l; });
+        if (!inDeck) { ch.alpha = pickAlpha(ch.alpha.l); ch.nonce = ++B.chSeq; ch.feedback = ''; ch.said = false; }
+      }
+      ch.word = alphaWord(ch.alpha);
+    }
+    saveAlphaPrefs();
+    if (B.phase === 'challenge' && ch && ch.mode === 'sound') openChallengeUI();
+    broadcastState();
+    renderAll();
+    try { SFX.pop(); } catch (e) { }
+  }
+  function handleSaid(msg) {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound' || ch.stage !== 'ask') return;
+    if (msg.playerId !== ch.playerId) return;
+    if (ch.said) return;
+    ch.said = true; ch.feedback = '';
+    try { SFX.blip(); } catch (e) { }
+    refreshSoundBits();
+    broadcastState();
+  }
+
   /* ---------- 게임 옵션 마당 턴 모드/문제 준비 --------------------------- */
   function makeChallenge(pid, word, prev, target, type, dice) {
     var mode = GM.resolveMode(B.mode, word);
+    if (mode === 'sound') return makeSoundChallenge(pid, pickAlpha());
     var ch = {
       playerId: pid, word: word, prev: prev, target: target, type: type, dice: dice,
       stage: 'ask', pass: null, heardLast: '', mode: mode, filled: 0, picked: -1, pendingJudge: null
@@ -877,6 +1074,7 @@
     var ch = B.challenge;
     if (!ch || ch.stage !== 'ask' || B.busy) return;
     if (ch.mode === 'meaning') return;      // 뜻 고르기는 보드가 choice 로 직접 판정
+    if (ch.mode === 'sound') return;        // 알파벳 소리는 선생님 ⭕통과/❌다시 만으로 판정
     if (msg.playerId !== ch.playerId) return;
     if (B.paused) {   // 잠깐 멈춤 중이면 결과를 쟁여 뒀다가 ▶ 계속 누를 때 바로 판정
       ch.pendingResult = { pass: !!msg.pass, heard: msg.heard, wrong: msg.wrong };
@@ -1160,6 +1358,7 @@
       if (!next || !findPlayer(next.id)) next = cands[0];
     }
     if (!next) next = cands[0] || B.players[0];
+    if (B.mode === 'sound') { beginTurn(next); return; }
     setActive(next);
     broadcastState();
     renderAll();
@@ -1239,12 +1438,10 @@
     if (B.turnMode === 'random' && B.players.length > 1) {
       B.busy = true; syncSettingsUI();
       roulette().then(function (p) {
-        B.busy = false; setActive(p); broadcastState(); renderAll();
+        B.busy = false; beginTurn(p);
       });
     } else {
-      setActive(first);
-      broadcastState();
-      renderAll();
+      beginTurn(first);
     }
     SFX.blip();
   }
@@ -1387,6 +1584,56 @@
     html += '</div>';
     return html;
   }
+  /* ---------- 🔊 알파벳 소리 카드 (보드) ---------------------------------- */
+  var lastSlamNonce = 0;
+  function soundPlayHTML(ch) {
+    var a = ch.alpha, c = B.alpha.showCase, hintOn = !!B.alpha.hint;
+    var p = findPlayer(ch.playerId);
+    var html = '<div class="snd-board">';
+    html += '<div class="snd-card' + (a.vowel ? ' vowel' : '') + '" id="sndCard">' + GM.alphaHTML(a, c) + '</div>';
+    html += '<div class="snd-side">';
+    html += '<div class="snd-hint" id="sndHint"' + (hintOn ? '' : ' hidden') + '>' +
+      '<span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+    html += '<p class="snd-said" id="sndSaid" hidden>🎤 <b>' + esc(p ? p.name : '') + '</b>님이 소리 냈어요!</p>';
+    html += '<p class="snd-again" id="sndAgain" hidden>❌ 다시! 한 번 더 소리 내어 봐요!</p>';
+    html += '<p class="snd-msg" id="sndMsg" hidden></p>';
+    html += '<div class="snd-tools">' +
+      '<button type="button" class="pix-btn primary snd-listen" id="sndListen">🔊 소리 듣기</button>' +
+      '<button type="button" class="pix-btn ghost small snd-hint-btn' + (hintOn ? ' on' : '') + '" id="sndHintBtn" aria-pressed="' + (hintOn ? 'true' : 'false') + '">' + (hintOn ? '💡 힌트 ON' : '💡 힌트 OFF') + '</button>' +
+      '<button type="button" class="pix-btn ghost small snd-next" id="sndNextAlpha">⏭ 다음 알파벳</button>' +
+      '</div>';
+    html += '<div class="snd-opts">' +
+      '<span class="snd-opt" role="group" aria-label="글자 표시">' +
+      ALPHA_CASES.map(function (x) { return '<button type="button" class="snd-opt-btn' + (c === x ? ' on' : '') + '" data-acase="' + x + '">' + esc(x) + '</button>'; }).join('') +
+      '</span>' +
+      '<span class="snd-opt" role="group" aria-label="알파벳 범위">' +
+      [['all', 'A–Z'], ['vowel', '모음'], ['consonant', '자음']].map(function (r) { return '<button type="button" class="snd-opt-btn' + (B.alpha.range === r[0] ? ' on' : '') + '" data-arange="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
+      '</span>' +
+      '</div>';
+    html += '</div></div>';
+    return html;
+  }
+  function refreshSoundBits() {
+    var ch = B.challenge;
+    if (!ch || ch.mode !== 'sound') return;
+    var hint = document.getElementById('sndHint');
+    if (hint) hint.hidden = !B.alpha.hint;
+    var hb = document.getElementById('sndHintBtn');
+    if (hb) {
+      hb.textContent = B.alpha.hint ? '💡 힌트 ON' : '💡 힌트 OFF';
+      hb.setAttribute('aria-pressed', B.alpha.hint ? 'true' : 'false');
+      hb.classList.toggle('on', !!B.alpha.hint);
+    }
+    var said = document.getElementById('sndSaid');
+    if (said) {
+      said.hidden = !ch.said;
+      if (ch.said) { var p = findPlayer(ch.playerId); var b = said.querySelector('b'); if (b && p) b.textContent = p.name; }
+    }
+    var again = document.getElementById('sndAgain');
+    if (again) again.hidden = ch.feedback !== 'again';
+    var msg = document.getElementById('sndMsg');
+    if (msg && ch.feedback === 'again') msg.hidden = true;
+  }
   function openChallengeUI() {
     var ch = B.challenge, p = findPlayer(ch.playerId);
     if (!ch || !p) return;
@@ -1423,7 +1670,8 @@
       mb.title = B.mode === 'mix' ? ('🎲 섞기 → 이번 턴: ' + GM.modeShort(mode)) : GM.modeLabel(B.mode);
     }
     var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
-    if (mode === 'spell') {
+    var passBtn = $('#passBtn'), failBtn = $('#failBtn'), tjLabel = $('#judgeRow .tj-label');
+    if (mode === 'spell' || mode === 'sound') {
       wb.hidden = true;
     } else {
       wb.hidden = false;
@@ -1437,7 +1685,19 @@
     if (play) {
       if (mode === 'spell') { play.hidden = false; play.innerHTML = spellPlayHTML(ch); }
       else if (mode === 'meaning') { play.hidden = false; play.innerHTML = meaningPlayHTML(ch); }
+      else if (mode === 'sound') { play.hidden = false; play.innerHTML = soundPlayHTML(ch); }
       else { play.hidden = true; play.innerHTML = ''; }
+    }
+    if (mode === 'sound') {
+      if (sb) sb.hidden = true;
+      $('#chCell').textContent = '📍 ' + p.pos + '번 칸 · 🔊 알파벳 소리';
+      if (passBtn) passBtn.textContent = '⭕ 통과! 주사위 굴리기';
+      if (failBtn) failBtn.textContent = '❌ 다시!';
+      if (tjLabel) tjLabel.textContent = '선생님! 소리를 들었나요?';
+    } else {
+      if (passBtn) passBtn.textContent = '✅ 통과';
+      if (failBtn) failBtn.textContent = '❌ 제자리';
+      if (tjLabel) tjLabel.textContent = '선생님 판정';
     }
     $('#chAsk').hidden = mode !== 'speak';
     $('#chResult').hidden = true;
@@ -1446,6 +1706,17 @@
     $('#challengeModal').hidden = false;
     // 🎤 말하기 문제 모달이 열려 있는 동안 BGM 을 ~0.02 로 자동 감쇠 (학생 마이크 방해 방지)
     if (SFX.bgmDuck) SFX.bgmDuck(mode === 'speak');
+    if (mode === 'sound') {
+      refreshSoundBits();
+      var sa = ch.alpha;
+      if (sa && ch.nonce !== lastSlamNonce) {
+        lastSlamNonce = ch.nonce;
+        var cardEl = document.getElementById('sndCard');
+        setTimeout(function () {
+          try { GM.slamLetter({ ch: sa.l.toUpperCase(), targetEl: cardEl, size: 'board', dur: 380 }); } catch (e) { }
+        }, 40);
+      }
+    }
     renderLiveBar();
     renderTeamBoard();
   }
@@ -1513,7 +1784,7 @@
       if (type === 'start') cell.innerHTML = SVG.flag + '<span class="lbl">START</span>';
       else if (type === 'finish') cell.innerHTML = SVG.trophy + '<span class="lbl">FINISH</span>';
       else if (type === 'star') cell.innerHTML = SVG.star + '<span class="lbl">한 번 더</span>';
-      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">단어 패스</span>';
+      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">' + (B.mode === 'sound' ? '소리 패스' : '단어 패스') + '</span>';
       else cell.innerHTML = '<span class="num">' + k + '</span>';
       board.appendChild(cell);
       B.cellEls.push(cell);
@@ -2062,7 +2333,15 @@
     window.addEventListener('beforeunload', function () { notifyRoomClosed('closed'); });
     var chPlay = $('#chPlay');
     if (chPlay) chPlay.addEventListener('click', function (e) {
-      if (e.target.closest('[data-tts]')) { if (B.challenge) speak(B.challenge.word.say); }
+      if (e.target.closest('[data-tts]')) { if (B.challenge) speak(B.challenge.word.say); return; }
+      if (e.target.closest('#sndListen')) { soundListen(); return; }
+      if (e.target.closest('#sndHintBtn')) { soundSetOpt('hint'); return; }
+      if (e.target.closest('#sndNextAlpha')) { soundNextAlpha(); return; }
+      var ac = e.target.closest('[data-acase]');
+      if (ac) { soundSetOpt('case', ac.dataset.acase); return; }
+      var ar = e.target.closest('[data-arange]');
+      if (ar) { soundSetOpt('range', ar.dataset.arange); return; }
+      if (e.target.closest('#sndCard')) { soundListen(); return; }
     });
     var chPause = $('#chPauseBtn');
     if (chPause) chPause.addEventListener('click', function () { if (B.phase !== 'lobby') togglePause(); });
@@ -2075,8 +2354,14 @@
     });
     $('#startBtn').addEventListener('click', startGame);
     $('#copyLinkBtn').addEventListener('click', copyLink);
-    $('#passBtn').addEventListener('click', function () { judge(true); });
-    $('#failBtn').addEventListener('click', function () { judge(false); });
+    $('#passBtn').addEventListener('click', function () {
+      if (B.challenge && B.challenge.mode === 'sound') { soundPass(); return; }
+      judge(true);
+    });
+    $('#failBtn').addEventListener('click', function () {
+      if (B.challenge && B.challenge.mode === 'sound') { soundAgain(); return; }
+      judge(false);
+    });
     $('#ttsBtn').addEventListener('click', function () { if (B.challenge) speak(B.challenge.word.say); });
     $('#nextBtn').addEventListener('click', onNext);
     $('#againBtn').addEventListener('click', onAgain);
@@ -2106,6 +2391,7 @@
   }
 
   function init() {
+    MODE_NOTE_BASE = $('#modeNote') ? $('#modeNote').innerHTML : '';
     loadSettings();
     initBgm();
     bindBgmResumeEvents();
@@ -2134,7 +2420,10 @@
       notifyRoomClosed: notifyRoomClosed, showWinner: showWinner,
       joinUrl: joinUrl, getTransport: function () { return B.rt; },
       renderAll: renderAll, broadcastState: broadcastState, advanceTurn: advanceTurn, roulette: roulette,
-      rebuildTokens: rebuildTokens
+      rebuildTokens: rebuildTokens,
+      soundPass: soundPass, soundAgain: soundAgain, soundNextAlpha: soundNextAlpha, soundListen: soundListen,
+      soundSetOpt: soundSetOpt, startSoundChallenge: startSoundChallenge, pickAlpha: pickAlpha, beginTurn: beginTurn,
+      handleRoll: handleRoll, handleSaid: handleSaid
     };
   }
 

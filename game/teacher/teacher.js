@@ -228,7 +228,8 @@
     }
     $('#urlText').textContent = url;
     $('#urlText').title = url;
-    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸 · ' + GM.modeShort(st.mode) + ' · ' + teamShortLabel() + '<small id="qrWords">단어 ' + currentWords().length + '개' +
+    var wTxt = (GM.normMode(st.mode) === 'sound') ? 'A~Z 26자 소리' : ('단어 ' + currentWords().length + '개');
+    $('#qrWho').innerHTML = label() + ' · ' + st.len + '칸 · ' + GM.modeShort(st.mode) + ' · ' + teamShortLabel() + '<small id="qrWords">' + wTxt +
       (st.includeNames && parseNames(st.namesRaw).length ? ' · 명단 ' + parseNames(st.namesRaw).length + '명' : '') + '</small>';
   }
   function refresh() {

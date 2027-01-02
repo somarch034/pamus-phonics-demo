@@ -51,12 +51,44 @@
   var params = new URLSearchParams(location.search);
   var state = {
     bookId: 'SD1', unitIds: [], len: 18, urlLocked: false, mode: 'speak', teamCount: 0, bgmPref: true,
+    alpha: { range: 'all', showCase: 'Aa', hint: true },
     roster: [], rosterEditIdx: -1, draft: { name: '', conny: null },
     inGame: false, players: [], turnIdx: 0, turnMode: 'random', active: null,
     busy: false, modalOpen: false, winner: null,
     pool: [], recent: [], cellEls: [], tokenEls: []
   };
   var pickLen = [12, 18, 24];
+  /* ---------- 🔊 알파벳 소리 모드 설정 (보드와 같은 저장값) ------------------ */
+  var ALPHA_LS = 'chaeum_game_alpha_v1';
+  var ALPHA_CASES = ['Aa', 'A', 'a'];
+  var ALPHA_RANGES = ['all', 'vowel', 'consonant'];
+  function loadAlphaPrefs() {
+    var ls = {};
+    try { ls = JSON.parse(localStorage.getItem(ALPHA_LS) || '{}') || {}; } catch (e) { ls = {}; }
+    state.alpha = {
+      range: ALPHA_RANGES.indexOf(ls.range) >= 0 ? ls.range : 'all',
+      showCase: ALPHA_CASES.indexOf(ls.showCase) >= 0 ? ls.showCase : 'Aa',
+      hint: ls.hint !== false
+    };
+  }
+  function saveAlphaPrefs() {
+    try { localStorage.setItem(ALPHA_LS, JSON.stringify(state.alpha)); } catch (e) { }
+  }
+  function alphaRangeLabel() {
+    return state.alpha.range === 'vowel' ? '모음 a e i o u' : (state.alpha.range === 'consonant' ? '자음' : 'A~Z');
+  }
+  function alphaWord(a) { return { w: GM.alphaLabel(a, state.alpha.showCase), alpha: a }; }
+  function pickAlpha(excludeL) {
+    var deck = GM.alphaDeck(state.alpha.range);
+    if (!deck.length) deck = GM.alphaDeck('all');
+    var cands = deck.filter(function (a) { return a.l !== excludeL && state.recent.indexOf('a:' + a.l) < 0; });
+    if (!cands.length) cands = deck.filter(function (a) { return a.l !== excludeL; });
+    if (!cands.length) cands = deck;
+    var a = cands[Math.floor(Math.random() * cands.length)];
+    state.recent.push('a:' + a.l);
+    if (state.recent.length > 4) state.recent.shift();
+    return a;
+  }
 
   function getBook(id) {
     return WORDS.books.filter(function (b) { return b.id === id; })[0] || WORDS.books[0];
@@ -71,6 +103,7 @@
     return all.filter(function (u) { return sel.indexOf(u) >= 0; });
   }
   function buildPool(bookId, unitIds) {
+    if (state.mode === 'sound') return GM.alphaDeck(state.alpha.range);   // 🔊 단어 세트 대신 A~Z 전용 덱
     var book = getBook(bookId), pool = [];
     book.units.forEach(function (u) {
       if (unitIds.indexOf(u.id) < 0) return;
@@ -79,6 +112,7 @@
     return pool;
   }
   function poolLabel(bookId, unitIds) {
+    if (state.mode === 'sound') return '알파벳 ' + alphaRangeLabel();
     var book = getBook(bookId);
     if (unitIds.length >= book.units.length) return book.name + ' · 전체 유닛';
     if (unitIds.length === 1) {
@@ -304,7 +338,7 @@
       if (type === 'start') cell.innerHTML = SVG.flag + '<span class="lbl">START</span>';
       else if (type === 'finish') cell.innerHTML = SVG.trophy + '<span class="lbl">FINISH</span>';
       else if (type === 'star') cell.innerHTML = SVG.star + '<span class="lbl">한 번 더</span>';
-      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">단어 패스</span>';
+      else if (type === 'gift') cell.innerHTML = SVG.gift + '<span class="lbl">' + (state.mode === 'sound' ? '소리 패스' : '단어 패스') + '</span>';
       else cell.innerHTML = '<span class="num">' + k + '</span>';
       board.appendChild(cell);
       state.cellEls.push(cell);
@@ -623,6 +657,7 @@
   var cur = null;
 
   function pickWord() {
+    if (state.mode === 'sound') return alphaWord(pickAlpha(''));
     var pool = state.pool;
     var cands = pool.filter(function (w) { return state.recent.indexOf(w.w) < 0; });
     if (!cands.length) cands = pool;
@@ -781,11 +816,87 @@
     setTimeout(function () { av.classList.remove('jump'); }, 600);
   }
 
+  /* ---------- 🔊 알파벳 소리 카드 (혼자하기) ------------------------------- */
+  function soundPlayHTML(a) {
+    var c = state.alpha.showCase, hintOn = !!state.alpha.hint;
+    var html = '<div class="snd-board">';
+    html += '<div class="snd-card' + (a.vowel ? ' vowel' : '') + '" id="sndCard">' + GM.alphaHTML(a, c) + '</div>';
+    html += '<div class="snd-side">';
+    html += '<div class="snd-hint" id="sndHint"' + (hintOn ? '' : ' hidden') + '>' +
+      '<span class="snd-hint-ko">' + esc(a.hint) + '</span><span class="snd-hint-ipa">' + esc(a.ipa) + '</span></div>';
+    html += '<p class="snd-msg" id="sndMsg" hidden></p>';
+    html += '<div class="snd-tools">' +
+      '<button type="button" class="pix-btn primary snd-listen" id="sndListen">🔊 소리 듣기</button>' +
+      '<button type="button" class="pix-btn ghost small snd-hint-btn' + (hintOn ? ' on' : '') + '" id="sndHintBtn" aria-pressed="' + (hintOn ? 'true' : 'false') + '">' + (hintOn ? '💡 힌트 ON' : '💡 힌트 OFF') + '</button>' +
+      '<button type="button" class="pix-btn ghost small snd-next" id="sndNextAlpha">⏭ 다음 알파벳</button>' +
+      '</div>';
+    html += '<div class="snd-opts">' +
+      '<span class="snd-opt" role="group" aria-label="글자 표시">' +
+      ALPHA_CASES.map(function (x) { return '<button type="button" class="snd-opt-btn' + (c === x ? ' on' : '') + '" data-acase="' + x + '">' + esc(x) + '</button>'; }).join('') +
+      '</span>' +
+      '<span class="snd-opt" role="group" aria-label="알파벳 범위">' +
+      [['all', 'A–Z'], ['vowel', '모음'], ['consonant', '자음']].map(function (r) { return '<button type="button" class="snd-opt-btn' + (state.alpha.range === r[0] ? ' on' : '') + '" data-arange="' + r[0] + '">' + r[1] + '</button>'; }).join('') +
+      '</span>' +
+      '</div>';
+    html += '</div></div>';
+    return html;
+  }
+  function renderSoloSound(slam) {
+    if (!cur || cur.mode !== 'sound' || !cur.alpha) return;
+    var play = $('#chPlay');
+    if (play) { play.hidden = false; play.innerHTML = soundPlayHTML(cur.alpha); }
+    if (slam) {
+      var card = document.getElementById('sndCard');
+      setTimeout(function () { try { GM.slamLetter({ ch: cur.alpha.l.toUpperCase(), targetEl: card, size: 'phone', dur: 360 }); } catch (e) { } }, 30);
+    }
+  }
+  function onSoloSoundListen() {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'sound' || !cur.alpha) return;
+    var a = cur.alpha;
+    if (GM.playAlphaSound && GM.playAlphaSound(a.l)) return;
+    var m = $('#sndMsg');
+    if (m) {
+      m.hidden = false;
+      m.innerHTML = '🔊 선생님/친구가 크게 <b>' + esc(a.ipa) + ' (' + esc(a.hint) + ')</b> 소리를 들려주세요!' + (a.tip ? '<small>' + esc(a.tip) + '</small>' : '');
+    }
+    try { sfx.blip(); } catch (e) { }
+    var card = document.getElementById('sndCard');
+    if (card) { card.classList.remove('listen-pulse'); void card.offsetWidth; card.classList.add('listen-pulse'); }
+  }
+  function onSoloSoundOpt(kind, val) {
+    if (kind === 'case') { if (ALPHA_CASES.indexOf(val) < 0) return; state.alpha.showCase = val; }
+    else if (kind === 'hint') { state.alpha.hint = !state.alpha.hint; }
+    else if (kind === 'range') {
+      if (ALPHA_RANGES.indexOf(val) < 0) return;
+      state.alpha.range = val;
+    }
+    if (cur && cur.mode === 'sound' && cur.alpha) {
+      if (kind === 'range') {
+        var inDeck = GM.alphaDeck(state.alpha.range).some(function (x) { return x.l === cur.alpha.l; });
+        if (!inDeck) { cur.alpha = pickAlpha(cur.alpha.l); cur.word = alphaWord(cur.alpha); }
+      }
+      cur.word = alphaWord(cur.alpha);
+    }
+    saveAlphaPrefs();
+    if (cur && cur.mode === 'sound') renderSoloSound(false);
+    updateBookPill();
+    if (state.inGame) { $('#bookSm').textContent = poolLabel(state.bookId, state.unitIds) + ' · ' + GM.modeShort(state.mode); }
+    try { sfx.pop(); } catch (e) { }
+  }
+  function onSoloSoundNext() {
+    if (!cur || cur.stage !== 'ask' || cur.mode !== 'sound') return;
+    cur.alpha = pickAlpha(cur.alpha ? cur.alpha.l : '');
+    cur.word = alphaWord(cur.alpha);
+    renderSoloSound(true);
+    sfx.pop();
+  }
+
   function openChallenge(p, info) {
     var word = pickWord();
     var mode = GM.resolveMode(state.mode, word);
     sq = null;
     cur = { p: p, word: word, prev: info.prev, target: info.target, type: info.type, retryUsed: false, stage: 'ask', result: null, isRetryAttempt: false, mode: mode };
+    if (mode === 'sound') cur.alpha = word.alpha;
     state.modalOpen = true;
     GM.clearFx();
     var c = connyById(p.conny);
@@ -806,7 +917,7 @@
     var mb = $('#chModeBadge');
     if (mb) { mb.hidden = false; mb.textContent = GM.modeShort(mode); mb.className = 'mode-badge m-' + mode; }
     var wb = $('#chWordBox'), wm = $('#wordMean'), play = $('#chPlay');
-    if (mode === 'spell') {
+    if (mode === 'spell' || mode === 'sound') {
       wb.hidden = true;
     } else {
       wb.hidden = false;
@@ -820,7 +931,13 @@
     if (mode === 'spell' || mode === 'meaning') {
       play.hidden = false; play.innerHTML = '';
       buildSoloQuiz(word, mode);
+    } else if (mode === 'sound') {
+      if (play) { play.hidden = false; play.innerHTML = soundPlayHTML(cur.alpha); }
     } else if (play) { play.hidden = true; play.innerHTML = ''; }
+    if (mode === 'sound' && sb) sb.hidden = true;
+    var pBtn = $('#passBtn'), fBtn = $('#failBtn');
+    if (pBtn) pBtn.textContent = mode === 'sound' ? '⭕ 통과!' : '✅ 통과';
+    if (fBtn) fBtn.textContent = mode === 'sound' ? '❌ 다시!' : '❌ 제자리';
     $('#chAsk').hidden = mode !== 'speak';
     $('#chResult').hidden = true;
     $('#judgeRow').hidden = false;
@@ -831,6 +948,12 @@
     stopMic();
     $('#challengeModal').hidden = false;
     if (sfx.bgmDuck) sfx.bgmDuck(mode === 'speak');   // 말하기 모달 동안 BGM 을 ~0.02 로 자동 감쇠
+    if (mode === 'sound' && cur.alpha) {
+      var sa = cur.alpha;
+      setTimeout(function () {
+        try { GM.slamLetter({ ch: sa.l.toUpperCase(), targetEl: document.getElementById('sndCard'), size: 'phone', dur: 360 }); } catch (e) { }
+      }, 40);
+    }
   }
 
   function showResult(ok, title, sub, nextLabel, icon) {
@@ -889,6 +1012,10 @@
           GM.burst(cr.left + cr.width / 2, cr.top + cr.height / 2, 'stars', 12, 120);
         }
         jumpSoloAvatar();
+      } else if (mode === 'sound') {
+        try { sfx.firework(); } catch (e) { }
+        GM.fireworks(4);
+        jumpSoloAvatar();
       }
       if (isRetry) {
         showResult(true, '👍 좋아요!', '이제 다음 차례에 다시 도전!', '다음 차례 ▶');
@@ -898,7 +1025,9 @@
         showResult(true, '정답! 통과!', '🌟 한 번 더! ' + p.name + '님이 주사위를 한 번 더!', '🌟 한 번 더 던지기');
       } else {
         var okSub = mode === 'meaning' ? (word.w + ' = ' + word.m + ' — 정확해요!')
-          : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!') : (word.w + ' — 잘 읽었어요!'));
+          : (mode === 'spell' ? (word.w + ' — 스펠링 완벽!')
+            : (mode === 'sound' ? (word.w + ' ' + word.alpha.ipa + ' (' + word.alpha.hint + ') — 소리 완벽!')
+              : (word.w + ' — 잘 읽었어요!')));
         showResult(true, '정답! 통과!', okSub, '다음 차례 ▶');
       }
     } else {
@@ -909,7 +1038,9 @@
       var ngSub = mode === 'meaning' ? ('정답은 “' + word.m + '” — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
         : (mode === 'spell'
           ? ((cur.wrongLetter ? ('❌ “' + cur.wrongLetter + '” — 한 글자만 틀렸어요! ') : '아쉬워요! ') + '정답: ' + word.w + ' — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
-          : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!'));
+          : (mode === 'sound'
+            ? ('아쉬워요! ' + word.w + ' ' + word.alpha.ipa + ' (' + word.alpha.hint + ') 소리였어요! — 탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')
+            : ('탈락! ' + fromTxt + '으로 슝~ 돌아갔어요!')));
       showResult(false, '탈락!', ngSub, '다음 차례 ▶', '💥');
       if (mode === 'speak' && !isRetry && !cur.retryUsed) $('#retryBtn').hidden = false;
     }
@@ -1332,6 +1463,14 @@
       if (e.target.closest('#soloSpUndo')) { onSoloUndo(); return; }
       var card = e.target.closest('#soloMnGrid .mn-card');
       if (card) { onSoloPick(+card.dataset.i); return; }
+      if (e.target.closest('#sndListen')) { onSoloSoundListen(); return; }
+      if (e.target.closest('#sndHintBtn')) { onSoloSoundOpt('hint'); return; }
+      if (e.target.closest('#sndNextAlpha')) { onSoloSoundNext(); return; }
+      var ac = e.target.closest('[data-acase]');
+      if (ac) { onSoloSoundOpt('case', ac.dataset.acase); return; }
+      var ar = e.target.closest('[data-arange]');
+      if (ar) { onSoloSoundOpt('range', ar.dataset.arange); return; }
+      if (e.target.closest('#sndCard')) { onSoloSoundListen(); return; }
     });
 
     $('#rollBtn').addEventListener('click', doRoll);
@@ -1497,6 +1636,7 @@
       try { if (sfx && sfx.bgmEnable) sfx.bgmEnable(false); } catch (e) { }
       return;
     }
+    loadAlphaPrefs();
     initBgm();
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resumeBgmOnReturn(); });
     window.addEventListener('pageshow', resumeBgmOnReturn);
@@ -1552,6 +1692,7 @@
     window.__game = {
       state: state, matchWord: matchWord, judge: judge, doRoll: doRoll, onNext: onNext,
       onSoloTile: onSoloTile, onSoloPick: onSoloPick, onSoloUndo: onSoloUndo,
+      onSoloSoundListen: onSoloSoundListen, onSoloSoundOpt: onSoloSoundOpt, onSoloSoundNext: onSoloSoundNext,
       startGame: startGame, showWinner: showWinner, applyBgm: applyBgm,
       getCur: function () { return cur; }
     };
