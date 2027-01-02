@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF6EC">
 <title>Chaeum Playground · 채움 플레이그라운드</title>
-<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기 · 스피드 스케치 · Catch Catch! · O/X 퀴즈 서바이벌 · 단어 퍼즐 조립.">
+<meta name="description" content="Chaeum Playground · 채움 플레이그라운드 — 파닉스 주사위 레이스 · 단어·그림 짝 맞추기 · 스피드 단어 만들기 · 시한폭탄 돌리기 · 스피드 스케치 · Catch Catch! · O/X 퀴즈 서바이벌 · 단어 퍼즐 조립 · Spelling Bee 5×5.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../../assets/img/favicon_logo_leaders.png">
 <style>
@@ -111,19 +111,26 @@
     text-shadow: 0 2px 0 #FFFFFF, 0 12px 24px rgba(255,145,115,.26);
   }
   .hall-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-  /* 8종 카드 4×2 대칭 — 좁은 화면 1열 · 태블릿 2열(4줄) · 데스크톱 4×2 */
+  /* 9종 카드 3×3 대칭 — 좁은 화면 1열 · 태블릿~데스크톱 3열(3×3) · 1024px~ 한 화면 압축 */
   @media (min-width: 600px) {
-    .hall-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .hall-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .hall-grid .hall-card { min-width: 0; padding: 20px 12px 20px; gap: 10px; border-radius: 32px; }
+    .hall-grid .hall-card .art { width: clamp(74px, 12.5vw, 126px); height: clamp(74px, 12.5vw, 126px); }
+    .hall-grid .hall-card h2 { font-size: clamp(17px, 2.5vw, 27px); }
+    .hall-grid .hall-card .go { min-height: 48px; font-size: clamp(15px, 2.2vw, 21px); }
   }
-  @media (min-width: 1120px) {
-    .hall-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; }
-  }
-  @media (min-width: 1120px) {
-    /* 4×2 두 줄이 1366×800 한 화면에 들어오도록 살짝 압축 (카드 4장 폭) */
-    .hall-grid .hall-card { padding: 18px 14px 20px; gap: 10px; }
-    .hall-grid .hall-card .art { width: 100px; height: 100px; }
-    .hall-grid .hall-card h2 { min-height: 2.3em; font-size: 22px; }
-    .hall-grid .hall-card .go { min-height: 52px; font-size: 19px; }
+  @media (min-width: 1024px) {
+    /* 9종 3×3 세 줄이 1366×800 한 화면에 들어오도록 살짝 압축 (카드 3장 폭) */
+    .hall-page { padding-top: 16px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .hall-head { margin-bottom: 14px; }
+    .hall-title { font-size: clamp(32px, 3.5vw, 43px); }
+    .hall-grid { gap: 14px; }
+    .hall-grid .hall-card { padding: 12px 12px 14px; gap: 7px; }
+    .hall-grid .hall-card .art { width: 74px; height: 74px; padding: 4px; }
+    .hall-grid .hall-card h2 { min-height: 1.28em; font-size: 20px; }
+    .hall-grid .hall-card .go { min-height: 44px; font-size: 17px; }
+    .hall-grid .hall-card .tag { font-size: 12.5px; padding: 3px 10px 4px; }
+    .hall-foot { margin: 6px 0 2px; }
   }
 
   /* 마시멜로 카드 (부드러운 파스텔 · 몽글몽글한 그림자) */
@@ -164,6 +171,7 @@
   .hall-card.c6 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(238,232,255,.90) 100%); }
   .hall-card.c7 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,236,240,.90) 100%); }
   .hall-card.c8 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,247,222,.92) 100%); }
+  .hall-card.c9 { background: linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(255,247,219,.94) 46%, rgba(233,237,251,.92) 100%); }
   .hall-card.c1 .art { background: radial-gradient(circle at 32% 28%, #F3FFF9 0%, #C4F1DC 72%); }
   .hall-card.c2 .art { background: radial-gradient(circle at 32% 28%, #FFF7EE 0%, #FFD8BC 72%); }
   .hall-card.c3 .art { background: radial-gradient(circle at 32% 28%, #F3FAFF 0%, #C7E5FF 72%); }
@@ -172,6 +180,10 @@
   .hall-card.c6 .art { background: radial-gradient(circle at 32% 28%, #F7F3FF 0%, #CFC0FB 72%); }
   .hall-card.c7 .art { background: radial-gradient(circle at 32% 28%, #FFF7F8 0%, #FFC2CD 72%); }
   .hall-card.c8 .art { background: radial-gradient(circle at 32% 28%, #FFFDF4 0%, #FFE1A3 72%); }
+  .hall-card.c9 .art {
+    background: radial-gradient(circle at 32% 28%, #3C4586 0%, #1E2240 76%);
+    box-shadow: 0 0 0 3px #F4C95D, 0 18px 28px -18px rgba(30,34,64,.72), inset 0 2px 0 rgba(255,255,255,.22);
+  }
 
   .hall-card h2 {
     margin: 0; font-weight: 400; font-size: clamp(23px, 5.4vw, 28px); line-height: 1.2;
@@ -199,6 +211,17 @@
   .hall-card.c6 .go { background: linear-gradient(180deg, #EDE4FF 0%, #C6B2FA 100%); color: #4F3E92; }
   .hall-card.c7 .go { background: linear-gradient(180deg, #FFE0E6 0%, #FFB8C5 100%); color: #8E3B4E; }
   .hall-card.c8 .go { background: linear-gradient(180deg, #FFF0C9 0%, #FFD98A 100%); color: #7E5418; }
+  .hall-card.c9 .go {
+    background: linear-gradient(180deg, #FFE78F 0%, #F4C95D 48%, #DFA733 100%); color: #3A2606;
+    box-shadow: 0 16px 26px -16px rgba(90,58,6,.55), inset 0 2px 0 rgba(255,255,255,.7);
+  }
+  .hall-card.c9 h2 { color: #1E2240; }
+  .hall-card .tag {
+    margin: -2px 0 0; padding: 5px 14px 6px; border-radius: 14px; line-height: 1.2;
+    font-size: clamp(11px, 1.9vw, 14.5px); letter-spacing: -.01em; color: #4A3708;
+    word-break: keep-all; background: linear-gradient(180deg, #FFF7DA 0%, #FFE9AE 100%);
+    border: 1.5px solid rgba(217,155,38,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  }
 
   .hall-foot {
     text-align: center; font-size: 12px; color: var(--ink-faint);
@@ -546,6 +569,55 @@
       </div>
       <h2>단어 퍼즐 조립</h2>
       <a class="go" href="../puzzle/board/">선생님 모드 시작</a>
+    </section>
+
+    <!-- 9호 · Spelling Bee 5×5 챔피언십 (대회) -->
+    <section class="hall-card c9">
+      <div class="art">
+        <svg viewBox="0 0 120 120" role="img" aria-label="Spelling Bee 5×5">
+          <defs>
+            <linearGradient id="b9Gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFF0A8"/><stop offset=".5" stop-color="#F7CE62"/><stop offset="1" stop-color="#E0A632"/>
+            </linearGradient>
+            <clipPath id="b9Clip"><circle cx="60" cy="70" r="28"/></clipPath>
+          </defs>
+          <!-- 꿀벌집 육각 라인 -->
+          <g fill="none" stroke="#F4C95D" stroke-width="1.8" opacity=".4" stroke-linejoin="round">
+            <path d="M18 14l6 3.4v6.8L18 27.6l-6-3.4v-6.8z"/>
+            <path d="M106 11l5.4 3.1v6.2L106 23.4l-5.4-3.1v-6.2z"/>
+            <path d="M14 91l5.4 3.1v6.2L14 103.4l-5.4-3.1v-6.2z"/>
+          </g>
+          <!-- 날개 -->
+          <ellipse cx="33" cy="58" rx="17" ry="9.6" transform="rotate(-32 33 58)" fill="#EAF4FF" stroke="#C7D6FF" stroke-width="2.2"/>
+          <ellipse cx="87" cy="58" rx="17" ry="9.6" transform="rotate(32 87 58)" fill="#EAF4FF" stroke="#C7D6FF" stroke-width="2.2"/>
+          <!-- 몸통 -->
+          <circle cx="60" cy="70" r="29" fill="url(#b9Gold)" stroke="#8A6E5B" stroke-width="3.4"/>
+          <path d="M37 58 Q41 48 52 44" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".55"/>
+          <g clip-path="url(#b9Clip)" fill="none" stroke="#1E2240" stroke-width="5.4" stroke-linecap="round">
+            <path d="M31 78 Q60 86 89 78"/>
+            <path d="M34 90 Q60 97 86 90"/>
+          </g>
+          <!-- 볼 · 눈 · 입 -->
+          <ellipse cx="45" cy="72.5" rx="5" ry="3" fill="#FF9BB0" opacity=".85"/>
+          <ellipse cx="75" cy="72.5" rx="5" ry="3" fill="#FF9BB0" opacity=".85"/>
+          <circle cx="51" cy="64.5" r="3.1" fill="#1E2240"/>
+          <circle cx="69" cy="64.5" r="3.1" fill="#1E2240"/>
+          <circle cx="52" cy="63.4" r="1.1" fill="#FFFFFF"/>
+          <circle cx="70" cy="63.4" r="1.1" fill="#FFFFFF"/>
+          <path d="M54.5 73.5 Q60 78.5 65.5 73.5" fill="none" stroke="#1E2240" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- 황금 왕관 -->
+          <path d="M44 40 L40 22 L50 30 L60 16 L70 30 L80 22 L76 40 Z" fill="url(#b9Gold)" stroke="#8A6E5B" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="43.5" y="36" width="33" height="6.4" rx="3.2" fill="#F7CE62" stroke="#8A6E5B" stroke-width="2.4"/>
+          <circle cx="60" cy="16" r="3.6" fill="#FFF3C2" stroke="#8A6E5B" stroke-width="2"/>
+          <!-- 반짝이 -->
+          <path d="M104 94l2.2 4.8 4.8 2.2-4.8 2.2-2.2 4.8-2.2-4.8-4.8-2.2 4.8-2.2z" fill="#FFE08A" stroke="#E3AE45" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="10" cy="22" r="2.8" fill="#FFC9D8"/>
+          <circle cx="108" cy="44" r="2.4" fill="#BFE3FF"/>
+        </svg>
+      </div>
+      <h2>Spelling Bee</h2>
+      <p class="tag">5×5 대회 · 학생별/반별 범위</p>
+      <a class="go" href="../bee/board/">선생님 모드 시작</a>
     </section>
   </div>
 
