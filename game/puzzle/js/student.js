@@ -150,7 +150,7 @@
       var since = now() - S.lastHostMsgAt;
       if (!S.everHeardHost) {
         if (since > 2500) {
-          setBadge('connecting', since > JOIN_TIMEOUT_MS ? '선생님 보드와 연결 중... 잠시만 기다려 주세요' : '선생님 보드에 연결 중...', 'wifiOff');
+          setBadge('connecting', '선생님 보드 연결 중...', 'wifiOff');
         }
         if (since > JOIN_TIMEOUT_MS) onJoinSlow();
       } else if (since > RECONNECT_BADGE_MS) {

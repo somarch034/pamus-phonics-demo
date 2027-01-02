@@ -612,6 +612,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   z-index: 70; display: inline-flex; align-items: center; gap: 6px;
   background: #fff; border: 2px solid var(--red); color: var(--red);
   font-weight: 800; font-size: 13.5px; padding: 7px 14px; border-radius: 999px;
+  white-space: nowrap; max-width: 92vw;
   box-shadow: 0 4px 0 rgba(74, 59, 42, .18); animation: wobble 1.4s ease-in-out infinite;
 }
 .reconnect-badge.is-connecting { border-color: var(--apricot-deep); color: var(--apricot-deep); }
