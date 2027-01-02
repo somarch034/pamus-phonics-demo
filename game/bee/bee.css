@@ -246,10 +246,11 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 
 /* ---------------------------------------------------------------- 모달 · 토스트 */
+/* 모달 뒤로도 금빛 벌집 띠·육각 배경이 그대로 보이도록 — 띠 사이만 살짝 어둡게 */
 .modal {
-  position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
-  background: rgba(10, 8, 26, .68); padding: 16px;
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  position: fixed; inset: var(--band-top) 0 var(--band-bot) 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 8, 26, .56); padding: 16px;
+  backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px);
 }
 .modal-card {
   background: linear-gradient(180deg, #362E66 0%, #262050 58%, #1D193D 100%);
@@ -257,7 +258,7 @@ img { -webkit-user-drag: none; user-select: none; }
   box-shadow: 0 0 0 2.5px rgba(244, 201, 93, .28), 0 16px 40px rgba(4, 3, 14, .6);
   color: var(--on-dark);
   padding: 20px 18px 18px;
-  width: min(520px, 100%); max-height: 92dvh; overflow: auto; text-align: center;
+  width: min(520px, 100%); max-height: min(92dvh, calc(100dvh - var(--band-top) - var(--band-bot) - 24px)); overflow: auto; text-align: center;
 }
 .modal .win-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .toast {
@@ -796,6 +797,40 @@ body.bee-page { padding-top: var(--band-top); padding-bottom: calc(var(--band-bo
 .win-rank li.r3 .rk-medal { background: linear-gradient(180deg, #FFD9B8, #D9925A); box-shadow: 0 2px 0 #8E5327; color: #4A2408; }
 .win-rank li.rx .rk-medal { background: #EFE7D2; box-shadow: 0 2px 0 rgba(8, 6, 22, .18); color: #6B5E85; font-size: 13px; }
 .win-rank li.mine { box-shadow: 0 0 0 3px rgba(240, 104, 143, .7), 0 2px 0 rgba(8, 6, 22, .3); }
+
+/* ---- 자동 재접속: 이어서 연결 중 화면 + 재연결 배지 ---- */
+.resume-card {
+  margin: 22px auto 0; padding: 26px 20px 24px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.resume-bee img { width: clamp(90px, 26vw, 130px); height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(8, 6, 22, .4)); animation: beeFloat 2.6s ease-in-out infinite alternate; }
+.resume-title { margin: 4px 0 0; font-size: clamp(21px, 6vw, 26px); color: var(--ink); }
+.resume-sub { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
+.resume-bar { width: min(220px, 70vw); height: 10px; margin-top: 8px; border-radius: 999px; background: rgba(217, 155, 38, .25); overflow: hidden; }
+.resume-bar i { display: block; width: 40%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FFE78F, #D99B26); animation: resumeSlide 1.1s ease-in-out infinite alternate; }
+@keyframes resumeSlide { from { transform: translateX(-30%); } to { transform: translateX(180%); } }
+#resumeRetryBtn { margin-top: 12px; }
+
+.reconnect-badge {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 90; display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--f-ko); font-size: 13.5px; line-height: 1.2; color: #FFE9A8;
+  padding: 7px 15px; border-radius: 999px; white-space: nowrap; max-width: 94vw;
+  background: linear-gradient(180deg, #3B326C, #272050); border: 2px solid #F4C95D;
+  box-shadow: 0 4px 0 rgba(8, 6, 22, .5), 0 0 18px rgba(244, 201, 93, .35);
+}
+.reconnect-badge .rb-dot { width: 9px; height: 9px; border-radius: 50%; background: #F4C95D; flex: 0 0 auto; animation: rbBlink 1s ease-in-out infinite alternate; }
+.reconnect-badge.is-reconnecting { border-color: #FF9B9B; color: #FFE3E3; box-shadow: 0 4px 0 rgba(8, 6, 22, .5), 0 0 18px rgba(255, 107, 107, .4); }
+.reconnect-badge.is-reconnecting .rb-dot { background: #FF8A8A; }
+.reconnect-badge.is-ok { border-color: #8FEBA6; color: #DFF7E8; box-shadow: 0 4px 0 rgba(8, 6, 22, .5), 0 0 18px rgba(123, 227, 141, .4); }
+.reconnect-badge.is-ok .rb-dot { background: #8FEBA6; animation: none; }
+@keyframes rbBlink { from { opacity: .35; } to { opacity: 1; } }
+.reconnect-badge .rb-btn {
+  font-family: var(--f-ko); font-size: 13px; color: #3A2606; cursor: pointer;
+  padding: 4px 11px; border-radius: 999px; border: none;
+  background: linear-gradient(180deg, #FFE78F, #F4C95D); box-shadow: 0 2px 0 #8A5A0C;
+}
+.reconnect-badge .rb-btn:active { transform: translateY(2px); box-shadow: none; }
 
 @media (max-width: 760px) {
   .scope-bar:not(.scope-bar-lg) { flex-wrap: wrap; row-gap: 5px; }
